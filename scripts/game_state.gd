@@ -168,11 +168,11 @@ func load_game() -> bool:
     jagoda_quest_completed = bool(parsed.get("jagoda_quest_completed", false))
     daily_quests = parsed.get("daily_quests", {})
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
-	world_regions = parsed.get("world_regions", {})
-	inventory = parsed.get("inventory", {})
-	if inventory.is_empty() and apples > 0:
-		inventory["apple"] = apples
-	apples = int(inventory.get("apple", apples))
+    world_regions = parsed.get("world_regions", {})
+    inventory = parsed.get("inventory", {})
+    if inventory.is_empty() and apples > 0:
+        inventory["apple"] = apples
+    apples = int(inventory.get("apple", apples))
     state_changed.emit()
     return true
 
@@ -182,5 +182,8 @@ func reset_demo() -> void:
     jagoda_quest_completed = false
     daily_quests.clear()
     daily_quest_date = ""
+    world_regions.clear()
+    inventory.clear()
+    apples = 0
     save_game()
     state_changed.emit()

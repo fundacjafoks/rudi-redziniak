@@ -199,6 +199,32 @@ func _build_animal_friends() -> void:
         "zubr": "ŻUBR",
         "zyrafa": "ŻYRAFA"
     }
+    var occupations := {
+        "bobr": ["BUDOWNICZY", "TAMA"],
+        "bobr_dodatkowy": ["STOLARZ", "DESKI"],
+        "borsuk": ["GARNCARZ", "GLINA"],
+        "chomik_europejski": ["PIEKARZ", "CHLEB"],
+        "dzik": ["ROLNIK", "WARZYWA"],
+        "jez": ["OGRODNIK", "SADZONKI"],
+        "kret": ["GÓRNIK", "SKAŁY"],
+        "krolik": ["KRAWIEC", "UBRANIA"],
+        "los": ["DRWAL", "DREWNO"],
+        "niedzwiedz": ["PSZCZELARZ", "MIÓD"],
+        "rys": ["STRAŻNIK", "LUNETA"],
+        "sarna": ["ZIELARZ", "ZIOŁA"],
+        "sowa": ["NAUCZYCIEL", "KSIĄŻKI"],
+        "swinia_1": ["KUCHARZ", "GARNEK"],
+        "swinia_2": ["HANDLARZ", "SKRZYNKI"],
+        "swinia_3": ["RZEMIEŚLNIK", "NARZĘDZIA"],
+        "swinia_4": ["MUZYK", "INSTRUMENT"],
+        "szop": ["MECHANIK", "KOŁO"],
+        "wiewiorka": ["ZBIERACZ", "ORZECHY"],
+        "wilk": ["PRZEWODNIK", "MAPA"],
+        "wydra": ["RYBAK", "RYBY"],
+        "zajac": ["POCZTYLION", "LISTY"],
+        "zubr": ["OPIEKUN ŁĄKI", "KWIATY"],
+        "zyrafa": ["OBSERWATOR", "LORNETKA"]
+    }
     var positions: Array[Vector2] = []
     for y in [175.0, 515.0, 590.0]:
         for x in [75.0, 220.0, 365.0, 510.0, 655.0, 800.0, 945.0, 1090.0]:
@@ -239,7 +265,63 @@ func _build_animal_friends() -> void:
         name_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
         name_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(name_tag)
+
+        var occupation_data: Array = occupations.get(character_id, ["MIESZKANIEC", "PRZEDMIOTY"])
+        var role_tag := Label.new()
+        role_tag.text = str(occupation_data[0])
+        role_tag.position = Vector2(-72, -49)
+        role_tag.size = Vector2(144, 18)
+        role_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        role_tag.add_theme_font_size_override("font_size", 10)
+        role_tag.add_theme_color_override("font_color", Color("#fff4c9"))
+        role_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
+        role_tag.add_theme_constant_override("outline_size", 3)
+        npc.add_child(role_tag)
+        _add_animal_workshop(npc, str(occupation_data[1]), index)
         index += 1
+
+func _add_animal_workshop(npc: Node2D, item_name: String, variant: int) -> void:
+    # Małe, czytelne stanowisko pracy: drewniana budka, daszek i skrzynia.
+    # Elementy są rysowane z prymitywów Godota, więc nie wymagają nowych plików.
+    var station := Node2D.new()
+    station.name = "Stanowisko_" + item_name
+    station.position = Vector2(43, 9)
+    station.z_index = -1
+    npc.add_child(station)
+
+    var counter := Polygon2D.new()
+    counter.polygon = PackedVector2Array([
+        Vector2(-16, -2), Vector2(16, -2), Vector2(16, 15),
+        Vector2(-16, 15)
+    ])
+    counter.color = Color("#9b6338") if variant % 2 == 0 else Color("#8b7650")
+    station.add_child(counter)
+
+    var roof := Polygon2D.new()
+    roof.polygon = PackedVector2Array([
+        Vector2(-20, -3), Vector2(0, -17), Vector2(20, -3)
+    ])
+    roof.color = Color("#75452d") if variant % 2 == 0 else Color("#536f42")
+    station.add_child(roof)
+
+    var item := Polygon2D.new()
+    item.polygon = PackedVector2Array([
+        Vector2(-6, -8), Vector2(6, -8), Vector2(8, 1),
+        Vector2(0, 7), Vector2(-8, 1)
+    ])
+    item.color = [Color("#d7a33d"), Color("#75a9c9"), Color("#8ab66a"), Color("#c77b72")][variant % 4]
+    station.add_child(item)
+
+    var item_tag := Label.new()
+    item_tag.text = item_name
+    item_tag.position = Vector2(-38, 17)
+    item_tag.size = Vector2(76, 15)
+    item_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    item_tag.add_theme_font_size_override("font_size", 9)
+    item_tag.add_theme_color_override("font_color", Color("#fff4c9"))
+    item_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
+    item_tag.add_theme_constant_override("outline_size", 3)
+    station.add_child(item_tag)
 
 func _build_apple() -> void:
     apple = Area2D.new()

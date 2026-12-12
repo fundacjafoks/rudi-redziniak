@@ -115,8 +115,25 @@ func _sync_quest_rewards() -> void:
 		total_experience += 25
 	_save_progress()
 
+const FIRST_LEVEL_XP_COST := 100
+const LEVEL_XP_MULTIPLIER := 3
+
+func _get_level_progress() -> Dictionary:
+	var remaining_xp := total_experience
+	var current_level := 1
+	var next_level_cost := FIRST_LEVEL_XP_COST
+	while remaining_xp >= next_level_cost:
+		remaining_xp -= next_level_cost
+		current_level += 1
+		next_level_cost *= LEVEL_XP_MULTIPLIER
+	return {
+		"level": current_level,
+		"current_xp": remaining_xp,
+		"required_xp": next_level_cost
+	}
+
 func _get_level() -> int:
-	return 1 + int(total_experience / 100)
+	return int(_get_level_progress()["level"])
 
 func _get_available_skill_points() -> int:
 	var earned := int((_get_level() - 1) / 3)
@@ -245,16 +262,17 @@ func _build_portrait_column(parent: HBoxContainer) -> void:
 	level.add_theme_font_size_override("font_size", 17)
 	level.add_theme_color_override("font_color", Color("#386b45"))
 	column.add_child(level)
+	var progress := _get_level_progress()
 	var xp_bar := ProgressBar.new()
 	xp_bar.min_value = 0
-	xp_bar.max_value = 100
-	xp_bar.value = total_experience % 100
+	xp_bar.max_value = int(progress["required_xp"])
+	xp_bar.value = int(progress["current_xp"])
 	xp_bar.show_percentage = false
 	xp_bar.custom_minimum_size = Vector2(185, 16)
 	xp_bar.tooltip_text = "Doświadczenie do następnego poziomu"
 	column.add_child(xp_bar)
 	var xp_text := Label.new()
-	xp_text.text = "%d / 100 PD do kolejnego poziomu" % (total_experience % 100)
+	xp_text.text = "%s / %s PD do kolejnego poziomu" % [str(progress["current_xp"]), str(progress["required_xp"])]
 	xp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_text.add_theme_font_size_override("font_size", 11)
 	column.add_child(xp_text)

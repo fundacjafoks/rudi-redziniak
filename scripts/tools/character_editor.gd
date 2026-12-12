@@ -51,6 +51,7 @@ func _build_ui() -> void:
     character_select = OptionButton.new()
     for character_name in DEFAULT_CHARACTERS:
         character_select.add_item(character_name)
+    character_select.select(0)
     character_select.item_selected.connect(_load_character_profile)
     settings.add_child(character_select)
 
@@ -83,6 +84,7 @@ func _build_ui() -> void:
     animation_select = OptionButton.new()
     for animation_name in ["idle", "walk", "run", "turn", "jump", "custom"]:
         animation_select.add_item(animation_name)
+    animation_select.select(0)
     settings.add_child(animation_select)
 
     var preview_button := Button.new()
@@ -150,13 +152,15 @@ func _on_file_selected(path: String) -> void:
 
 func _refresh_preview(_value: float = 0.0) -> void:
     var path := sheet_path.text.strip_edges()
-    if path.is_empty() or not ResourceLoader.exists(path):
-        status.text = "Nie znaleziono pliku. Wybierz grafikę dostępną dla projektu."
+    if path.is_empty():
+        status.text = "Wybierz grafikę PNG."
         return
-    var texture := load(path) as Texture2D
-    if texture == null:
-        status.text = "Nie udało się wczytać tekstury."
+    var image := Image.new()
+    var image_error := image.load(path)
+    if image_error != OK:
+        status.text = "Nie udało się wczytać PNG. Sprawdź dostęp do pliku."
         return
+    var texture := ImageTexture.create_from_image(image)
     var count := int(frame_count.value)
     var texture_width := texture.get_width()
     var texture_height := texture.get_height()

@@ -13,11 +13,6 @@ window/size/window_width_override=960
 window/size/window_height_override=540
 window/stretch/mode="canvas_items"
 
-[autoload]
-GameState="*res://scripts/game_state.gd"
-QuestManager="*res://scripts/quest_manager.gd"
-WorldGenerator="*res://scripts/world_generator.gd"
-NeedsManager="*res://scripts/needs_manager.gd"
 
 [rendering]
 textures/vram_compression/import_etc2_astc=true

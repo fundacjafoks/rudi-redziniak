@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk
@@ -91,6 +91,12 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Set Android version for this build
+        run: |
+          set -euo pipefail
+          sed -i "s|^version/code=.*|version/code=${GITHUB_RUN_NUMBER}|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"0.1.${GITHUB_RUN_NUMBER}\"|" export_presets.cfg
+
       - name: Export signed APK
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/rudi-redziniak-release.jks
@@ -118,3 +124,20 @@ jobs:
           path: build/android/rudi-redziniak.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish latest APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Rudi Rędziniak – najnowsza wersja Android
+          body: |
+            Automatyczne wydanie gry Rudi Rędziniak.
+            Wersja aplikacji: 0.1.${{ github.run_number }}
+            Commit: ${{ github.sha }}
+
+            Pobierz plik rudi-redziniak.apk i zainstaluj go na urządzeniu z Androidem.
+          files: build/android/rudi-redziniak.apk
+          overwrite_files: true
+          make_latest: true
+          draft: false
+          prerelease: false

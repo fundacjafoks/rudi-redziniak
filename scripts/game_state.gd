@@ -14,6 +14,7 @@ var daily_quest_date: String = ""
 func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> void:
     if daily_quest_date == day_key and not daily_quests.is_empty():
         return
+    var previous_quests: Dictionary = daily_quests.duplicate(true)
     daily_quest_date = day_key
     daily_quests.clear()
     for cid in ids:
@@ -22,7 +23,12 @@ func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> 
             continue
         var rng := RandomNumberGenerator.new()
         rng.seed = absi(hash(day_key + ":" + str(cid)))
-        var quest: Dictionary = options[rng.randi_range(0, options.size() - 1)].duplicate(true)
+        var selected_index := rng.randi_range(0, options.size() - 1)
+        if options.size() > 1 and previous_quests.has(cid):
+            var previous: Dictionary = previous_quests[cid]
+            if str(options[selected_index].get("title", "")) == str(previous.get("title", "")):
+                selected_index = (selected_index + 1) % options.size()
+        var quest: Dictionary = options[selected_index].duplicate(true)
         quest["status"] = "available"
         quest["collected"] = false
         daily_quests[str(cid)] = quest

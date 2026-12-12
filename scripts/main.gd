@@ -947,16 +947,20 @@ func _talk_to_animal(cid: String) -> void:
     elif status == "available":
         GameState.set_daily_quest_status(cid, "started")
         _spawn_daily_pickup(cid)
-        var followup_text := str(quest.get("description", ""))
-        followup_text = followup_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
+        var mission_text := str(quest.get("description", ""))
+        mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
+        if not mission_text.contains("Jako "):
+            mission_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + mission_text
         _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
         _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
         _spawn_daily_pickup(cid)
-        var mission_text := str(quest.get("description", ""))
-        mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
+        var followup_text := str(quest.get("description", ""))
+        followup_text = followup_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
+        if not followup_text.contains("Jako "):
+            followup_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + followup_text
         _show_message(greeting + followup_text + " Przedmiot czeka przy moim stanowisku.")
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:

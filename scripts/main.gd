@@ -122,7 +122,7 @@ func _build_player() -> void:
 func _build_resident() -> void:
     resident = Area2D.new()
     resident.name = "Myszka Tedi"
-    resident.position = Vector2(470, 275)
+    resident.position = Vector2(360, 280)
     resident.z_index = 2
     add_child(resident)
 
@@ -133,7 +133,7 @@ func _build_resident() -> void:
         tedi_sprite.texture = tedi_texture
         tedi_sprite.set_script(load("res://scripts/character_visual.gd"))
         var source_height := maxf(tedi_texture.get_size().y, 1.0)
-        tedi_sprite.scale = Vector2.ONE * (68.0 / source_height)
+        tedi_sprite.scale = Vector2.ONE * (92.0 / source_height)
         tedi_sprite.z_index = 1
         resident.add_child(tedi_sprite)
     else:
@@ -149,15 +149,24 @@ func _build_resident() -> void:
     var name_tag := Label.new()
     name_tag.name = "EtykietaMyszkaTedi"
     name_tag.text = "MYSZKA TEDI"
-    name_tag.position = Vector2(-58, -76)
-    name_tag.size = Vector2(116, 24)
+    name_tag.position = Vector2(-70, -104)
+    name_tag.size = Vector2(140, 30)
     name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    name_tag.add_theme_font_size_override("font_size", 14)
+    name_tag.add_theme_font_size_override("font_size", 17)
     name_tag.add_theme_color_override("font_color", Color("#ffffff"))
     name_tag.add_theme_color_override("font_shadow_color", Color("#26351f"))
     name_tag.add_theme_constant_override("shadow_offset_x", 2)
     name_tag.add_theme_constant_override("shadow_offset_y", 2)
+    name_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
+    name_tag.add_theme_constant_override("outline_size", 4)
     resident.add_child(name_tag)
+
+    # Wyraźny znacznik miejsca, w którym stoi Tedi, oraz obszar interakcji.
+    var interaction_shape := CollisionShape2D.new()
+    var interaction_circle := CircleShape2D.new()
+    interaction_circle.radius = 24.0
+    interaction_shape.shape = interaction_circle
+    resident.add_child(interaction_shape)
 
 func _build_apple() -> void:
     apple = Area2D.new()

@@ -11,6 +11,8 @@ var player_name: String = "Rudi Rędziniak"
 var apples: int = 0
 var daily_quests: Dictionary = {}
 var daily_quest_date: String = ""
+var tedi_quest: Dictionary = {}
+var tedi_quests_completed: int = 0
 var world_regions: Dictionary = {}
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
@@ -254,6 +256,8 @@ func save_game() -> bool:
         "apples": apples,
         "daily_quests": daily_quests,
         "daily_quest_date": daily_quest_date,
+        "tedi_quest": tedi_quest,
+        "tedi_quests_completed": tedi_quests_completed,
         "world_regions": world_regions,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
@@ -284,6 +288,8 @@ func load_game() -> bool:
     apples = int(parsed.get("apples", 0))
     daily_quests = parsed.get("daily_quests", {})
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
+    tedi_quest = parsed.get("tedi_quest", {})
+    tedi_quests_completed = int(parsed.get("tedi_quests_completed", 0))
     world_regions = parsed.get("world_regions", {})
     inventory = parsed.get("inventory", {})
     discovered_item_ids.clear()
@@ -312,6 +318,8 @@ func reset_demo() -> void:
     apples = 0
     daily_quests.clear()
     daily_quest_date = ""
+    tedi_quest.clear()
+    tedi_quests_completed = 0
     world_regions.clear()
     inventory.clear()
     discovered_item_ids.clear()

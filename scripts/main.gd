@@ -2,6 +2,7 @@ extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
+const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
@@ -25,6 +26,9 @@ var animal_positions: Dictionary = {}
 var map_panel: PanelContainer
 var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
+var item_book_panel: PanelContainer
+var item_book_category := "all"
+var _book_key_latched := false
 var _inventory_key_latched := false
 var _map_key_latched := false
 var _journal_key_latched := false
@@ -63,6 +67,11 @@ func _process(_delta: float) -> void:
         _toggle_inventory()
     if not Input.is_key_pressed(KEY_I):
         _inventory_key_latched = false
+    if Input.is_key_pressed(KEY_K) and not _book_key_latched:
+        _book_key_latched = true
+        _toggle_item_book()
+    if not Input.is_key_pressed(KEY_K):
+        _book_key_latched = false
     if Input.is_key_pressed(KEY_J) and not _journal_key_latched:
         _journal_key_latched = true
         _toggle_journal()
@@ -547,6 +556,15 @@ func _build_journal_and_map(layer: CanvasLayer) -> void:
     journal_panel.custom_minimum_size = Vector2(430, 360)
     journal_panel.visible = false
     layer.add_child(journal_panel)
+    var book_button := Button.new()
+    book_button.text = "KSIĘGA (K)"
+    book_button.pressed.connect(_toggle_item_book)
+    row.add_child(book_button)
+    item_book_panel = PanelContainer.new()
+    item_book_panel.position = Vector2(245, 70)
+    item_book_panel.custom_minimum_size = Vector2(500, 410)
+    item_book_panel.visible = false
+    layer.add_child(item_book_panel)
     var inventory_button := Button.new()
     inventory_button.text = "PLECAK (I)"
     inventory_button.pressed.connect(_toggle_inventory)
@@ -566,6 +584,8 @@ func _toggle_journal() -> void:
     journal_panel.visible = not journal_panel.visible
     if journal_panel.visible:
         map_panel.visible = false
+        inventory_panel.visible = false
+        item_book_panel.visible = false
         _refresh_journal()
 
 func _toggle_inventory() -> void:
@@ -573,6 +593,7 @@ func _toggle_inventory() -> void:
     if inventory_panel.visible:
         journal_panel.visible = false
         map_panel.visible = false
+        item_book_panel.visible = false
         _refresh_inventory()
 
 func _refresh_inventory() -> void:
@@ -626,6 +647,112 @@ func _use_inventory_item(item_id: String) -> void:
     _refresh_inventory()
 
 
+func _toggle_item_book() -> void:
+    item_book_panel.visible = not item_book_panel.visible
+    if item_book_panel.visible:
+        journal_panel.visible = false
+        map_panel.visible = false
+        inventory_panel.visible = false
+        _refresh_item_book()
+
+func _refresh_item_book() -> void:
+    for child in item_book_panel.get_children():
+        child.queue_free()
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 8)
+    item_book_panel.add_child(column)
+
+    var heading := Label.new()
+    heading.text = "KSIĘGA PRZEDMIOTÓW RUDIEGO"
+    heading.add_theme_font_size_override("font_size", 22)
+    heading.add_theme_color_override("font_color", Color("#76502f"))
+    column.add_child(heading)
+
+    var discovered: Array[String] = GameState.get_discovered_item_ids()
+    var category_row := HFlowContainer.new()
+    column.add_child(category_row)
+    var all_button := Button.new()
+    all_button.text = "Wszystkie  ·  %d" % discovered.size()
+    all_button.pressed.connect(_select_item_book_category.bind("all"))
+    category_row.add_child(all_button)
+
+    var category_ids: Array = ITEM_CATALOG.CATEGORIES.keys()
+    for category_id in category_ids:
+        var count := _count_discovered_in_category(str(category_id), discovered)
+        if count <= 0:
+            continue
+        var category_data: Dictionary = ITEM_CATALOG.get_category(str(category_id))
+        var category_button := Button.new()
+        category_button.text = "%s %s  ·  %d" % [str(category_data.get("icon", "")), str(category_data.get("name", "")), count]
+        category_button.pressed.connect(_select_item_book_category.bind(str(category_id)))
+        category_row.add_child(category_button)
+
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(465, 275)
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    column.add_child(scroll)
+    var list := VBoxContainer.new()
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(list)
+
+    var visible_ids: Array[String] = []
+    for item_id in discovered:
+        var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+        if item_book_category == "all" or str(item_data.get("category", "other")) == item_book_category:
+            visible_ids.append(item_id)
+    visible_ids.sort()
+
+    if visible_ids.is_empty():
+        var empty := Label.new()
+        empty.text = "Ta karta jest jeszcze pusta. Odkrywaj świat, aby poznawać nowe przedmioty!"
+        empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        list.add_child(empty)
+    else:
+        for item_id in visible_ids:
+            var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+            var entry := PanelContainer.new()
+            var entry_row := HBoxContainer.new()
+            entry.add_child(entry_row)
+            var item_icon := Label.new()
+            item_icon.text = str(ITEM_CATALOG.get_category(str(item_data.get("category", "other"))).get("icon", "✨"))
+            item_icon.add_theme_font_size_override("font_size", 24)
+            entry_row.add_child(item_icon)
+            var text_column := VBoxContainer.new()
+            text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            entry_row.add_child(text_column)
+            var item_name := Label.new()
+            item_name.text = str(item_data.get("name", item_id))
+            item_name.add_theme_font_size_override("font_size", 16)
+            text_column.add_child(item_name)
+            var description := Label.new()
+            description.text = str(item_data.get("description", ""))
+            description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            description.add_theme_font_size_override("font_size", 12)
+            description.add_theme_color_override("font_color", Color("#6f685e"))
+            text_column.add_child(description)
+    var footer := HBoxContainer.new()
+    column.add_child(footer)
+    var count_label := Label.new()
+    count_label.text = "Odkryte przedmioty: %d" % discovered.size()
+    count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    footer.add_child(count_label)
+    var close_button := Button.new()
+    close_button.text = "Zamknij"
+    close_button.pressed.connect(_toggle_item_book)
+    footer.add_child(close_button)
+
+func _count_discovered_in_category(category_id: String, discovered: Array[String]) -> int:
+    var count := 0
+    for item_id in discovered:
+        var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+        if str(item_data.get("category", "other")) == category_id:
+            count += 1
+    return count
+
+func _select_item_book_category(category_id: String) -> void:
+    item_book_category = category_id
+    _refresh_item_book()
+
 func _refresh_journal() -> void:
     for child in journal_panel.get_children():
         child.queue_free()
@@ -652,6 +779,8 @@ func _toggle_map() -> void:
     map_panel.visible = not map_panel.visible
     if map_panel.visible:
         journal_panel.visible = false
+        inventory_panel.visible = false
+        item_book_panel.visible = false
         _refresh_map()
 
 func _refresh_map() -> void:
@@ -888,6 +1017,8 @@ func _refresh_status() -> void:
         boredom_bar.tooltip_text = "Powtarzanie tych samych czynności zwiększa nudę; różnorodność ją zmniejsza."
     if is_instance_valid(inventory_panel) and inventory_panel.visible:
         _refresh_inventory()
+    if is_instance_valid(item_book_panel) and item_book_panel.visible:
+        _refresh_item_book()
 
 func _on_rudi_slept(night_time: bool) -> void:
     if not night_time:

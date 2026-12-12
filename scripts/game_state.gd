@@ -11,6 +11,9 @@ var jagoda_quest_completed: bool = false
 var daily_quests: Dictionary = {}
 var daily_quest_date: String = ""
 var world_regions: Dictionary = {}
+const INVENTORY_SLOT_LIMIT := 24
+const ITEM_STACK_LIMIT := 99
+var inventory: Dictionary = {}
 
 func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> void:
     if daily_quest_date == day_key and not daily_quests.is_empty():
@@ -75,24 +78,60 @@ func save_region(region_id: String, region_data: Dictionary) -> void:
 func update_region(region_id: String, region_data: Dictionary) -> void:
 	save_region(region_id, region_data)
 
-func add_item(item_id: String, amount: int = 1) -> void:
-    if item_id == "apple":
-        apples += amount
-        state_changed.emit()
+func add_item(item_id: String, amount: int = 1) -> bool:
+	if item_id.is_empty() or amount <= 0:
+		return false
+	var current := int(inventory.get(item_id, 0))
+	if current == 0 and inventory.size() >= INVENTORY_SLOT_LIMIT:
+		return false
+	if current + amount > ITEM_STACK_LIMIT:
+		return false
+	inventory[item_id] = current + amount
+	if item_id == "apple":
+		apples = int(inventory[item_id])
+	state_changed.emit()
+	save_game()
+	return true
 
 func has_item(item_id: String, amount: int = 1) -> bool:
-    if item_id == "apple":
-        return apples >= amount
-    return false
+	if amount <= 0:
+		return true
+	return int(inventory.get(item_id, 0)) >= amount
 
 func remove_item(item_id: String, amount: int = 1) -> bool:
-    if not has_item(item_id, amount):
-        return false
-    if item_id == "apple":
-        apples -= amount
-        state_changed.emit()
-        return true
-    return false
+	if amount <= 0 or not has_item(item_id, amount):
+		return false
+	var remaining := int(inventory.get(item_id, 0)) - amount
+	if remaining <= 0:
+		inventory.erase(item_id)
+	else:
+		inventory[item_id] = remaining
+	if item_id == "apple":
+		apples = remaining
+	state_changed.emit()
+	save_game()
+	return true
+
+func get_inventory_count() -> int:
+	return inventory.size()
+
+func get_inventory_items() -> Dictionary:
+	return inventory.duplicate(true)
+
+func get_item_total() -> int:
+	var total := 0
+	for quantity in inventory.values():
+		total += int(quantity)
+	return total
+
+func get_inventory_capacity() -> int:
+	return INVENTORY_SLOT_LIMIT
+
+func can_add_item(item_id: String, amount: int = 1) -> bool:
+	if item_id.is_empty() or amount <= 0:
+		return false
+	var current := int(inventory.get(item_id, 0))
+	return (current > 0 or inventory.size() < INVENTORY_SLOT_LIMIT) and current + amount <= ITEM_STACK_LIMIT
 
 func save_game() -> bool:
     var data := {
@@ -103,7 +142,8 @@ func save_game() -> bool:
         "jagoda_quest_completed": jagoda_quest_completed,
         "daily_quests": daily_quests,
         "daily_quest_date": daily_quest_date,
-		"world_regions": world_regions
+		"world_regions": world_regions,
+        "inventory": inventory
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -129,6 +169,10 @@ func load_game() -> bool:
     daily_quests = parsed.get("daily_quests", {})
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
 	world_regions = parsed.get("world_regions", {})
+	inventory = parsed.get("inventory", {})
+	if inventory.is_empty() and apples > 0:
+		inventory["apple"] = apples
+	apples = int(inventory.get("apple", apples))
     state_changed.emit()
     return true
 

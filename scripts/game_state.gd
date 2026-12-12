@@ -2,6 +2,7 @@ extends Node
 
 signal state_changed
 signal rudi_slept(night_time: bool)
+signal bedtime_reminder(level: int)
 
 const SAVE_PATH := "user://rudi_save.json"
 
@@ -21,6 +22,7 @@ var game_minute: float = 0.0
 var fatigue: float = 0.0
 var player_is_moving: bool = false
 var is_sleeping: bool = false
+var _last_bedtime_reminder_level: int = 0
 var _clock_save_accumulator: float = 0.0
 var _last_ui_minute: int = -1
 
@@ -30,17 +32,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     _sync_real_clock()
     var minute_of_day := int(game_minute)
-    var should_sleep := minute_of_day >= BEDTIME_MINUTE or minute_of_day < DAY_START_MINUTE
-    if should_sleep and not is_sleeping:
-        is_sleeping = true
-        player_is_moving = false
-        rudi_slept.emit(true)
-        save_game()
-    elif not should_sleep and is_sleeping:
-        is_sleeping = false
-        fatigue = 0.0
-        rudi_slept.emit(false)
-        save_game()
+    var reminder_level := 0
+    if minute_of_day >= 21 * 60:
+        reminder_level = 2
+    elif minute_of_day >= 20 * 60:
+        reminder_level = 1
+    if reminder_level > _last_bedtime_reminder_level:
+        _last_bedtime_reminder_level = reminder_level
+        bedtime_reminder.emit(reminder_level)
+    elif minute_of_day < 20 * 60:
+        _last_bedtime_reminder_level = 0
     if not is_sleeping:
         var rate := 0.004
         if player_is_moving:
@@ -250,8 +251,7 @@ func load_game() -> bool:
     apples = int(inventory.get("apple", apples))
     fatigue = clampf(float(parsed.get("fatigue", 0.0)), 0.0, 100.0)
     _sync_real_clock()
-    var now_minute := int(game_minute)
-    is_sleeping = now_minute >= BEDTIME_MINUTE or now_minute < DAY_START_MINUTE
+    is_sleeping = bool(parsed.get("is_sleeping", false))
     _last_ui_minute = int(game_minute)
     state_changed.emit()
     return true
@@ -266,7 +266,8 @@ func reset_demo() -> void:
     inventory.clear()
     _sync_real_clock()
     fatigue = 0.0
-    is_sleeping = int(game_minute) >= BEDTIME_MINUTE or int(game_minute) < DAY_START_MINUTE
+    is_sleeping = false
+    _last_bedtime_reminder_level = 0
     apples = 0
     save_game()
     state_changed.emit()

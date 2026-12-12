@@ -52,8 +52,15 @@ jobs:
           test -f scripts/main.gd
           mkdir -p build/web
 
-      - name: Import project resources
-        run: "$GODOT_BIN --headless --editor --path . --quit"
+      - name: Import project resources and validate GDScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed to create an autoload" godot-import.log; then
+            echo "Godot reported script parsing or loading errors."
+            exit 1
+          fi
 
       - name: Export Web build
         run: "$GODOT_BIN --headless --path . --export-release Web build/web/index.html"

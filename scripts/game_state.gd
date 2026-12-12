@@ -8,6 +8,49 @@ var player_name: String = "Rudi Rędziniak"
 var apples: int = 0
 var jagoda_quest_started: bool = false
 var jagoda_quest_completed: bool = false
+var daily_quests: Dictionary = {}
+var daily_quest_date: String = ""
+
+func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> void:
+    if daily_quest_date == day_key and not daily_quests.is_empty():
+        return
+    daily_quest_date = day_key
+    daily_quests.clear()
+    for cid in ids:
+        var options: Array = templates.get(cid, [])
+        if options.is_empty():
+            continue
+        var rng := RandomNumberGenerator.new()
+        rng.seed = absi(hash(day_key + ":" + str(cid)))
+        var quest: Dictionary = options[rng.randi_range(0, options.size() - 1)].duplicate(true)
+        quest["status"] = "available"
+        quest["collected"] = false
+        daily_quests[str(cid)] = quest
+    save_game()
+    state_changed.emit()
+
+func get_daily_quest(cid: String) -> Dictionary:
+    return daily_quests.get(cid, {}).duplicate(true)
+
+func set_daily_quest_status(cid: String, status: String) -> void:
+    if daily_quests.has(cid):
+        var quest: Dictionary = daily_quests[cid]
+        quest["status"] = status
+        daily_quests[cid] = quest
+        save_game()
+        state_changed.emit()
+
+func collect_daily_quest_item(cid: String) -> bool:
+    if not daily_quests.has(cid):
+        return false
+    var quest: Dictionary = daily_quests[cid]
+    if quest.get("status", "") != "started" or bool(quest.get("collected", false)):
+        return false
+    quest["collected"] = true
+    daily_quests[cid] = quest
+    save_game()
+    state_changed.emit()
+    return true
 
 func add_item(item_id: String, amount: int = 1) -> void:
     if item_id == "apple":
@@ -34,7 +77,9 @@ func save_game() -> bool:
         "player_name": player_name,
         "apples": apples,
         "jagoda_quest_started": jagoda_quest_started,
-        "jagoda_quest_completed": jagoda_quest_completed
+        "jagoda_quest_completed": jagoda_quest_completed,
+        "daily_quests": daily_quests,
+        "daily_quest_date": daily_quest_date
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -57,6 +102,8 @@ func load_game() -> bool:
     apples = int(parsed.get("apples", 0))
     jagoda_quest_started = bool(parsed.get("jagoda_quest_started", false))
     jagoda_quest_completed = bool(parsed.get("jagoda_quest_completed", false))
+    daily_quests = parsed.get("daily_quests", {})
+    daily_quest_date = str(parsed.get("daily_quest_date", ""))
     state_changed.emit()
     return true
 
@@ -64,5 +111,7 @@ func reset_demo() -> void:
     apples = 0
     jagoda_quest_started = false
     jagoda_quest_completed = false
+    daily_quests.clear()
+    daily_quest_date = ""
     save_game()
     state_changed.emit()

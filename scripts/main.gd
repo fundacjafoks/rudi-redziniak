@@ -80,11 +80,37 @@ func _ensure_daily_quests() -> void:
 
 func _daily_quest_templates() -> Dictionary:
     var templates := {}
-    var task_names := ["Naprawa tamy|DREWNO", "Wzmocnienie brzegu|KAMIENIE", "Zaginiony przedmiot|NARZĘDZIA"]
+    var task_sets := {
+        "bobr": ["Naprawa tamy|DREWNO", "Wzmocnienie brzegu|KAMIENIE", "Zaginiony młotek|MŁOTEK"],
+        "bobr_dodatkowy": ["Warsztat stolarski|DESKI", "Nowa półka|GWOŹDZIE", "Belka do stolarni|BELKA"],
+        "borsuk": ["Garncarskie zamówienie|GLINA", "Wypał naczyń|DREWNO", "Zdobienie garnka|BARWNIK"],
+        "chomik_europejski": ["Świeży chleb|ZIARNO", "Słodka bułka|MIÓD", "Poranny wypiek|JAGODY"],
+        "dzik": ["Warzywny ogródek|MARCHEW", "Czas zbiorów|ZIEMNIAKI", "Nasiona na jutro|NASIONA"],
+        "jez": ["Nowe sadzonki|SADZONKA", "Kolorowa rabata|KWIATY", "Podlewanie ogrodu|WIADRO"],
+        "kret": ["Praca w kopalni|SKAŁA", "Oświetlenie tunelu|LATARNIA", "Zaginiony kilof|KILOF"],
+        "krolik": ["Ubranie na miarę|MATERIAŁ", "Kolorowy szalik|WŁÓCZKA", "Zgubiona igła|IGŁA"],
+        "los": ["Drewno do tartaku|DREWNO", "Naprawa siekiery|OSEŁKA", "Leśna ścieżka|GAŁĘZIE"],
+        "niedzwiedz": ["Miód dla osady|MIÓD", "Nowy ul|DESKI", "Pomoc pszczołom|KWIATY"],
+        "rys": ["Warta na wzgórzu|LUNETA", "Wiadomość ze szlaku|MAPA", "Zapas do strażnicy|LATARNIA"],
+        "sarna": ["Ziołowa mikstura|ZIOŁA", "Leśna herbata|MIĘTA", "Apteczka polany|RUMIANEK"],
+        "sowa": ["Książka do biblioteki|KSIĄŻKA", "Lekcja przyrody|LIŚCIE", "Zaginiona mapa|MAPA"],
+        "swinia_1": ["Obiad dla osady|GARNEK", "Zupa warzywna|WARZYWA", "Słodki deser|JABŁKA"],
+        "swinia_2": ["Dostawa na targ|SKRZYNKA", "Nowy szyld|DESKI", "Towar na półkę|CERAMIKA"],
+        "swinia_3": ["Narzędzia rzemieślnika|NARZĘDZIA", "Naprawa stołu|GWOŹDZIE", "Zamówienie|KOŁO"],
+        "swinia_4": ["Próba zespołu|INSTRUMENT", "Koncert na rynku|NUTY", "Dekoracja sceny|LAMPION"],
+        "szop": ["Naprawa wózka|KOŁO", "Warsztat mechanika|KLUCZ", "Dostawa smaru|OLEJ"],
+        "wiewiorka": ["Zapasy na zimę|ORZECHY", "Leśna spiżarnia|ŻOŁĘDZIE", "Zgubiony koszyk|KOSZYK"],
+        "wilk": ["Mapa wędrowców|MAPA", "Oznaczenie szlaku|TABLICZKA", "Wieści z drogi|LIST"],
+        "wydra": ["Ryby na targ|RYBY", "Naprawa sieci|SIEĆ", "Przynęta na połów|PRZYNĘTA"],
+        "zajac": ["Zagubiony list|LIST", "Poczta na czas|TORBA", "Przesyłka dla szkoły|PACZKA"],
+        "zubr": ["Odnowa łąki|KWIATY", "Zielona polana|NASIONA", "Czysta łąka|WOREK"],
+        "zyrafa": ["Punkt obserwacyjny|LORNETKA", "Obserwacja ptaków|NOTATNIK", "Pogoda nad osadą|WIATROMIERZ"]
+    }
     for character in CHARACTER_CATALOG.list_characters():
         var cid := str(character.get("id", ""))
         if cid in ["lisek", "myszka_tedi"]:
             continue
+        var task_names: Array = task_sets.get(cid, ["Pomoc mieszkańcowi|PRZEDMIOT", "Zagubiona rzecz|MAPA", "Dostawa do osady|SKRZYNKA"])
         var options: Array = []
         for entry in task_names:
             var parts := entry.split("|")
@@ -606,6 +632,7 @@ func _talk_to_animal(cid: String) -> void:
         GameState.set_daily_quest_status(cid, "completed")
         _show_message("Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
+        _spawn_daily_pickup(cid)
         _show_message(str(quest.get("description", "")) + " Przedmiot czeka przy moim stanowisku.")
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:

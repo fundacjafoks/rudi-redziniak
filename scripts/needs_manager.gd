@@ -254,3 +254,18 @@ func _load_needs() -> void:
 	recent_foods.clear()
 	for value in parsed.get("recent_foods", []):
 		recent_foods.append(str(value))
+
+
+func reset_needs() -> void:
+    calories = 1800.0
+    satiety = 78.0
+    hydration = 90.0
+    boredom = 8.0
+    last_update_unix = int(Time.get_unix_time_from_system())
+    recent_activities.clear()
+    recent_foods.clear()
+    pending_return_message = ""
+    _save_accumulator = 0.0
+    _initialized_after_game_load = false
+    _save_needs()
+    needs_changed.emit()

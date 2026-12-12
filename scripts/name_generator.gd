@@ -17,7 +17,7 @@ const SPECIES_NAMES := {
 	"niedzwiedz": ["Miodun", "Brunon", "Miśko", "Baltazar", "Borys"],
 	"rys": ["Rysiek", "Cętek", "Lupo", "Iwo", "Kira"],
 	"sarna": ["Sarenka", "Jagna", "Mgiełka", "Róża", "Lena"],
-	"sowa": ["Sówek", "Hugo", " profesor", "Mądra", "Luna"],
+	"sowa": ["Sówek", "Hugo", "Sowa", "Mądra", "Luna"],
 	"swinia": ["Pepa", "Chrumek", "Funt", "Balbina", "Prosiaczek"],
 	"szop": ["Rysio", "Pestek", "Tuptak", "Fuks", "Kuba"],
 	"wiewiorka": ["Orzeszka", "Ruda", "Kitka", "Wiewiórka", "Norka"],

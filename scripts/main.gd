@@ -184,43 +184,43 @@ func _daily_quest_templates() -> Dictionary:
     return templates
 
 func _build_world() -> void:
-	# Przy wejściu do gry generujemy region automatycznie.
-	# Pula mieszkańców jest wspólna dla świata, ale w pojedynczym regionie
-	# generator umieszcza maksymalnie dwie postacie.
-	var resident_pool: Array[String] = []
-	for character in CHARACTER_CATALOG.list_characters():
-		var character_id := str(character.get("id", ""))
-		if character_id not in ["lisek", "myszka_tedi"]:
-			resident_pool.append(character_id)
+    # Przy wejściu do gry generujemy region automatycznie.
+    # Pula mieszkańców jest wspólna dla świata, ale w pojedynczym regionie
+    # generator umieszcza maksymalnie dwie postacie.
+    var resident_pool: Array[String] = []
+    for character in CHARACTER_CATALOG.list_characters():
+        var character_id := str(character.get("id", ""))
+        if character_id not in ["lisek", "myszka_tedi"]:
+            resident_pool.append(character_id)
 
-	current_region = WorldGenerator.generate_region("redziny_start", resident_pool)
-	if current_region.is_empty() or not current_region.has("terrain"):
-		push_error("Nie udało się wygenerować regionu startowego Rudiego.")
-		var fallback := ColorRect.new()
-		fallback.color = Color("#75a85c")
-		fallback.size = Vector2(1536, 1024)
-		add_child(fallback)
-		var error_label := Label.new()
-		error_label.text = "Nie udało się wygenerować świata. Spróbuj ponownie uruchomić grę."
-		error_label.position = Vector2(30, 30)
-		error_label.add_theme_color_override("font_color", Color("#7d1717"))
-		error_label.add_theme_font_size_override("font_size", 22)
-		add_child(error_label)
-		return
+    current_region = WorldGenerator.generate_region("redziny_start", resident_pool)
+    if current_region.is_empty() or not current_region.has("terrain"):
+        push_error("Nie udało się wygenerować regionu startowego Rudiego.")
+        var fallback := ColorRect.new()
+        fallback.color = Color("#75a85c")
+        fallback.size = Vector2(1536, 1024)
+        add_child(fallback)
+        var error_label := Label.new()
+        error_label.text = "Nie udało się wygenerować świata. Spróbuj ponownie uruchomić grę."
+        error_label.position = Vector2(30, 30)
+        error_label.add_theme_color_override("font_color", Color("#7d1717"))
+        error_label.add_theme_font_size_override("font_size", 22)
+        add_child(error_label)
+        return
 
-	var world_renderer = WORLD_RENDERER.new()
-	world_renderer.name = "GeneratedWorld"
-	world_renderer.z_index = -100
-	world_renderer.setup(current_region)
-	add_child(world_renderer)
+    var world_renderer = WORLD_RENDERER.new()
+    world_renderer.name = "GeneratedWorld"
+    world_renderer.z_index = -100
+    world_renderer.setup(current_region)
+    add_child(world_renderer)
 
-	var title := Label.new()
-	title.text = "RĘDZINY – ŚWIAT RUDIEGO"
-	title.position = Vector2(24, 92)
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color("#20351d"))
-	title.z_index = 5
-	add_child(title)
+    var title := Label.new()
+    title.text = "RĘDZINY – ŚWIAT RUDIEGO"
+    title.position = Vector2(24, 92)
+    title.add_theme_font_size_override("font_size", 22)
+    title.add_theme_color_override("font_color", Color("#20351d"))
+    title.z_index = 5
+    add_child(title)
 
 func _build_player() -> void:
     player = CharacterBody2D.new()

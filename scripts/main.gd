@@ -1124,6 +1124,12 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
     heading.add_theme_color_override("font_color", Color("#68472d"))
     column.add_child(heading)
 
+    var character_button := Button.new()
+    character_button.text = "Karta Rudiego"
+    character_button.custom_minimum_size.y = 42
+    character_button.pressed.connect(_open_character_card_from_menu)
+    column.add_child(character_button)
+
     var save_button := Button.new()
     save_button.text = "Zapisz grę"
     save_button.custom_minimum_size.y = 42
@@ -1149,6 +1155,13 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
     pause_menu_message.add_theme_font_size_override("font_size", 12)
     pause_menu_message.add_theme_color_override("font_color", Color("#6f6658"))
     column.add_child(pause_menu_message)
+
+
+func _open_character_card_from_menu() -> void:
+    _close_pause_menu()
+    var character_card := get_node_or_null("CharacterCard")
+    if character_card != null and character_card.has_method("open_card"):
+        character_card.call("open_card")
 
 
 func _open_pause_menu() -> void:

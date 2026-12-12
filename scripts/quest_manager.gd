@@ -22,14 +22,14 @@ func _register_builtin_templates() -> void:
 		["explore", "Zbadaj okolice: {place}", "Przygoda", ["wzgórza", "strumienia", "starej ścieżki"], 1, 1],
 		["trade", "Wymień {item} na potrzebne zapasy", "Handel", ["miód", "jagody", "drewno", "zioła"], 1, 1],
 		["chain", "Przygotuj pierwszy etap wyprawy: {place}", "Wieloetapowe", ["wyprawa do kopalni", "wyprawa nad rzekę", "wyprawa przez las"], 1, 1],
-		["tedi_apple", "Przynieś {amount} × {item} dla Tedi", "Pomoc Tedi", ["apple"], 1, 3],
-		["tedi_berries", "Zbierz dla Tedi {amount} × {item}", "Pomoc Tedi", ["berries"], 2, 5],
-		["tedi_mushroom", "Znajdź dla Tedi {amount} × {item}", "Pomoc Tedi", ["mushroom"], 1, 3],
-		["tedi_carrot", "Przynieś Tedi {amount} × {item}", "Pomoc Tedi", ["carrot"], 1, 3],
-		["tedi_nuts", "Zbierz zapasy dla Tedi: {amount} × {item}", "Pomoc Tedi", ["nuts"], 2, 5],
-		["tedi_herbs", "Znajdź zioła dla Tedi: {amount} × {item}", "Pomoc Tedi", ["herb"], 2, 4],
-		["tedi_wood", "Przynieś materiał do naprawy: {amount} × {item}", "Pomoc Tedi", ["wood"], 2, 5],
-		["tedi_stone", "Przynieś kamienie dla Tedi: {amount} × {item}", "Pomoc Tedi", ["stone"], 2, 5]
+		["tedi_apple", "Odbierz przy stanowisku Tedi paczkę: {amount} × {item}", "Pomoc Tedi", ["apple"], 1, 3],
+		["tedi_berries", "Odbierz leśną paczkę dla Tedi: {amount} × {item}", "Pomoc Tedi", ["berries"], 2, 5],
+		["tedi_mushroom", "Odbierz znalezione zapasy dla Tedi: {amount} × {item}", "Pomoc Tedi", ["mushroom"], 1, 3],
+		["tedi_carrot", "Odbierz warzywną paczkę dla Tedi: {amount} × {item}", "Pomoc Tedi", ["carrot"], 1, 3],
+		["tedi_nuts", "Odbierz zapasy dla Tedi: {amount} × {item}", "Pomoc Tedi", ["nuts"], 2, 5],
+		["tedi_herbs", "Odbierz zioła przygotowane dla Tedi: {amount} × {item}", "Pomoc Tedi", ["herb"], 2, 4],
+		["tedi_wood", "Odbierz materiały dla Tedi: {amount} × {item}", "Pomoc Tedi", ["wood"], 2, 5],
+		["tedi_stone", "Odbierz kamienie dla Tedi: {amount} × {item}", "Pomoc Tedi", ["stone"], 2, 5]
 	]
 	for row in rows:
 		task_templates.append({
@@ -59,7 +59,11 @@ func generate_task(context: Dictionary = {}, seed_value: int = 0, resident_id: S
 	if eligible.is_empty():
 		eligible = task_templates
 	var previous_id := str(_recent_by_resident.get(resident_id, ""))
-	var choices := eligible.filter(func(t: Dictionary) -> bool: return str(t.get("id", "")) != previous_id)
+	var excluded_id := str(context.get("exclude_template_id", ""))
+	var choices := eligible.filter(func(t: Dictionary) -> bool:
+		var template_id := str(t.get("id", ""))
+		return template_id != previous_id and template_id != excluded_id
+	)
 	if not choices.is_empty():
 		eligible = choices
 	var selected: Dictionary = eligible[rng.randi_range(0, eligible.size() - 1)].duplicate(true)

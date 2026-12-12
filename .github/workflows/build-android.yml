@@ -36,7 +36,8 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+          adb start-server
 
       - name: Install Godot 4.3 and Android export templates
         shell: bash
@@ -88,7 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/android
-          "$GODOT_BIN" --headless --path . --export-release "Android" build/android/rudi-redziniak.apk
+          "$GODOT_BIN" --headless --verbose --path . --export-release "Android" build/android/rudi-redziniak.apk
           test -s build/android/rudi-redziniak.apk
 
       - name: Verify APK signature

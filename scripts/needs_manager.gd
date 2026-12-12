@@ -9,15 +9,15 @@ const SAVE_PATH := "user://rudi_needs.json"
 const MAX_CALORIES := 2400.0
 const MEAL_HOURS := [7, 12, 16, 19]
 const FOOD := {
-	"apple": {"name": "jabłko", "kcal": 78.0, "satiety": 14.0, "water_ml": 125.0},
-	"berries": {"name": "jagody", "kcal": 57.0, "satiety": 10.0, "water_ml": 80.0},
-	"carrot": {"name": "marchew", "kcal": 41.0, "satiety": 9.0, "water_ml": 88.0},
-	"bread": {"name": "porcja chleba (100 g)", "kcal": 250.0, "satiety": 24.0, "water_ml": 35.0},
-	"bread_loaf": {"name": "bochenek chleba", "kcal": 650.0, "satiety": 58.0, "water_ml": 90.0},
-	"sandwich": {"name": "kanapka", "kcal": 320.0, "satiety": 32.0, "water_ml": 150.0},
-	"soup": {"name": "porcja zupy", "kcal": 180.0, "satiety": 38.0, "water_ml": 250.0},
-	"nuts": {"name": "orzechy (30 g)", "kcal": 180.0, "satiety": 20.0, "water_ml": 2.0},
-	"water": {"name": "woda", "kcal": 0.0, "satiety": 0.0, "water_ml": 500.0}
+	"apple": {"name": "jabłko", "kcal": 78.0, "satiety": 14.0, "water_ml": 125.0, "nutrients": {"protein_g": 0.4, "carbs_g": 20.7, "fat_g": 0.3, "vitamin_c_mg": 8.4, "calcium_mg": 9.0, "iron_mg": 0.2}},
+	"berries": {"name": "jagody", "kcal": 57.0, "satiety": 10.0, "water_ml": 80.0, "nutrients": {"protein_g": 0.7, "carbs_g": 14.5, "fat_g": 0.3, "vitamin_c_mg": 32.0, "calcium_mg": 25.0, "iron_mg": 0.7}},
+	"carrot": {"name": "marchew", "kcal": 41.0, "satiety": 9.0, "water_ml": 88.0, "nutrients": {"protein_g": 0.9, "carbs_g": 9.6, "fat_g": 0.2, "vitamin_c_mg": 5.9, "calcium_mg": 33.0, "iron_mg": 0.3}},
+	"bread": {"name": "porcja chleba (100 g)", "kcal": 250.0, "satiety": 24.0, "water_ml": 35.0, "nutrients": {"protein_g": 8.5, "carbs_g": 49.0, "fat_g": 3.2, "vitamin_c_mg": 0.0, "calcium_mg": 100.0, "iron_mg": 2.5}},
+	"bread_loaf": {"name": "bochenek chleba", "kcal": 650.0, "satiety": 58.0, "water_ml": 90.0, "nutrients": {"protein_g": 22.0, "carbs_g": 127.0, "fat_g": 8.0, "vitamin_c_mg": 0.0, "calcium_mg": 260.0, "iron_mg": 6.5}},
+	"sandwich": {"name": "kanapka", "kcal": 320.0, "satiety": 32.0, "water_ml": 150.0, "nutrients": {"protein_g": 13.0, "carbs_g": 34.0, "fat_g": 12.0, "vitamin_c_mg": 12.0, "calcium_mg": 110.0, "iron_mg": 2.0}},
+	"soup": {"name": "porcja zupy", "kcal": 180.0, "satiety": 38.0, "water_ml": 250.0, "nutrients": {"protein_g": 7.0, "carbs_g": 22.0, "fat_g": 6.0, "vitamin_c_mg": 18.0, "calcium_mg": 65.0, "iron_mg": 1.8}},
+	"nuts": {"name": "orzechy (30 g)", "kcal": 180.0, "satiety": 20.0, "water_ml": 2.0, "nutrients": {"protein_g": 6.0, "carbs_g": 6.0, "fat_g": 16.0, "vitamin_c_mg": 0.3, "calcium_mg": 45.0, "iron_mg": 1.3}},
+	"water": {"name": "woda", "kcal": 0.0, "satiety": 0.0, "water_ml": 500.0, "nutrients": {"protein_g": 0.0, "carbs_g": 0.0, "fat_g": 0.0, "vitamin_c_mg": 0.0, "calcium_mg": 0.0, "iron_mg": 0.0}}
 }
 
 var calories: float = 1800.0
@@ -81,6 +81,9 @@ func _advance_elapsed(elapsed_seconds: int) -> void:
 	boredom = clampf(boredom, 0.0, 100.0)
 
 func _try_scheduled_meal(hour: int) -> void:
+	if hydration < 45.0 and GameState.has_item("water"):
+		_consume("water")
+		notification.emit("Rudi sam napił się wody.")
 	if satiety > 82.0 and calories > 1500.0:
 		return
 	var inventory: Dictionary = GameState.get_inventory_items()

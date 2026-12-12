@@ -4,6 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
+const RESIDENT_PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
@@ -24,6 +25,7 @@ var save_button: Button
 var reset_button: Button
 var touch_controls_enabled := false
 var animal_positions: Dictionary = {}
+var animal_profiles: Dictionary = {}
 var map_panel: PanelContainer
 var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
@@ -363,6 +365,7 @@ func _build_animal_friends() -> void:
             positions.append(Vector2(x, y))
 
     var index := 0
+    var used_resident_names: Array[String] = []
     for character in CHARACTER_CATALOG.list_characters():
         var character_id := str(character.get("id", ""))
         if character_id in ["lisek", "myszka_tedi"]:
@@ -373,10 +376,18 @@ func _build_animal_friends() -> void:
         if texture == null:
             continue
 
+        var profile_seed := absi(hash("resident-profile:redziny_start:" + character_id))
+        var profile: Dictionary = RESIDENT_PROFILE_GENERATOR.generate_profile(character_id, profile_seed, used_resident_names)
+        used_resident_names.append(str(profile.get("name", "")))
+        animal_profiles[character_id] = profile
+
         var npc := Area2D.new()
         npc.name = "Mieszkaniec_" + character_id
         npc.add_to_group("animal_npcs")
         npc.set_meta("character_id", character_id)
+        npc.set_meta("resident_name", str(profile.get("name", "Mieszkaniec")))
+        npc.set_meta("occupation", str(profile.get("occupation", "MIESZKANIEC")))
+        npc.set_meta("work_item", str(profile.get("work_item", "PRZEDMIOTY")))
         animal_positions[character_id] = positions[index]
         npc.position = positions[index]
         npc.z_index = 2
@@ -391,7 +402,7 @@ func _build_animal_friends() -> void:
         npc.add_child(sprite)
 
         var name_tag := Label.new()
-        name_tag.text = str(display_names.get(character_id, character_id.replace("_", " ").to_upper()))
+        name_tag.text = str(profile.get("name", "Mieszkaniec")).to_upper()
         name_tag.position = Vector2(-62, -72)
         name_tag.size = Vector2(124, 22)
         name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -401,7 +412,7 @@ func _build_animal_friends() -> void:
         name_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(name_tag)
 
-        var occupation_data: Array = occupations.get(character_id, ["MIESZKANIEC", "PRZEDMIOTY"])
+        var occupation_data: Array = [str(profile.get("occupation", "MIESZKANIEC")), str(profile.get("work_item", "PRZEDMIOTY"))]
         var role_tag := Label.new()
         role_tag.text = str(occupation_data[0])
         role_tag.position = Vector2(-72, -49)
@@ -919,22 +930,30 @@ func _nearest_interactable() -> String:
 
 func _talk_to_animal(cid: String) -> void:
     NeedsManager.record_activity("conversation:" + cid)
+    var profile: Dictionary = animal_profiles.get(cid, {})
+    var resident_name := str(profile.get("name", "Mieszkaniec"))
+    var occupation := str(profile.get("occupation", "mieszkaniec"))
+    var greeting := resident_name + " (" + occupation.to_lower() + "): "
     var quest := GameState.get_daily_quest(cid)
     if quest.is_empty():
         return
     var status := str(quest.get("status", "available"))
     if status == "completed":
-        _show_message("Dziękuję za dzisiejszą pomoc! Wróć jutro po nowe zadanie.")
+        _show_message(greeting + "Dziękuję za dzisiejszą pomoc! Wróć jutro po nowe zadanie.")
     elif status == "available":
         GameState.set_daily_quest_status(cid, "started")
         _spawn_daily_pickup(cid)
-        _show_message(str(quest.get("title", "Zadanie")) + ": " + str(quest.get("description", "")))
+        var mission_text := str(quest.get("description", ""))
+        mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
+        _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
-        _show_message("Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
+        _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
         _spawn_daily_pickup(cid)
-        _show_message(str(quest.get("description", "")) + " Przedmiot czeka przy moim stanowisku.")
+        var mission_text := str(quest.get("description", ""))
+        mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
+        _show_message(greeting + mission_text + " Przedmiot czeka przy moim stanowisku.")
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()

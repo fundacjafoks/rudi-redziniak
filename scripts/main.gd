@@ -36,6 +36,7 @@ func _ready() -> void:
     _build_interface()
     GameState.state_changed.connect(_refresh_status)
     GameState.rudi_slept.connect(_on_rudi_slept)
+    GameState.bedtime_reminder.connect(_on_bedtime_reminder)
     _refresh_status()
     _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
 
@@ -841,11 +842,14 @@ func _refresh_status() -> void:
     if is_instance_valid(inventory_panel) and inventory_panel.visible:
         _refresh_inventory()
 
-func _on_rudi_slept(night_time: bool) -> void:
-    if night_time:
-        _show_message("Jest noc według lokalnego czasu. Rudi śpi do prawdziwego poranka.")
-    else:
-        _show_message("Nastał poranek. Rudi budzi się wypoczęty i może ruszać w drogę.")
+func _on_rudi_slept(_night_time: bool) -> void:
+    _show_message("Rudi obudził się wypoczęty.")
+
+func _on_bedtime_reminder(level: int) -> void:
+    if level == 1:
+        _show_message("Robi się późno. Może czas powoli wracać do domu?")
+    elif level == 2:
+        _show_message("Jest już późno. Rudi, pora pomyśleć o odpoczynku.")
 
 func _show_message(text: String) -> void:
     message_label.text = text

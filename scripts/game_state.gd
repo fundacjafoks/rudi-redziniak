@@ -17,24 +17,37 @@ const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
 const DAY_START_MINUTE := 360
 const BEDTIME_MINUTE := 1260
-var game_minute: float = 360.0
+var game_minute: float = 0.0
 var fatigue: float = 0.0
 var player_is_moving: bool = false
+var is_sleeping: bool = false
 var _clock_save_accumulator: float = 0.0
 var _last_ui_minute: int = -1
 
+func _ready() -> void:
+    _sync_real_clock()
+
 func _process(delta: float) -> void:
-    game_minute += delta
-    var rate := 0.035
-    if player_is_moving:
-        rate += 0.055
-    fatigue = clampf(fatigue + rate * delta, 0.0, 100.0)
-    var minute_of_day := int(game_minute) % 1440
-    if minute_of_day >= BEDTIME_MINUTE or fatigue >= 100.0:
-        sleep_until_morning()
-        return
+    _sync_real_clock()
+    var minute_of_day := int(game_minute)
+    var should_sleep := minute_of_day >= BEDTIME_MINUTE or minute_of_day < DAY_START_MINUTE
+    if should_sleep and not is_sleeping:
+        is_sleeping = true
+        player_is_moving = false
+        rudi_slept.emit(true)
+        save_game()
+    elif not should_sleep and is_sleeping:
+        is_sleeping = false
+        fatigue = 0.0
+        rudi_slept.emit(false)
+        save_game()
+    if not is_sleeping:
+        var rate := 0.004
+        if player_is_moving:
+            rate += 0.012
+        fatigue = clampf(fatigue + rate * delta, 0.0, 100.0)
     _clock_save_accumulator += delta
-    if _clock_save_accumulator >= 300.0:
+    if _clock_save_accumulator >= 60.0:
         _clock_save_accumulator = 0.0
         save_game()
     var current_ui_minute := int(game_minute)
@@ -42,17 +55,23 @@ func _process(delta: float) -> void:
         _last_ui_minute = current_ui_minute
         state_changed.emit()
 
+func _sync_real_clock() -> void:
+    var now := Time.get_datetime_dict_from_system()
+    game_minute = float(int(now.hour) * 60 + int(now.minute))
+
 func set_player_moving(moving: bool) -> void:
-    player_is_moving = moving
+    player_is_moving = moving and not is_sleeping and fatigue < 100.0
 
 func get_time_text() -> String:
-    var minute_of_day := int(game_minute) % 1440
+    var minute_of_day := int(game_minute)
     return "%02d:%02d" % [minute_of_day / 60, minute_of_day % 60]
 
 func get_fatigue() -> float:
     return fatigue
 
 func get_movement_multiplier() -> float:
+    if is_sleeping or fatigue >= 100.0:
+        return 0.0
     if fatigue >= 80.0:
         return 0.55
     if fatigue >= 60.0:
@@ -62,18 +81,11 @@ func get_movement_multiplier() -> float:
     return 1.0
 
 func sleep_until_morning() -> void:
-    var current_minute := int(game_minute) % 1440
-    var days := int(game_minute) / 1440
-    var night_time := current_minute >= BEDTIME_MINUTE
-    game_minute = float((days + 1) * 1440 + DAY_START_MINUTE)
-    fatigue = 0.0
+    is_sleeping = true
     player_is_moving = false
-    _clock_save_accumulator = 0.0
+    fatigue = 0.0
     save_game()
-    _last_ui_minute = int(game_minute)
-    rudi_slept.emit(night_time)
     state_changed.emit()
-
 
 func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> void:
     if daily_quest_date == day_key and not daily_quests.is_empty():
@@ -205,7 +217,8 @@ func save_game() -> bool:
 		"world_regions": world_regions,
         "inventory": inventory,
         "game_minute": game_minute,
-        "fatigue": fatigue
+        "fatigue": fatigue,
+        "is_sleeping": is_sleeping
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -235,8 +248,11 @@ func load_game() -> bool:
     if inventory.is_empty() and apples > 0:
         inventory["apple"] = apples
     apples = int(inventory.get("apple", apples))
-    game_minute = float(parsed.get("game_minute", DAY_START_MINUTE))
     fatigue = clampf(float(parsed.get("fatigue", 0.0)), 0.0, 100.0)
+    _sync_real_clock()
+    var now_minute := int(game_minute)
+    is_sleeping = now_minute >= BEDTIME_MINUTE or now_minute < DAY_START_MINUTE
+    _last_ui_minute = int(game_minute)
     state_changed.emit()
     return true
 
@@ -248,8 +264,9 @@ func reset_demo() -> void:
     daily_quest_date = ""
     world_regions.clear()
     inventory.clear()
-    game_minute = float(DAY_START_MINUTE)
+    _sync_real_clock()
     fatigue = 0.0
+    is_sleeping = int(game_minute) >= BEDTIME_MINUTE or int(game_minute) < DAY_START_MINUTE
     apples = 0
     save_game()
     state_changed.emit()

@@ -10,6 +10,7 @@ var status_label: Label
 var prompt_label: Label
 var save_button: Button
 var reset_button: Button
+var touch_controls_enabled := false
 
 func _ready() -> void:
     GameState.load_game()
@@ -36,7 +37,7 @@ func _process(_delta: float) -> void:
     elif target == "apple":
         prompt_label.text = "E – Zbierz jabłko"
     else:
-        prompt_label.text = "WASD / strzałki – poruszanie się"
+        prompt_label.text = "Dotknij przycisków ruchu, aby zwiedzać okolicę." if touch_controls_enabled else "WASD / strzałki – poruszanie się"
 
 func _build_world() -> void:
     var ground := ColorRect.new()
@@ -156,10 +157,50 @@ func _build_interface() -> void:
     layer.add_child(message_label)
 
     prompt_label = Label.new()
-    prompt_label.position = Vector2(20, 510)
-    prompt_label.size = Vector2(900, 25)
+    prompt_label.position = Vector2(20, 165)
+    prompt_label.size = Vector2(900, 30)
     prompt_label.add_theme_font_size_override("font_size", 15)
     layer.add_child(prompt_label)
+
+    _build_touch_controls(layer)
+
+func _build_touch_controls(layer: CanvasLayer) -> void:
+    var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")
+    if not has_touch:
+        return
+
+    touch_controls_enabled = true
+    var controls := Control.new()
+    controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    controls.mouse_filter = Control.MOUSE_FILTER_PASS
+    layer.add_child(controls)
+
+    _add_touch_button(controls, "↑", Vector2(82, -205), Vector2(62, 62), "move_up")
+    _add_touch_button(controls, "↓", Vector2(82, -75), Vector2(62, 62), "move_down")
+    _add_touch_button(controls, "←", Vector2(16, -140), Vector2(62, 62), "move_left")
+    _add_touch_button(controls, "→", Vector2(148, -140), Vector2(62, 62), "move_right")
+    _add_touch_button(controls, "AKCJA", Vector2(-132, -125), Vector2(112, 82), "interact", true)
+
+
+func _add_touch_button(parent: Control, caption: String, offset: Vector2, button_size: Vector2, action: String, is_action_button := false) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.focus_mode = Control.FOCUS_NONE
+    button.custom_minimum_size = button_size
+    button.anchor_left = 0.0 if offset.x >= 0.0 else 1.0
+    button.anchor_right = button.anchor_left
+    button.anchor_top = 1.0
+    button.anchor_bottom = 1.0
+    button.offset_left = offset.x
+    button.offset_top = offset.y
+    button.offset_right = offset.x + button_size.x
+    button.offset_bottom = offset.y + button_size.y
+    button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
+    button.modulate = Color(1, 1, 1, 0.88)
+    parent.add_child(button)
+
+    button.button_down.connect(func() -> void: Input.action_press(action))
+    button.button_up.connect(func() -> void: Input.action_release(action))
 
 func _nearest_interactable() -> String:
     if not is_instance_valid(player):

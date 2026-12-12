@@ -2,6 +2,12 @@
 
 Edukacyjna gra przygodowa Fundacji FOKS tworzona w Godot 4.
 
+## 🎮 Zagraj w demo
+
+**[Otwórz Rudi Rędziniak – wersja przeglądarkowa](https://fundacjafoks.github.io/rudi-redziniak/)**
+
+Demo działa w przeglądarce internetowej. Publikacja jest automatycznie aktualizowana po udanym buildzie GitHub Actions.
+
 ## Demo 0.1 – fundament
 Pierwszy etap zawiera:
 - podstawowy projekt Godot 4 (2D, renderer zgodny z urządzeniami mobilnymi);
@@ -11,7 +17,7 @@ Pierwszy etap zawiera:
 - zebranie jabłka i oddanie go mieszkańcowi;
 - lokalny zapis postępu w pliku użytkownika.
 
-## Uruchomienie
+## Uruchomienie lokalne
 1. Otwórz Godot 4.
 2. Wybierz Import.
 3. Wskaż plik `project.godot`.

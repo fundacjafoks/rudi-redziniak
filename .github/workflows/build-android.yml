@@ -77,8 +77,15 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rudi-redziniak-release.jks"
           test -s "$RUNNER_TEMP/rudi-redziniak-release.jks"
 
-      - name: Import project resources
-        run: "$GODOT_BIN --headless --editor --path . --quit"
+      - name: Import project resources and validate GDScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed to create an autoload" godot-import.log; then
+            echo "Godot reported script parsing or loading errors."
+            exit 1
+          fi
 
       - name: Create Android debug keystore for Godot validation
         run: |

@@ -174,7 +174,7 @@ func _daily_quest_templates() -> Dictionary:
         var mission_item := str(profile.get("work_item", "PRZEDMIOT"))
         var options: Array = []
         for entry in task_names:
-            var parts := entry.split("|")
+            var parts: PackedStringArray = entry.split("|")
             options.append({
                 "title": parts[0],
                 "item": mission_item,

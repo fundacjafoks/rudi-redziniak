@@ -470,65 +470,20 @@ func _build_interface() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
 
-    var panel := PanelContainer.new()
-    panel.position = Vector2(12, 12)
-    panel.custom_minimum_size = Vector2(760, 112)
-    layer.add_child(panel)
-
-    var column := VBoxContainer.new()
-    panel.add_child(column)
-
+    # Statusy i potrzeby są dostępne w menu, a nie stale na ekranie.
     status_label = Label.new()
-    status_label.add_theme_font_size_override("font_size", 16)
-    column.add_child(status_label)
-
-    var needs_row := HBoxContainer.new()
-    column.add_child(needs_row)
-    time_label = Label.new()
-    time_label.custom_minimum_size = Vector2(90, 24)
-    needs_row.add_child(time_label)
-    var fatigue_caption := Label.new()
-    fatigue_caption.text = "Zmęczenie"
-    needs_row.add_child(fatigue_caption)
-    fatigue_bar = ProgressBar.new()
-    fatigue_bar.min_value = 0
-    fatigue_bar.max_value = 100
-    fatigue_bar.show_percentage = true
-    fatigue_bar.custom_minimum_size = Vector2(170, 20)
-    needs_row.add_child(fatigue_bar)
-
-    var nutrition_row := HBoxContainer.new()
-    column.add_child(nutrition_row)
-    calories_bar = _make_need_bar(nutrition_row, "Energia kcal", 2400.0, 130)
-    satiety_bar = _make_need_bar(nutrition_row, "Sytość", 100.0, 105)
-    hydration_bar = _make_need_bar(nutrition_row, "Woda", 100.0, 105)
-    boredom_bar = _make_need_bar(nutrition_row, "Nuda", 100.0, 105)
-
-    var controls := HBoxContainer.new()
-    column.add_child(controls)
-
-    save_button = Button.new()
-    save_button.text = "Zapisz grę"
-    save_button.pressed.connect(_on_save_pressed)
-    controls.add_child(save_button)
-
-    if OS.is_debug_build():
-        var editor_button := Button.new()
-        editor_button.text = "Edytor postaci"
-        editor_button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/tools/character_editor.tscn"))
-        controls.add_child(editor_button)
 
     message_label = Label.new()
-    message_label.position = Vector2(20, 92)
-    message_label.size = Vector2(900, 58)
+    message_label.position = Vector2(20, 18)
+    message_label.size = Vector2(720, 48)
     message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    message_label.add_theme_font_size_override("font_size", 18)
+    message_label.add_theme_font_size_override("font_size", 17)
     layer.add_child(message_label)
 
     prompt_label = Label.new()
-    prompt_label.position = Vector2(20, 165)
-    prompt_label.size = Vector2(900, 30)
-    prompt_label.add_theme_font_size_override("font_size", 15)
+    prompt_label.position = Vector2(20, 70)
+    prompt_label.size = Vector2(720, 28)
+    prompt_label.add_theme_font_size_override("font_size", 14)
     layer.add_child(prompt_label)
 
     _build_touch_controls(layer)
@@ -551,40 +506,25 @@ func _make_need_bar(parent: HBoxContainer, caption: String, maximum: float, widt
     return bar
 
 func _build_journal_and_map(layer: CanvasLayer) -> void:
-    var row := HBoxContainer.new()
-    row.position = Vector2(590, 12)
-    layer.add_child(row)
-    var journal_button := Button.new()
-    journal_button.text = "ZADANIA (J)"
-    journal_button.pressed.connect(_toggle_journal)
-    row.add_child(journal_button)
-    var map_button := Button.new()
-    map_button.text = "MAPA (M)"
-    map_button.pressed.connect(_toggle_map)
-    row.add_child(map_button)
+    # Panele otwierane są z MENU i nie zajmują miejsca na ekranie gry.
     journal_panel = PanelContainer.new()
     journal_panel.position = Vector2(500, 90)
     journal_panel.custom_minimum_size = Vector2(430, 360)
     journal_panel.visible = false
     layer.add_child(journal_panel)
-    var book_button := Button.new()
-    book_button.text = "KSIĘGA (K)"
-    book_button.pressed.connect(_toggle_item_book)
-    row.add_child(book_button)
+
     item_book_panel = PanelContainer.new()
     item_book_panel.position = Vector2(245, 70)
     item_book_panel.custom_minimum_size = Vector2(500, 410)
     item_book_panel.visible = false
     layer.add_child(item_book_panel)
-    var inventory_button := Button.new()
-    inventory_button.text = "PLECAK (I)"
-    inventory_button.pressed.connect(_toggle_inventory)
-    row.add_child(inventory_button)
+
     inventory_panel = PanelContainer.new()
     inventory_panel.position = Vector2(260, 85)
     inventory_panel.custom_minimum_size = Vector2(440, 350)
     inventory_panel.visible = false
     layer.add_child(inventory_panel)
+
     map_panel = PanelContainer.new()
     map_panel.position = Vector2(120, 55)
     map_panel.custom_minimum_size = Vector2(720, 420)
@@ -1217,9 +1157,16 @@ func _notification(what: int) -> void:
 
 func _build_pause_menu(layer: CanvasLayer) -> void:
     var menu_button := Button.new()
-    menu_button.text = "⚙ MENU"
-    menu_button.position = Vector2(835, 12)
-    menu_button.custom_minimum_size = Vector2(112, 38)
+    menu_button.text = "☰"
+    menu_button.tooltip_text = "Otwórz menu"
+    menu_button.position = Vector2(0, 12)
+    menu_button.anchor_left = 1.0
+    menu_button.anchor_right = 1.0
+    menu_button.offset_left = -62
+    menu_button.offset_right = -12
+    menu_button.offset_top = 12
+    menu_button.offset_bottom = 58
+    menu_button.custom_minimum_size = Vector2(50, 46)
     menu_button.z_index = 20
     menu_button.pressed.connect(_open_pause_menu)
     layer.add_child(menu_button)
@@ -1234,11 +1181,11 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 
     pause_menu_panel = PanelContainer.new()
     pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-    pause_menu_panel.offset_left = -190
-    pause_menu_panel.offset_top = -170
-    pause_menu_panel.offset_right = 190
-    pause_menu_panel.offset_bottom = 170
-    pause_menu_panel.custom_minimum_size = Vector2(380, 340)
+    pause_menu_panel.offset_left = -205
+    pause_menu_panel.offset_top = -245
+    pause_menu_panel.offset_right = 205
+    pause_menu_panel.offset_bottom = 245
+    pause_menu_panel.custom_minimum_size = Vector2(410, 490)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#f4eddd")
     style.border_color = Color("#80613d")
@@ -1252,7 +1199,7 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
     pause_menu_overlay.add_child(pause_menu_panel)
 
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 10)
+    column.add_theme_constant_override("separation", 8)
     pause_menu_panel.add_child(column)
 
     var heading := Label.new()
@@ -1262,27 +1209,27 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
     heading.add_theme_color_override("font_color", Color("#68472d"))
     column.add_child(heading)
 
-    var character_button := Button.new()
-    character_button.text = "Karta Rudiego"
-    character_button.custom_minimum_size.y = 42
-    character_button.pressed.connect(_open_character_card_from_menu)
-    column.add_child(character_button)
+    _add_menu_entry(column, "Dziennik zadań", _open_journal_from_menu)
+    _add_menu_entry(column, "Księga przedmiotów", _open_item_book_from_menu)
+    _add_menu_entry(column, "Plecak", _open_inventory_from_menu)
+    _add_menu_entry(column, "Mapa świata", _open_map_from_menu)
+    _add_menu_entry(column, "Karta Rudiego", _open_character_card_from_menu)
 
     var save_button := Button.new()
     save_button.text = "Zapisz grę"
-    save_button.custom_minimum_size.y = 42
+    save_button.custom_minimum_size.y = 40
     save_button.pressed.connect(_save_from_pause_menu)
     column.add_child(save_button)
 
     var resume_button := Button.new()
     resume_button.text = "Wróć do gry"
-    resume_button.custom_minimum_size.y = 42
+    resume_button.custom_minimum_size.y = 40
     resume_button.pressed.connect(_close_pause_menu)
     column.add_child(resume_button)
 
     var exit_button := Button.new()
     exit_button.text = "Zapisz i wyjdź z gry"
-    exit_button.custom_minimum_size.y = 46
+    exit_button.custom_minimum_size.y = 42
     exit_button.pressed.connect(_save_and_exit)
     column.add_child(exit_button)
 
@@ -1294,6 +1241,33 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
     pause_menu_message.add_theme_color_override("font_color", Color("#6f6658"))
     column.add_child(pause_menu_message)
 
+
+func _add_menu_entry(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+    var entry := Button.new()
+    entry.text = caption
+    entry.custom_minimum_size.y = 40
+    entry.pressed.connect(callback)
+    parent.add_child(entry)
+
+
+func _open_journal_from_menu() -> void:
+    _close_pause_menu()
+    _toggle_journal()
+
+
+func _open_item_book_from_menu() -> void:
+    _close_pause_menu()
+    _toggle_item_book()
+
+
+func _open_inventory_from_menu() -> void:
+    _close_pause_menu()
+    _toggle_inventory()
+
+
+func _open_map_from_menu() -> void:
+    _close_pause_menu()
+    _toggle_map()
 
 func _open_character_card_from_menu() -> void:
     _close_pause_menu()

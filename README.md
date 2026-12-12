@@ -18,9 +18,9 @@ Pierwszy etap zawiera:
 4. Uruchom projekt.
 
 ## Sterowanie
-- WASD / strzałki – ruch.
-- E – interakcja.
-- Przyciski ekranowe – zapis i reset demonstracji.
+- Komputer: WASD / strzałki – ruch, E – interakcja.
+- Telefon/tablet: ekranowy pad kierunkowy i przycisk AKCJA.
+- Zapis i reset demonstracji są dostępne w panelu gry.
 
 ## Architektura
 Kod jest dzielony na skrypty i sceny. Kolejne systemy będą wydzielane do modułów korzystających ze wspólnego stanu gry. Rozgrywka podstawowa pozostaje offline.

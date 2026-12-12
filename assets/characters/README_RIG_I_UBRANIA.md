@@ -1,40 +1,54 @@
-# Uniwersalny rig postaci i zwierząt
+# Uniwersalny system postaci — standard antropomorficzny
 
-Skrypt: `scripts/character_rig.gd`
+Wszystkie zwierzęta w grze są postaciami humanoidalnymi: stoją pionowo i mają **dwie nogi oraz dwie ręce/przednie łapy**. Dotyczy to Liska, zająca, bobra, sowy, chomika i wszystkich kolejnych postaci. Gatunek zmienia wygląd, proporcje, uszy, ogon i ewentualne skrzydła — nie podstawowy układ ciała.
 
-Rig animuje osobne przezroczyste warstwy Sprite2D. Brakująca część jest pomijana, więc ten sam skrypt działa dla ssaków, ptaków i postaci ludzkich.
+## Wspólny układ warstw
 
-## Struktura sceny
+Skrypt: `res://scripts/character_rig.gd`
 
-Dodaj `Node2D` z dołączonym `character_rig.gd`, a jako jego dzieci dodaj — zależnie od gatunku — węzły `Sprite2D` o nazwach:
+Utwórz nadrzędny `Node2D` z dołączonym skryptem, a jako jego dzieci dodaj przezroczyste warstwy `Sprite2D`:
 
-- `Tułów`
-- `Głowa`
-- `ŁapaPrzednia`, `ŁapaTylna`
-- `NogaPrzednia`, `NogaTylna`
-- `Ogon`, `Uszy`
-- `SkrzydłoLewe`, `SkrzydłoPrawe`
+| Nazwa węzła | Znaczenie |
+|---|---|
+| `Tulow` | tułów |
+| `Glowa` | głowa |
+| `RekaLewa`, `RekaPrawa` | dwie ręce / przednie łapy |
+| `NogaLewa`, `NogaPrawa` | dwie nogi |
+| `Ogon` | opcjonalny ogon |
+| `Uszy` | opcjonalne uszy |
+| `SkrzydloLewe`, `SkrzydloPrawe` | opcjonalne skrzydła |
 
-Nazwy można zmienić przez eksportowane NodePath w Inspektorze. Niepotrzebne części można pominąć.
+Nazwy ścieżek można zmienić w Inspektorze. Brakujące części są pomijane. Każda część powinna mieć punkt obrotu przy stawie (np. u góry nogi), a jej pozycja bazowa powinna odpowiadać pozycji w całej postaci.
 
-## Ubrania
+## Animacje wspólne
 
-Ubranie jest osobnym Sprite2D jako dziecko części ciała, którą ma przykrywać:
-- koszulka / kamizelka → dziecko `Tułów`
-- czapka → dziecko `Głowa`
-- rękawiczki → dzieci odpowiednich łap
-- spodnie → dziecko `Tułów` lub odpowiedniej warstwy bioder
-- buty → dzieci odpowiednich nóg
+- `idle` — oddychanie i delikatne ruchy,
+- `walk` — naprzemienna praca dwóch nóg i dwóch rąk,
+- `run` — szybszy krok,
+- `jump` — podskok,
+- `fly` — machanie skrzydłami.
 
-Dzięki hierarchii ubranie dziedziczy ruch, obrót i pozycję części ciała. Ustaw kolejność Z-index, aby warstwy poprawnie się nakładały.
+Wywołania z logiki gry: `$CharacterRig.play_jump()`, `$CharacterRig.play_motion("fly")`, a po zakończeniu lotu `$CharacterRig.play_motion("idle")`.
 
-## Sterowanie
+## Ubrania i dodatki
 
-- Ruch jest pobierany z węzła wskazanego przez `motion_source_path` (domyślnie rodzic).
-- `play_jump()` uruchamia podskok.
-- `play_motion("fly")` uruchamia machanie skrzydłami.
-- Pozostałe stany: `idle`, `walk`, `run`.
+Element garderoby dodaj jako dziecko części, którą ma przykrywać. Przykłady:
+- koszulka / kamizelka → `Tulow`,
+- czapka → `Glowa`,
+- rękawiczki → odpowiednia ręka,
+- spodnie → tułów / warstwa bioder,
+- buty → odpowiednia noga.
 
-## Ważne: przygotowanie grafik
+Ubranie dziedziczy pozycję i obrót części. Zachowaj przezroczyste tło oraz zgodne wymiary i punkt zakotwiczenia.
 
-Obecne pliki `*_baza.png` są pojedynczymi obrazami całych postaci. Sam skrypt nie rozdzieli automatycznie pikseli na łapy, nogi, głowę i ogon. Aby uzyskać niezależny ruch i poprawnie zakładać ubrania, każda część musi mieć osobny plik PNG z przezroczystym tłem i właściwym punktem obrotu. Bazowe grafiki pozostają bez zmian i nadal służą jako wzorce wyglądu.
+## Ważne — aktualny stan grafik
+
+Obecne pliki `*_baza.png` są pojedynczymi obrazami całych postaci. Nie da się z nich bezpiecznie uzyskać niezależnego ruchu kończyn samym skryptem. Dlatego bazowe PNG pozostają nietknięte i służą jako wzorce. Dla każdej postaci trzeba przygotować osobne, przezroczyste warstwy części ciała. Do czasu ich przygotowania dotychczasowy pojedynczy sprite nadal działa z animacją proceduralną `character_visual.gd`.
+
+## Dodawanie kolejnego zwierzęcia
+
+1. Dodaj jego plik `nazwa_baza.png` do `assets/characters`.
+2. Katalog wykryje go automatycznie.
+3. Przygotuj warstwy w tym samym układzie dwóch rąk i dwóch nóg.
+4. Dopasuj proporcje i punkty obrotu do gatunku.
+5. Ubrania mogą być współdzielonymi zasobami, jeśli pasują rozmiarem i krojem.

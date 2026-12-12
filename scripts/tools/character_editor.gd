@@ -115,17 +115,36 @@ func _build_ui() -> void:
     layout.add_child(preview_panel)
 
     var preview_layout := VBoxContainer.new()
-    preview_layout.alignment = BoxContainer.ALIGNMENT_CENTER
-    preview_layout.add_theme_constant_override("separation", 14)
+    preview_layout.add_theme_constant_override("separation", 10)
     preview_panel.add_child(preview_layout)
 
+    var board_title := Label.new()
+    board_title.text = "PLANSZA POSTACI — WSZYSTKIE BAZOWE ZWIERZĘTA"
+    board_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    board_title.add_theme_font_size_override("font_size", 19)
+    preview_layout.add_child(board_title)
+
+    var board_scroll := ScrollContainer.new()
+    board_scroll.custom_minimum_size.y = 250
+    board_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    board_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    preview_layout.add_child(board_scroll)
+
+    var board_grid := GridContainer.new()
+    board_grid.columns = 5
+    board_grid.add_theme_constant_override("h_separation", 8)
+    board_grid.add_theme_constant_override("v_separation", 8)
+    board_scroll.add_child(board_grid)
+    _populate_character_board(board_grid)
+
     var preview_title := Label.new()
-    preview_title.text = "PODGLĄD ANIMACJI"
+    preview_title.text = "PODGLĄD WYBRANEJ POSTACI / ANIMACJI"
     preview_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    preview_title.add_theme_font_size_override("font_size", 20)
+    preview_title.add_theme_font_size_override("font_size", 18)
     preview_layout.add_child(preview_title)
 
     var viewport := CenterContainer.new()
+    viewport.custom_minimum_size.y = 220
     viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
     preview_layout.add_child(viewport)
 
@@ -162,6 +181,38 @@ func _populate_character_select() -> void:
     for item in characters:
         character_select.add_item(str(item.name))
         character_select.set_item_metadata(character_select.item_count - 1, item)
+
+func _populate_character_board(grid: GridContainer) -> void:
+    for index in range(character_select.item_count):
+        var metadata = character_select.get_item_metadata(index)
+        if typeof(metadata) != TYPE_DICTIONARY:
+            continue
+        var item: Dictionary = metadata
+        var cell := VBoxContainer.new()
+        cell.custom_minimum_size = Vector2(112, 128)
+        grid.add_child(cell)
+
+        var image_button := TextureButton.new()
+        image_button.custom_minimum_size = Vector2(108, 96)
+        image_button.ignore_texture_size = true
+        image_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+        var texture_path := str(item.get("path", ""))
+        if not texture_path.is_empty():
+            image_button.texture_normal = load(texture_path) as Texture2D
+        image_button.tooltip_text = str(item.get("name", item.get("id", "")))
+        image_button.pressed.connect(_select_character_from_board.bind(index))
+        cell.add_child(image_button)
+
+        var name_label := Label.new()
+        name_label.text = str(item.get("name", item.get("id", "")))
+        name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        name_label.add_theme_font_size_override("font_size", 12)
+        cell.add_child(name_label)
+
+func _select_character_from_board(index: int) -> void:
+    character_select.select(index)
+    _load_character_profile(index)
 
 func _display_name(character_id: String) -> String:
     var names := {

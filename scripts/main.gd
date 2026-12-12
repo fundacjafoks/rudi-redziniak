@@ -164,7 +164,8 @@ func _daily_quest_templates() -> Dictionary:
             var parts := entry.split("|")
             var profile: Dictionary = animal_profiles.get(cid, {})
             var job := str(profile.get("occupation", "mieszkaniec")).to_lower()
-            options.append({"title": parts[0], "item": parts[1], "description": "Jako " + job + " potrzebuję: " + parts[1] + ". Pomożesz mi?"})
+            var mission_item := str(profile.get("work_item", parts[1]))
+            options.append({"title": parts[0], "item": mission_item, "description": "Jako " + job + " potrzebuję: " + mission_item + ". Pomożesz mi?"})
         templates[cid] = options
     return templates
 

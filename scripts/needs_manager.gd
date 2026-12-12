@@ -72,9 +72,14 @@ func _advance_elapsed(elapsed_seconds: int) -> void:
 		if step <= 0:
 			step = mini(remaining, 3600)
 		var hours := float(step) / 3600.0
-		calories = maxf(0.0, calories - 85.0 * hours)
+		var calorie_rate := 85.0
+		var hydration_rate := 4.2
+		if GameState.player_is_moving:
+			calorie_rate += 35.0
+			hydration_rate += 1.8
+		calories = maxf(0.0, calories - calorie_rate * hours)
 		satiety = maxf(0.0, satiety - 4.0 * hours)
-		hydration = maxf(0.0, hydration - 4.2 * hours)
+		hydration = maxf(0.0, hydration - hydration_rate * hours)
 		cursor += step
 		remaining -= step
 		var clock := Time.get_datetime_dict_from_unix_time(cursor)
@@ -143,6 +148,7 @@ func try_drink_water() -> bool:
 func record_activity(activity_id: String) -> void:
 	if activity_id.is_empty():
 		return
+	var boredom_before := boredom
 	var previous_count := 0
 	for entry in recent_activities:
 		if entry == activity_id:
@@ -153,6 +159,10 @@ func record_activity(activity_id: String) -> void:
 		boredom = minf(100.0, boredom + 3.0)
 	else:
 		boredom = maxf(0.0, boredom - 4.0)
+	if boredom_before < 60.0 and boredom >= 60.0:
+		notification.emit("Rudi zaczyna się nudzić. Może czas na coś innego?")
+	elif boredom_before < 85.0 and boredom >= 85.0:
+		notification.emit("Rudi naprawdę potrzebuje odmiany. Poszukajcie nowego zajęcia lub miejsca.")
 	recent_activities.append(activity_id)
 	while recent_activities.size() > 12:
 		recent_activities.pop_front()

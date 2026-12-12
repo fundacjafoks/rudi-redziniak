@@ -1,0 +1,38 @@
+name: Validate clean Godot 4.8 foundation
+
+on:
+  push:
+    branches:
+      - godot-4.8-clean-foundation
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.x86_64.zip&version=4.8" -o godot.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      - name: Import resources and validate scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed to create an autoload" godot-import.log; then
+            echo "Godot reported script parsing or loading errors."
+            exit 1
+          fi
+
+      - name: Launch clean foundation scene headlessly
+        run: Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5

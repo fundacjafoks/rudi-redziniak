@@ -15,15 +15,10 @@ var claimed_rewards: Array[String] = []
 var skill_levels := {"Odkrywca": 0, "Mędrzec": 0, "Przyjaciel": 0}
 var overlay: ColorRect
 var card_panel: PanelContainer
-var open_button: Button
-var _key_latched := false
-var _escape_latched := false
-var _refresh_elapsed := 0.0
 
 func _ready() -> void:
 	layer = 10
 	_load_progress()
-	_build_open_button()
 	_build_overlay()
 	# Karta postaci ma być zawsze zamknięta po wejściu do świata.
 	overlay.hide()
@@ -31,31 +26,6 @@ func _ready() -> void:
 		GameState.state_changed.connect(_on_game_state_changed)
 	_sync_quest_rewards()
 	_save_progress()
-
-# Reagujemy na nowe zdarzenie klawiatury, a nie na stan wciśniętego
-# klawisza. Zapobiega to przypadkowemu otwarciu karty, gdy klawisz C
-# był wciśnięty jeszcze podczas przechodzenia z menu do gry.
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey:
-		return
-	var key_event := event as InputEventKey
-	if not key_event.pressed or key_event.echo:
-		return
-	if key_event.keycode == KEY_C:
-		_toggle_card()
-	elif key_event.keycode == KEY_ESCAPE and overlay.visible:
-		_close_card()
-
-func _build_open_button() -> void:
-	open_button = Button.new()
-	open_button.name = "CharacterCardButton"
-	open_button.text = "RUDI  (C)"
-	open_button.tooltip_text = "Otwórz kartę postaci Rudiego"
-	open_button.position = Vector2(812, 54)
-	open_button.custom_minimum_size = Vector2(132, 38)
-	open_button.add_theme_font_size_override("font_size", 14)
-	open_button.pressed.connect(_toggle_card)
-	add_child(open_button)
 
 func _build_overlay() -> void:
 	overlay = ColorRect.new()
@@ -85,10 +55,9 @@ func _build_overlay() -> void:
 	card_panel.add_theme_stylebox_override("panel", panel_style)
 	overlay.add_child(card_panel)
 
-func _toggle_card() -> void:
-	overlay.visible = not overlay.visible
-	if overlay.visible:
-		_refresh_card()
+func open_card() -> void:
+	overlay.visible = true
+	_refresh_card()
 
 func _close_card() -> void:
 	overlay.visible = false

@@ -26,6 +26,7 @@ var reset_button: Button
 var touch_controls_enabled := false
 var animal_positions: Dictionary = {}
 var animal_profiles: Dictionary = {}
+var current_region: Dictionary = {}
 var map_panel: PanelContainer
 var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
@@ -120,10 +121,19 @@ func _ensure_daily_quests() -> void:
     var date := Time.get_date_dict_from_system()
     var day_key := "%04d-%02d-%02d" % [date.year, date.month, date.day]
     var ids: Array = []
-    for character in CHARACTER_CATALOG.list_characters():
-        var cid := str(character.get("id", ""))
-        if cid not in ["lisek", "myszka_tedi"]:
-            ids.append(cid)
+    for resident_data in current_region.get("residents", []):
+        ids.append(str(resident_data.get("resident_id", "")))
+    var expected_ids := ids.duplicate()
+    expected_ids.sort()
+    var existing_ids: Array = []
+    for quest_id in GameState.daily_quests.keys():
+        existing_ids.append(str(quest_id))
+    existing_ids.sort()
+    if GameState.daily_quest_date == day_key and existing_ids != expected_ids:
+        # Jednorazowa migracja starych zapisów: wcześniej zadania były
+        # przypisane do gatunku, teraz są przypisane do konkretnego mieszkańca.
+        GameState.daily_quests.clear()
+        GameState.daily_quest_date = ""
     GameState.ensure_daily_quests(day_key, ids, _daily_quest_templates())
 
 func _daily_quest_templates() -> Dictionary:
@@ -154,19 +164,22 @@ func _daily_quest_templates() -> Dictionary:
         "zubr": ["Odnowa łąki|KWIATY", "Zielona polana|NASIONA", "Czysta łąka|WOREK"],
         "zyrafa": ["Punkt obserwacyjny|LORNETKA", "Obserwacja ptaków|NOTATNIK", "Pogoda nad osadą|WIATROMIERZ"]
     }
-    for character in CHARACTER_CATALOG.list_characters():
-        var cid := str(character.get("id", ""))
-        if cid in ["lisek", "myszka_tedi"]:
-            continue
+    for resident_data in current_region.get("residents", []):
+        var resident_id := str(resident_data.get("resident_id", ""))
+        var cid := str(resident_data.get("character_id", ""))
         var task_names: Array = task_sets.get(cid, ["Pomoc mieszkańcowi|PRZEDMIOT", "Zagubiona rzecz|MAPA", "Dostawa do osady|SKRZYNKA"])
+        var profile: Dictionary = animal_profiles.get(resident_id, {})
+        var job := str(profile.get("occupation", "mieszkaniec")).to_lower()
+        var mission_item := str(profile.get("work_item", "PRZEDMIOT"))
         var options: Array = []
         for entry in task_names:
             var parts := entry.split("|")
-            var profile: Dictionary = animal_profiles.get(cid, {})
-            var job := str(profile.get("occupation", "mieszkaniec")).to_lower()
-            var mission_item := str(profile.get("work_item", parts[1]))
-            options.append({"title": parts[0], "item": mission_item, "description": "Jako " + job + " potrzebuję: " + mission_item + ". Pomożesz mi?"})
-        templates[cid] = options
+            options.append({
+                "title": parts[0],
+                "item": mission_item,
+                "description": "Jako " + job + " potrzebuję: " + mission_item + ". Pomożesz mi?"
+            })
+        templates[resident_id] = options
     return templates
 
 func _build_world() -> void:
@@ -179,8 +192,8 @@ func _build_world() -> void:
 		if character_id not in ["lisek", "myszka_tedi"]:
 			resident_pool.append(character_id)
 
-	var region := WorldGenerator.generate_region("redziny_start", resident_pool)
-	if region.is_empty() or not region.has("terrain"):
+	current_region = WorldGenerator.generate_region("redziny_start", resident_pool)
+	if current_region.is_empty() or not current_region.has("terrain"):
 		push_error("Nie udało się wygenerować regionu startowego Rudiego.")
 		var fallback := ColorRect.new()
 		fallback.color = Color("#75a85c")
@@ -197,7 +210,7 @@ func _build_world() -> void:
 	var world_renderer = WORLD_RENDERER.new()
 	world_renderer.name = "GeneratedWorld"
 	world_renderer.z_index = -100
-	world_renderer.setup(region)
+	world_renderer.setup(current_region)
 	add_child(world_renderer)
 
 	var title := Label.new()
@@ -308,91 +321,46 @@ func _build_resident() -> void:
 
 
 func _build_animal_friends() -> void:
-    # Pozostałe bazowe zwierzęta z katalogu trafiają na mapę jako żyjący
-    # mieszkańcy. Każde zachowuje własną grafikę i uniwersalne idle.
-    var display_names := {
-        "bobr": "BÓBR",
-        "bobr_dodatkowy": "BÓBR",
-        "borsuk": "BORSUK",
-        "chomik_europejski": "CHOMIK",
-        "dzik": "DZIK",
-        "jez": "JEŻ",
-        "kret": "KRET",
-        "krolik": "KRÓLIK",
-        "los": "ŁOŚ",
-        "niedzwiedz": "NIEDŹWIEDŹ",
-        "rys": "RYŚ",
-        "sarna": "SARNA",
-        "sowa": "SOWA",
-        "swinia_1": "ŚWINKA",
-        "swinia_2": "ŚWINKA",
-        "swinia_3": "ŚWINKA",
-        "swinia_4": "ŚWINKA",
-        "szop": "SZOP",
-        "wiewiorka": "WIEWIÓRKA",
-        "wilk": "WILK",
-        "wydra": "WYDRA",
-        "zajac": "ZAJĄC",
-        "zubr": "ŻUBR",
-        "zyrafa": "ŻYRAFA"
-    }
-    var occupations := {
-        "bobr": ["BUDOWNICZY", "TAMA"],
-        "bobr_dodatkowy": ["STOLARZ", "DESKI"],
-        "borsuk": ["GARNCARZ", "GLINA"],
-        "chomik_europejski": ["PIEKARZ", "CHLEB"],
-        "dzik": ["ROLNIK", "WARZYWA"],
-        "jez": ["OGRODNIK", "SADZONKI"],
-        "kret": ["GÓRNIK", "SKAŁY"],
-        "krolik": ["KRAWIEC", "UBRANIA"],
-        "los": ["DRWAL", "DREWNO"],
-        "niedzwiedz": ["PSZCZELARZ", "MIÓD"],
-        "rys": ["STRAŻNIK", "LUNETA"],
-        "sarna": ["ZIELARZ", "ZIOŁA"],
-        "sowa": ["NAUCZYCIEL", "KSIĄŻKI"],
-        "swinia_1": ["KUCHARZ", "GARNEK"],
-        "swinia_2": ["HANDLARZ", "SKRZYNKI"],
-        "swinia_3": ["RZEMIEŚLNIK", "NARZĘDZIA"],
-        "swinia_4": ["MUZYK", "INSTRUMENT"],
-        "szop": ["MECHANIK", "KOŁO"],
-        "wiewiorka": ["ZBIERACZ", "ORZECHY"],
-        "wilk": ["PRZEWODNIK", "MAPA"],
-        "wydra": ["RYBAK", "RYBY"],
-        "zajac": ["POCZTYLION", "LISTY"],
-        "zubr": ["OPIEKUN ŁĄKI", "KWIATY"],
-        "zyrafa": ["OBSERWATOR", "LORNETKA"]
-    }
-    var positions: Array[Vector2] = []
-    for y in [175.0, 515.0, 590.0]:
-        for x in [75.0, 220.0, 365.0, 510.0, 655.0, 800.0, 945.0, 1090.0]:
-            positions.append(Vector2(x, y))
-
-    var index := 0
-    var used_resident_names: Array[String] = []
-    for character in CHARACTER_CATALOG.list_characters():
-        var character_id := str(character.get("id", ""))
-        if character_id in ["lisek", "myszka_tedi"]:
+    # Na mapie pojawiają się wyłącznie mieszkańcy wylosowani dla regionu.
+    # Ich resident_id jest unikalny, nawet gdy dwa zwierzęta są tego samego gatunku.
+    animal_positions.clear()
+    animal_profiles.clear()
+    var used_names: Array[String] = []
+    for resident_data in current_region.get("residents", []):
+        var resident_id := str(resident_data.get("resident_id", ""))
+        var character_id := str(resident_data.get("character_id", ""))
+        if resident_id.is_empty() or character_id.is_empty():
             continue
-        if index >= positions.size():
-            break
         var texture := CHARACTER_CATALOG.find_texture(character_id)
         if texture == null:
+            push_warning("Brak grafiki mieszkańca: " + character_id)
             continue
 
-        var profile_seed := absi(hash("resident-profile:redziny_start:" + character_id))
-        var profile: Dictionary = RESIDENT_PROFILE_GENERATOR.generate_profile(character_id, profile_seed, used_resident_names)
-        used_resident_names.append(str(profile.get("name", "")))
-        animal_profiles[character_id] = profile
+        var profile_seed := int(resident_data.get("resident_seed", hash(resident_id)))
+        var profile: Dictionary = RESIDENT_PROFILE_GENERATOR.generate_profile(character_id, profile_seed, used_names)
+        var generated_name := str(resident_data.get("name", profile.get("name", "Mieszkaniec")))
+        profile["name"] = generated_name
+        profile["resident_id"] = resident_id
+        profile["character_id"] = character_id
+        profile["workplace"] = str(resident_data.get("workplace", ""))
+        animal_profiles[resident_id] = profile
+        used_names.append(generated_name)
+
+        var cell: Array = resident_data.get("cell", [1, 1])
+        if cell.size() < 2:
+            continue
+        var world_position := Vector2((int(cell[0]) + 0.5) * 64.0, (int(cell[1]) + 0.5) * 64.0)
+        animal_positions[resident_id] = world_position
 
         var npc := Area2D.new()
-        npc.name = "Mieszkaniec_" + character_id
+        npc.name = "Mieszkaniec_" + resident_id.replace(":", "_")
         npc.add_to_group("animal_npcs")
+        npc.set_meta("resident_id", resident_id)
         npc.set_meta("character_id", character_id)
-        npc.set_meta("resident_name", str(profile.get("name", "Mieszkaniec")))
+        npc.set_meta("resident_name", generated_name)
         npc.set_meta("occupation", str(profile.get("occupation", "MIESZKANIEC")))
         npc.set_meta("work_item", str(profile.get("work_item", "PRZEDMIOTY")))
-        animal_positions[character_id] = positions[index]
-        npc.position = positions[index]
+        npc.position = world_position
         npc.z_index = 2
         add_child(npc)
 
@@ -405,7 +373,7 @@ func _build_animal_friends() -> void:
         npc.add_child(sprite)
 
         var name_tag := Label.new()
-        name_tag.text = str(profile.get("name", "Mieszkaniec")).to_upper()
+        name_tag.text = generated_name.to_upper()
         name_tag.position = Vector2(-62, -72)
         name_tag.size = Vector2(124, 22)
         name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -415,9 +383,9 @@ func _build_animal_friends() -> void:
         name_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(name_tag)
 
-        var occupation_data: Array = [str(profile.get("occupation", "MIESZKANIEC")), str(profile.get("work_item", "PRZEDMIOTY"))]
+        var work_item := str(profile.get("work_item", "PRZEDMIOTY"))
         var role_tag := Label.new()
-        role_tag.text = str(occupation_data[0])
+        role_tag.text = str(profile.get("occupation", "MIESZKANIEC"))
         role_tag.position = Vector2(-72, -49)
         role_tag.size = Vector2(144, 18)
         role_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -426,13 +394,13 @@ func _build_animal_friends() -> void:
         role_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
         role_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(role_tag)
-        _add_animal_workshop(npc, str(occupation_data[1]), index)
+
+        _add_animal_workshop(npc, work_item, int(profile_seed % 1000))
         var npc_collision := CollisionShape2D.new()
         var npc_circle := CircleShape2D.new()
         npc_circle.radius = 24.0
         npc_collision.shape = npc_circle
         npc.add_child(npc_collision)
-        index += 1
 
 func _add_animal_workshop(npc: Node2D, item_name: String, variant: int) -> void:
     # Małe, czytelne stanowisko pracy: drewniana budka, daszek i skrzynia.
@@ -925,12 +893,12 @@ func _nearest_interactable() -> String:
         var npc_distance := player.global_position.distance_to(npc.global_position)
         if npc_distance < best_distance:
             best_distance = npc_distance
-            best_target = "animal:" + str(npc.get_meta("character_id", ""))
+            best_target = "animal:" + str(npc.get_meta("resident_id", ""))
     for pickup in get_tree().get_nodes_in_group("daily_pickups"):
         var pickup_distance := player.global_position.distance_to(pickup.global_position)
         if pickup_distance < best_distance:
             best_distance = pickup_distance
-            best_target = "pickup:" + str(pickup.get_meta("character_id", ""))
+            best_target = "pickup:" + str(pickup.get_meta("resident_id", ""))
     return best_target
 
 func _talk_to_animal(cid: String) -> void:
@@ -972,12 +940,12 @@ func _spawn_daily_pickup(cid: String) -> void:
     if quest.is_empty() or bool(quest.get("collected", false)) or not animal_positions.has(cid):
         return
     for existing in get_tree().get_nodes_in_group("daily_pickups"):
-        if str(existing.get_meta("character_id", "")) == cid:
+        if str(existing.get_meta("resident_id", "")) == cid:
             return
     var pickup := Area2D.new()
     pickup.position = animal_positions[cid] + Vector2(62, 38)
     pickup.add_to_group("daily_pickups")
-    pickup.set_meta("character_id", cid)
+    pickup.set_meta("resident_id", cid)
     add_child(pickup)
     var token := Polygon2D.new()
     token.polygon = PackedVector2Array([Vector2(0,-10),Vector2(9,0),Vector2(0,10),Vector2(-9,0)])
@@ -998,7 +966,7 @@ func _collect_daily_item(cid: String) -> void:
     NeedsManager.record_activity("quest_item:" + cid)
     if GameState.collect_daily_quest_item(cid):
         for pickup in get_tree().get_nodes_in_group("daily_pickups"):
-            if str(pickup.get_meta("character_id", "")) == cid:
+            if str(pickup.get_meta("resident_id", "")) == cid:
                 pickup.queue_free()
         _show_message("Znaleziono przedmiot zadania. Wróć do mieszkańca po nagrodę.")
     _refresh_status()

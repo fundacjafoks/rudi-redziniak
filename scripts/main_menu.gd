@@ -144,14 +144,14 @@ func _on_reset_pressed() -> void:
     reset_dialog.popup_centered(Vector2i(560, 300))
 
 func _reset_and_start() -> void:
-    GameState.reset_demo()
-    NeedsManager.reset_needs()
     var progress_file := ProjectSettings.globalize_path(CHARACTER_PROGRESS_PATH)
     if FileAccess.file_exists(CHARACTER_PROGRESS_PATH):
         var error := DirAccess.remove_absolute(progress_file)
         if error != OK:
-            status_label.text = "Nie udało się usunąć pliku postępów postaci. Spróbuj ponownie."
+            status_label.text = "Nie udało się skasować postępów postaci. Niczego więcej nie zmieniono."
             return
+    GameState.reset_demo()
+    NeedsManager.reset_needs()
     _start_game()
 
 func _on_exit_pressed() -> void:

@@ -4,5 +4,6 @@ extends CharacterBody2D
 
 func _physics_process(_delta: float) -> void:
     var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-    velocity = direction * movement_speed
+    GameState.set_player_moving(direction.length() > 0.05)
+    velocity = direction * movement_speed * GameState.get_movement_multiplier()
     move_and_slide()

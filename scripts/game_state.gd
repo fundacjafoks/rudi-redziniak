@@ -17,6 +17,7 @@ var world_regions: Dictionary = {}
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
+var discovered_item_ids: Array[String] = []
 const DAY_START_MINUTE := 360
 const BEDTIME_MINUTE := 1260
 var game_minute: float = 0.0
@@ -197,6 +198,8 @@ func add_item(item_id: String, amount: int = 1) -> bool:
 	if current + amount > ITEM_STACK_LIMIT:
 		return false
 	inventory[item_id] = current + amount
+	if item_id not in discovered_item_ids:
+		discovered_item_ids.append(item_id)
 	if item_id == "apple":
 		apples = int(inventory[item_id])
 	state_changed.emit()
@@ -221,6 +224,9 @@ func remove_item(item_id: String, amount: int = 1) -> bool:
 	state_changed.emit()
 	save_game()
 	return true
+
+func get_discovered_item_ids() -> Array[String]:
+	return discovered_item_ids.duplicate()
 
 func get_inventory_count() -> int:
 	return inventory.size()
@@ -254,6 +260,7 @@ func save_game() -> bool:
         "daily_quest_date": daily_quest_date,
 		"world_regions": world_regions,
         "inventory": inventory,
+        "discovered_item_ids": discovered_item_ids,
         "game_minute": game_minute,
         "fatigue": fatigue,
         "is_sleeping": is_sleeping,
@@ -285,6 +292,15 @@ func load_game() -> bool:
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
     world_regions = parsed.get("world_regions", {})
     inventory = parsed.get("inventory", {})
+    discovered_item_ids.clear()
+    for discovered_id in parsed.get("discovered_item_ids", []):
+        var discovered_key := str(discovered_id)
+        if not discovered_key.is_empty() and discovered_key not in discovered_item_ids:
+            discovered_item_ids.append(discovered_key)
+    # Migracja: przedmioty znajdujące się w starym zapisie uznajemy za odkryte.
+    for owned_id in inventory.keys():
+        if str(owned_id) not in discovered_item_ids:
+            discovered_item_ids.append(str(owned_id))
     if inventory.is_empty() and apples > 0:
         inventory["apple"] = apples
     apples = int(inventory.get("apple", apples))
@@ -305,6 +321,7 @@ func reset_demo() -> void:
     daily_quest_date = ""
     world_regions.clear()
     inventory.clear()
+    discovered_item_ids.clear()
     _sync_real_clock()
     fatigue = 0.0
     is_sleeping = false

@@ -905,15 +905,21 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     button.button_down.connect(func() -> void:
-        if is_instance_valid(player):
+        if action == "interact":
+            Input.action_press(action)
+        elif is_instance_valid(player):
             player.set_touch_action(action, true)
     )
     button.button_up.connect(func() -> void:
-        if is_instance_valid(player):
+        if action == "interact":
+            Input.action_release(action)
+        elif is_instance_valid(player):
             player.set_touch_action(action, false)
     )
     button.tree_exiting.connect(func() -> void:
-        if is_instance_valid(player):
+        if action == "interact":
+            Input.action_release(action)
+        elif is_instance_valid(player):
             player.set_touch_action(action, false)
     )
 

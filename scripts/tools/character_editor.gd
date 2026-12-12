@@ -1,9 +1,12 @@
 extends Control
-## Uniwersalny, uruchamiany w grze edytor postaci.
-## Profile i ustawienia zapisuje w user://character_editor/.
+## Uniwersalny edytor. Wykrywa automatycznie wszystkie pliki *_baza.png.
 
 const PROFILE_DIR := "user://character_editor"
-const DEFAULT_CHARACTERS := ["Lisek", "Rudi", "Myszka Tedi", "Nowa postać"]
+const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
+const BUILTIN_CHARACTERS := [
+    {"id": "rudi", "name": "Rudi", "path": ""},
+    {"id": "nowa_postac", "name": "Nowa postać", "path": ""}
+]
 
 var character_select: OptionButton
 var animation_select: OptionButton
@@ -49,8 +52,7 @@ func _build_ui() -> void:
 
     _add_label(settings, "Wybierz postać")
     character_select = OptionButton.new()
-    for character_name in DEFAULT_CHARACTERS:
-        character_select.add_item(character_name)
+    _populate_character_select()
     character_select.select(0)
     character_select.item_selected.connect(_load_character_profile)
     settings.add_child(character_select)
@@ -104,7 +106,7 @@ func _build_ui() -> void:
 
     status = Label.new()
     status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    status.text = "Wybierz postać i arkusz PNG."
+    status.text = "Wykrywanie postaci z folderu assets/characters..."
     settings.add_child(status)
 
     var preview_panel := PanelContainer.new()
@@ -138,6 +140,44 @@ func _build_ui() -> void:
     file_dialog.file_selected.connect(_on_file_selected)
     add_child(file_dialog)
 
+func _populate_character_select() -> void:
+    var characters: Array[Dictionary] = []
+    var known_ids: Dictionary = {}
+    for item in CHARACTER_CATALOG.list_characters():
+        var character_id := str(item.get("id", ""))
+        if character_id.is_empty() or known_ids.has(character_id):
+            continue
+        known_ids[character_id] = true
+        characters.append({
+            "id": character_id,
+            "name": _display_name(character_id),
+            "path": str(item.get("path", ""))
+        })
+    for item in BUILTIN_CHARACTERS:
+        if not known_ids.has(str(item.id)):
+            characters.append(item)
+    characters.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+        return str(a.name).naturalnocasecmp_to(str(b.name)) < 0
+    )
+    for item in characters:
+        character_select.add_item(str(item.name))
+        character_select.set_item_metadata(character_select.item_count - 1, item)
+
+func _display_name(character_id: String) -> String:
+    var names := {
+        "lisek": "Lisek",
+        "rudi": "Rudi",
+        "myszka_tedi": "Myszka Tedi",
+        "zajac": "Zając",
+        "chomik_europejski": "Chomik europejski",
+        "bobr": "Bóbr",
+        "krolik": "Królik",
+        "sowa": "Sowa"
+    }
+    if names.has(character_id):
+        return str(names[character_id])
+    return character_id.replace("_", " ").capitalize()
+
 func _add_label(parent: Node, caption: String) -> void:
     var label := Label.new()
     label.text = caption
@@ -155,12 +195,15 @@ func _refresh_preview(_value: float = 0.0) -> void:
     if path.is_empty():
         status.text = "Wybierz grafikę PNG."
         return
-    var image := Image.new()
-    var image_error := image.load(path)
-    if image_error != OK:
-        status.text = "Nie udało się wczytać PNG. Sprawdź dostęp do pliku."
-        return
-    var texture := ImageTexture.create_from_image(image)
+    var texture := load(path) as Texture2D
+    if texture == null:
+        var image := Image.new()
+        var image_error := image.load(path)
+        if image_error != OK:
+            status.text = "Nie udało się wczytać PNG. Sprawdź ścieżkę pliku."
+            return
+        texture = ImageTexture.create_from_image(image)
+
     var count := int(frame_count.value)
     var texture_width := texture.get_width()
     var texture_height := texture.get_height()
@@ -185,14 +228,23 @@ func _refresh_preview(_value: float = 0.0) -> void:
     current_frames = frames
     status.text = "Podgląd: %d klatek, %d FPS. Animacja: %s." % [count, int(fps.value), animation_name]
 
+func _selected_character() -> Dictionary:
+    if character_select == null or character_select.item_count == 0:
+        return {"id": "nowa_postac", "name": "Nowa postać", "path": ""}
+    var metadata = character_select.get_item_metadata(character_select.selected)
+    if typeof(metadata) == TYPE_DICTIONARY:
+        return metadata
+    return {"id": "nowa_postac", "name": character_select.get_item_text(character_select.selected), "path": ""}
+
 func _profile_path() -> String:
-    var safe_name := character_select.get_item_text(character_select.selected).to_lower().replace(" ", "_")
-    return PROFILE_DIR.path_join(safe_name + ".json")
+    var character := _selected_character()
+    return PROFILE_DIR.path_join(str(character.get("id", "nowa_postac")) + ".json")
 
 func _save_character_profile() -> void:
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PROFILE_DIR))
+    var character := _selected_character()
     var data := {
-        "character": character_select.get_item_text(character_select.selected),
+        "character": str(character.get("name", "Nowa postać")),
         "sheet_path": sheet_path.text.strip_edges(),
         "frame_count": int(frame_count.value),
         "fps": int(fps.value),
@@ -207,21 +259,30 @@ func _save_character_profile() -> void:
     status.text = "Zapisano profil postaci na tym urządzeniu."
 
 func _load_character_profile(_index: int = 0) -> void:
+    if character_select == null or sheet_path == null:
+        return
+    var character := _selected_character()
+    sheet_path.text = str(character.get("path", ""))
+    frame_count.value = 1
+    fps.value = 8
+    animation_select.select(0)
+
     var path := _profile_path()
-    if not FileAccess.file_exists(path):
-        return
-    var file := FileAccess.open(path, FileAccess.READ)
-    if file == null:
-        return
-    var parsed = JSON.parse_string(file.get_as_text())
-    file.close()
-    if typeof(parsed) != TYPE_DICTIONARY:
-        return
-    sheet_path.text = str(parsed.get("sheet_path", ""))
-    frame_count.value = int(parsed.get("frame_count", 1))
-    fps.value = int(parsed.get("fps", 8))
-    var animation_name := str(parsed.get("animation", "idle"))
-    for index in range(animation_select.item_count):
-        if animation_select.get_item_text(index) == animation_name:
-            animation_select.select(index)
-            break
+    if FileAccess.file_exists(path):
+        var file := FileAccess.open(path, FileAccess.READ)
+        if file != null:
+            var parsed = JSON.parse_string(file.get_as_text())
+            file.close()
+            if typeof(parsed) == TYPE_DICTIONARY:
+                sheet_path.text = str(parsed.get("sheet_path", sheet_path.text))
+                frame_count.value = int(parsed.get("frame_count", 1))
+                fps.value = int(parsed.get("fps", 8))
+                var animation_name := str(parsed.get("animation", "idle"))
+                for index in range(animation_select.item_count):
+                    if animation_select.get_item_text(index) == animation_name:
+                        animation_select.select(index)
+                        break
+    if not str(character.get("path", "")).is_empty():
+        _refresh_preview()
+    else:
+        status.text = "Brak grafiki bazowej. Dodaj plik *_baza.png do folderu postaci."

@@ -525,7 +525,7 @@ func _make_need_bar(parent: HBoxContainer, caption: String, maximum: float, widt
     var bar := ProgressBar.new()
     bar.min_value = 0.0
     bar.max_value = maximum
-    bar.show_percentage = false
+    bar.show_percentage = true
     bar.custom_minimum_size = Vector2(width, 17)
     group.add_child(bar)
     return bar
@@ -879,7 +879,7 @@ func _refresh_status() -> void:
         fatigue_bar.tooltip_text = "Zmęczenie rośnie podczas aktywności. Sen i odpoczynek je zmniejszają."
     if is_instance_valid(calories_bar):
         calories_bar.value = NeedsManager.get_calories()
-        calories_bar.tooltip_text = "Energia z jedzenia, w kilokaloriach (kcal)."
+        calories_bar.tooltip_text = "Energia: %d kcal. Wartość zmienia się wraz z upływem czasu i jedzeniem." % int(NeedsManager.get_calories())
         satiety_bar.value = NeedsManager.get_satiety()
         satiety_bar.tooltip_text = "Sytość zależy od wielkości i rodzaju posiłku."
         hydration_bar.value = NeedsManager.get_hydration()

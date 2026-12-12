@@ -21,7 +21,15 @@ func _register_builtin_templates() -> void:
 		["nature", "Zasadź {amount} {item}", "Przyroda", ["drzewek", "kwiatów", "krzewów"], 2, 6],
 		["explore", "Zbadaj okolice: {place}", "Przygoda", ["wzgórza", "strumienia", "starej ścieżki"], 1, 1],
 		["trade", "Wymień {item} na potrzebne zapasy", "Handel", ["miód", "jagody", "drewno", "zioła"], 1, 1],
-		["chain", "Przygotuj pierwszy etap wyprawy: {place}", "Wieloetapowe", ["wyprawa do kopalni", "wyprawa nad rzekę", "wyprawa przez las"], 1, 1]
+		["chain", "Przygotuj pierwszy etap wyprawy: {place}", "Wieloetapowe", ["wyprawa do kopalni", "wyprawa nad rzekę", "wyprawa przez las"], 1, 1],
+		["tedi_apple", "Przynieś {amount} × {item} dla Tedi", "Pomoc Tedi", ["apple"], 1, 3],
+		["tedi_berries", "Zbierz dla Tedi {amount} × {item}", "Pomoc Tedi", ["berries"], 2, 5],
+		["tedi_mushroom", "Znajdź dla Tedi {amount} × {item}", "Pomoc Tedi", ["mushroom"], 1, 3],
+		["tedi_carrot", "Przynieś Tedi {amount} × {item}", "Pomoc Tedi", ["carrot"], 1, 3],
+		["tedi_nuts", "Zbierz zapasy dla Tedi: {amount} × {item}", "Pomoc Tedi", ["nuts"], 2, 5],
+		["tedi_herbs", "Znajdź zioła dla Tedi: {amount} × {item}", "Pomoc Tedi", ["herb"], 2, 4],
+		["tedi_wood", "Przynieś materiał do naprawy: {amount} × {item}", "Pomoc Tedi", ["wood"], 2, 5],
+		["tedi_stone", "Przynieś kamienie dla Tedi: {amount} × {item}", "Pomoc Tedi", ["stone"], 2, 5]
 	]
 	for row in rows:
 		task_templates.append({

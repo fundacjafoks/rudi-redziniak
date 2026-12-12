@@ -1,6 +1,7 @@
 extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const TEDI_COMPANION_CONTROLLER = preload("res://scripts/tedi_companion_controller.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
@@ -63,7 +64,7 @@ func _ready() -> void:
     if return_message != "":
         _show_message(return_message)
     else:
-        _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
+        _show_message("Witaj w Rędzinach! Myszka Tedi jest teraz Twoim towarzyszem. Podejdź do niej i naciśnij E lub AKCJA.")
 
 func _process(_delta: float) -> void:
     if Input.is_key_pressed(KEY_ESCAPE) and not _escape_key_latched:
@@ -273,7 +274,9 @@ func _build_player() -> void:
 func _build_resident() -> void:
     resident = Area2D.new()
     resident.name = "Myszka Tedi"
-    resident.position = Vector2(360, 280)
+    resident.set_script(TEDI_COMPANION_CONTROLLER)
+    resident.position = Vector2(276, 296)
+    resident.configure(player)
     resident.z_index = 2
     add_child(resident)
 

@@ -37,6 +37,7 @@ func _ready() -> void:
     GameState.state_changed.connect(_refresh_status)
     GameState.rudi_slept.connect(_on_rudi_slept)
     GameState.bedtime_reminder.connect(_on_bedtime_reminder)
+    GameState.night_event.connect(_on_night_event)
     _refresh_status()
     _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
 
@@ -838,12 +839,15 @@ func _refresh_status() -> void:
         time_label.text = "Godzina: " + GameState.get_time_text()
     if is_instance_valid(fatigue_bar):
         fatigue_bar.value = GameState.get_fatigue()
-        fatigue_bar.tooltip_text = "Zmęczenie rośnie z czasem i podczas ruchu. Przy 100% Rudi idzie spać."
+        fatigue_bar.tooltip_text = "Zmęczenie rośnie z czasem i podczas ruchu. Przy 100% Rudi nie może dalej iść; o 23:00 zasypia, jeśli nie odpoczął wcześniej."
     if is_instance_valid(inventory_panel) and inventory_panel.visible:
         _refresh_inventory()
 
 func _on_rudi_slept(_night_time: bool) -> void:
     _show_message("Rudi obudził się wypoczęty.")
+
+func _on_night_event(message: String) -> void:
+    _show_message(message)
 
 func _on_bedtime_reminder(level: int) -> void:
     if level == 1:

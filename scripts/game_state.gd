@@ -314,6 +314,7 @@ func load_game() -> bool:
     return true
 
 func reset_demo() -> void:
+    player_name = "Rudi Rędziniak"
     apples = 0
     jagoda_quest_started = false
     jagoda_quest_completed = false
@@ -324,10 +325,12 @@ func reset_demo() -> void:
     discovered_item_ids.clear()
     _sync_real_clock()
     fatigue = 0.0
+    player_is_moving = false
     is_sleeping = false
     _last_bedtime_reminder_level = 0
     last_auto_sleep_date = ""
     sick_until_unix = 0
-    apples = 0
+    _clock_save_accumulator = 0.0
+    _last_ui_minute = int(game_minute)
     save_game()
     state_changed.emit()

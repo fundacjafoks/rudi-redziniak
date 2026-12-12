@@ -21,6 +21,7 @@ var _escape_latched := false
 var _refresh_elapsed := 0.0
 
 func _ready() -> void:
+	layer = 10
 	_load_progress()
 	_build_open_button()
 	_build_overlay()

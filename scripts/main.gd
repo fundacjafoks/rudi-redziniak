@@ -513,8 +513,9 @@ func _refresh_journal() -> void:
     for cid in GameState.daily_quests:
         var quest: Dictionary = GameState.daily_quests[cid]
         var state := str(quest.get("status", "available"))
+        var state_text := "DOSTĘPNE" if state == "available" else ("W TOKU" if state == "started" else "UKOŃCZONE")
         var label := Label.new()
-        label.text = str(cid).to_upper() + " – " + str(quest.get("title", "Zadanie")) + "\n" + str(quest.get("description", "")) + "\n" + state.to_upper()
+        label.text = str(cid).to_upper() + " – " + str(quest.get("title", "Zadanie")) + "\n" + str(quest.get("description", "")) + "\n" + state_text
         label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         label.custom_minimum_size = Vector2(380, 58)
         column.add_child(label)
@@ -532,25 +533,43 @@ func _refresh_map() -> void:
     var column := VBoxContainer.new()
     map_panel.add_child(column)
     var heading := Label.new()
-    heading.text = "MAPA RĘDZIN – M: zamknij | ★ zadanie | ✓ ukończone"
+    heading.text = "MAPA RĘDZIN – M: zamknij | ★ zadanie | ✓ ukończone | R: Rudi"
     column.add_child(heading)
-    var view := TextEdit.new()
-    view.editable = false
-    view.custom_minimum_size = Vector2(690, 350)
-    var rows := ""
-    for y in range(3):
-        var line := ""
-        for x in range(8):
-            var index := y * 8 + x
-            var ids := GameState.daily_quests.keys()
-            if index < ids.size():
-                var q: Dictionary = GameState.daily_quests[ids[index]]
-                line += "[✓]" if str(q.get("status", "")) == "completed" else "[★]"
-            else:
-                line += "[ ]"
-        rows += line + "\n"
-    view.text = "PÓŁNOC\n" + rows + "\nPOŁUDNIE\nPozycja Rudiego: %d, %d" % [int(player.global_position.x), int(player.global_position.y)]
-    column.add_child(view)
+    var map_area := Control.new()
+    map_area.custom_minimum_size = Vector2(690, 340)
+    column.add_child(map_area)
+    var background := ColorRect.new()
+    background.color = Color("#a8c88a")
+    background.size = Vector2(690, 340)
+    map_area.add_child(background)
+    var road := ColorRect.new()
+    road.position = Vector2(0, 170)
+    road.size = Vector2(690, 42)
+    road.color = Color("#c5a477")
+    map_area.add_child(road)
+    var tedi_mark := Label.new()
+    tedi_mark.text = "T"
+    tedi_mark.position = Vector2(360.0 / 1200.0 * 670.0, 280.0 / 700.0 * 320.0)
+    tedi_mark.add_theme_color_override("font_color", Color("#315b9b"))
+    tedi_mark.add_theme_font_size_override("font_size", 18)
+    map_area.add_child(tedi_mark)
+    for cid in animal_positions:
+        var marker := Label.new()
+        var quest: Dictionary = GameState.get_daily_quest(str(cid))
+        marker.text = "✓" if str(quest.get("status", "")) == "completed" else "★"
+        marker.position = Vector2(animal_positions[cid].x / 1200.0 * 670.0, animal_positions[cid].y / 700.0 * 320.0)
+        marker.add_theme_color_override("font_color", Color("#245b32"))
+        marker.add_theme_font_size_override("font_size", 17)
+        map_area.add_child(marker)
+    var player_mark := Label.new()
+    player_mark.text = "R"
+    player_mark.position = Vector2(player.global_position.x / 1200.0 * 670.0, player.global_position.y / 700.0 * 320.0)
+    player_mark.add_theme_color_override("font_color", Color("#c92e2e"))
+    player_mark.add_theme_font_size_override("font_size", 20)
+    map_area.add_child(player_mark)
+    var footer := Label.new()
+    footer.text = "Niebieski T: Myszka Tedi | Zielone ★: mieszkańcy z zadaniami | Czerwone R: Rudi"
+    column.add_child(footer)
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
     var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")

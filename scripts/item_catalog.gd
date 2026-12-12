@@ -1,0 +1,43 @@
+extends RefCounted
+## Wspólny katalog przedmiotów Księgi Rudiego.
+## Identyfikatory są stabilne i niezależne od nazw wyświetlanych.
+
+const CATEGORIES := {
+	"food": {"name": "Żywność", "icon": "🍎"},
+	"drinks": {"name": "Napoje", "icon": "💧"},
+	"clothing": {"name": "Ubrania", "icon": "🧥"},
+	"tools": {"name": "Narzędzia", "icon": "🛠"},
+	"materials": {"name": "Surowce", "icon": "🪵"},
+	"plants": {"name": "Rośliny i zioła", "icon": "🌿"},
+	"furniture": {"name": "Przedmioty użytkowe", "icon": "📦"},
+	"treasures": {"name": "Skarby i kolekcje", "icon": "💎"},
+	"books": {"name": "Dokumenty i książki", "icon": "📖"},
+	"toys": {"name": "Zabawki i rozrywka", "icon": "🧸"},
+	"other": {"name": "Pozostałe", "icon": "✨"}
+}
+
+const ITEMS := {
+	"apple": {"name": "Jabłko", "category": "food", "description": "Soczysty owoc. Można go zjeść."},
+	"berries": {"name": "Jagody", "category": "food", "description": "Leśne owoce, dobre na małą przekąskę."},
+	"mushroom": {"name": "Grzyb", "category": "food", "description": "Leśny grzyb. Przed jedzeniem trzeba rozpoznać, czy jest jadalny."},
+	"carrot": {"name": "Marchew", "category": "food", "description": "Warzywo, które można wykorzystać w kuchni."},
+	"bread": {"name": "Chleb", "category": "food", "description": "Porcja pieczywa."},
+	"bread_loaf": {"name": "Bochenek chleba", "category": "food", "description": "Większa porcja pieczywa."},
+	"sandwich": {"name": "Kanapka", "category": "food", "description": "Gotowa przekąska."},
+	"soup": {"name": "Zupa", "category": "food", "description": "Ciepły posiłek, który dostarcza także płynów."},
+	"nuts": {"name": "Orzechy", "category": "food", "description": "Pożywna przekąska."},
+	"water": {"name": "Woda", "category": "drinks", "description": "Pomaga uzupełnić nawodnienie."},
+	"wood": {"name": "Drewno", "category": "materials", "description": "Podstawowy surowiec do budowania i rzemiosła."},
+	"stone": {"name": "Kamień", "category": "materials", "description": "Surowiec przydatny w budowie i wytwarzaniu."},
+	"herb": {"name": "Zioła", "category": "plants", "description": "Rośliny, które można wykorzystać w różnych przepisach."}
+}
+
+static func get_item(item_id: String) -> Dictionary:
+	return ITEMS.get(item_id, {
+		"name": item_id.replace("_", " ").capitalize(),
+		"category": "other",
+		"description": "Przedmiot odkryty w świecie Rudiego."
+	}).duplicate(true)
+
+static func get_category(category_id: String) -> Dictionary:
+	return CATEGORIES.get(category_id, CATEGORIES["other"]).duplicate(true)

@@ -44,8 +44,10 @@ func initialize_after_game_load() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var elapsed := maxi(0, now - last_update_unix)
 	if elapsed > 0:
-		_advance_elapsed(elapsed)
+		_advance_elapsed(elapsed, true)
 	last_update_unix = now
+	if elapsed > 0:
+		GameState.save_game()
 	if elapsed >= 60:
 		pending_return_message = _build_return_message(elapsed)
 	_save_needs()
@@ -63,7 +65,7 @@ func _process(delta: float) -> void:
 		_save_accumulator = 0.0
 		_save_needs()
 
-func _advance_elapsed(elapsed_seconds: int) -> void:
+func _advance_elapsed(elapsed_seconds: int, apply_offline_fatigue: bool = false) -> void:
 	var remaining := elapsed_seconds
 	var cursor := last_update_unix
 	# Przetwarzamy godziny osobno, aby nie pominąć stałych pór posiłków.
@@ -83,6 +85,16 @@ func _advance_elapsed(elapsed_seconds: int) -> void:
 		cursor += step
 		remaining -= step
 		var clock := Time.get_datetime_dict_from_unix_time(cursor)
+		if apply_offline_fatigue and int(clock.minute) == 0 and int(clock.second) < 2:
+			var offline_hour := int(clock.hour)
+			if offline_hour == 6:
+				GameState.is_sleeping = false
+				GameState.fatigue = 0.0
+			elif offline_hour >= 23 or offline_hour < 6:
+				GameState.is_sleeping = true
+			else:
+				GameState.is_sleeping = false
+				GameState.fatigue = clampf(GameState.fatigue + 3.0 * hours, 0.0, 100.0)
 		if int(clock.minute) == 0 and int(clock.second) < 2 and int(clock.hour) in MEAL_HOURS:
 			_try_scheduled_meal(int(clock.hour))
 	# Potrzeby nie rosną w nieskończoność; nuda wynika z powtarzalności, nie z samej nieobecności.

@@ -101,7 +101,9 @@ func _process(_delta: float) -> void:
             _talk_to_resident()
         elif target == "apple":
             _collect_apple()
-        elif target.begins_with("animal:"):
+        elif target == "tedi_pickup":
+            _collect_tedi_item()
+        elif target.begins_with("animal:")
             _talk_to_animal(target.trim_prefix("animal:"))
         elif target.begins_with("pickup:"):
             _collect_daily_item(target.trim_prefix("pickup:"))
@@ -111,6 +113,8 @@ func _process(_delta: float) -> void:
         prompt_label.text = "E / AKCJA – Porozmawiaj z Myszką Tedi"
     elif target == "apple":
         prompt_label.text = "E / AKCJA – Zbierz jabłko"
+    elif target == "tedi_pickup":
+        prompt_label.text = "E / AKCJA – Odbierz rzeczy dla Tedi"
     elif target.begins_with("animal:"):
         prompt_label.text = "E / AKCJA – Porozmawiaj z mieszkańcem"
     elif target.begins_with("pickup:"):
@@ -799,7 +803,8 @@ func _refresh_journal() -> void:
         var tedi_quest: Dictionary = GameState.tedi_quest
         var tedi_item := ITEM_CATALOG.get_item(str(tedi_quest.get("item_id", "apple")))
         var tedi_label := Label.new()
-        tedi_label.text = "MYSZKA TEDI – " + str(tedi_quest.get("title", "Zadanie")) + "\nCel: " + str(tedi_quest.get("required_amount", 1)) + " × " + str(tedi_item.get("name", "przedmiot")) + "\nW TOKU"
+        var tedi_status := "GOTOWE DO ODDANIA" if bool(tedi_quest.get("collected", false)) else "W TOKU"
+        tedi_label.text = "MYSZKA TEDI – " + str(tedi_quest.get("title", "Zadanie")) + "\nCel: " + str(tedi_quest.get("required_amount", 1)) + " × " + str(tedi_item.get("name", "przedmiot")) + "\n" + tedi_status
         tedi_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         tedi_label.custom_minimum_size = Vector2(380, 58)
         column.add_child(tedi_label)
@@ -950,6 +955,11 @@ func _nearest_interactable() -> String:
         if npc_distance < best_distance:
             best_distance = npc_distance
             best_target = "animal:" + str(npc.get_meta("resident_id", ""))
+    for pickup in get_tree().get_nodes_in_group("tedi_pickups"):
+        var tedi_distance := player.global_position.distance_to(pickup.global_position)
+        if tedi_distance < best_distance:
+            best_distance = tedi_distance
+            best_target = "tedi_pickup"
     for pickup in get_tree().get_nodes_in_group("daily_pickups"):
         var pickup_distance := player.global_position.distance_to(pickup.global_position)
         if pickup_distance < best_distance:
@@ -1054,26 +1064,65 @@ func _talk_to_resident() -> void:
         generated["required_amount"] = int(generated.get("amount", 1))
         generated["title"] = str(generated.get("title", "Nowe zadanie")).replace(item_id, str(item_data.get("name", item_id)))
         generated["status"] = "started"
+        generated["collected"] = false
         GameState.tedi_quest = generated
         GameState.save_game()
-        _show_message("Myszka Tedi: Mam dla Ciebie zadanie! " + str(generated["title"]) + ". Gdy je wykonasz, wróć do mnie.")
+        _spawn_tedi_pickup()
+        _show_message("Myszka Tedi: Mam dla Ciebie zadanie! " + str(generated["title"]) + ". Przy moim stanowisku znajdziesz przygotowaną paczkę. Odbierz ją i wróć do mnie.")
+    elif bool(quest.get("collected", false)):
+        GameState.tedi_quest.clear()
+        GameState.tedi_quests_completed += 1
+        var reward_text := "Zadanie wykonane! Tedi jest bardzo wdzięczna."
+        if GameState.can_add_item("apple"):
+            GameState.add_item("apple")
+            reward_text += " W nagrodę otrzymujesz jabłko."
+        GameState.save_game()
+        _show_message("Myszka Tedi: Wspaniale! " + reward_text + " Porozmawiaj ze mną ponownie, a znajdę kolejne zadanie.")
     else:
-        var item_id := str(quest.get("item_id", quest.get("target", "apple")))
-        var amount := int(quest.get("required_amount", quest.get("amount", 1)))
-        var item_data := ITEM_CATALOG.get_item(item_id)
-        var item_name := str(item_data.get("name", item_id))
-        if GameState.has_item(item_id, amount):
-            if GameState.remove_item(item_id, amount):
-                GameState.tedi_quest.clear()
-                GameState.tedi_quests_completed += 1
-                var reward_text := "Zadanie wykonane! Tedi jest bardzo wdzięczna."
-                if GameState.can_add_item("apple"):
-                    GameState.add_item("apple")
-                    reward_text += " W nagrodę otrzymujesz jabłko."
-                GameState.save_game()
-                _show_message("Myszka Tedi: Wspaniale! " + reward_text + " Porozmawiaj ze mną ponownie, a znajdę kolejne zadanie.")
-        else:
-            _show_message("Myszka Tedi: Nadal potrzebuję " + str(amount) + " × " + item_name + ". Masz już " + str(GameState.get_inventory_items().get(item_id, 0)) + ". Wróć, gdy zbierzesz wszystko.")
+        _spawn_tedi_pickup()
+        _show_message("Myszka Tedi: Twoje zadanie nadal czeka. Odbierz paczkę przy moim stanowisku i przynieś mi ją.")
+    _refresh_status()
+    if is_instance_valid(journal_panel) and journal_panel.visible:
+        _refresh_journal()
+
+func _spawn_tedi_pickup() -> void:
+    var quest: Dictionary = GameState.tedi_quest
+    if quest.is_empty() or bool(quest.get("collected", false)):
+        return
+    for existing in get_tree().get_nodes_in_group("tedi_pickups"):
+        return
+    var pickup := Area2D.new()
+    pickup.name = "TediQuestPickup"
+    pickup.position = resident.position + Vector2(62, 42)
+    pickup.add_to_group("tedi_pickups")
+    add_child(pickup)
+    var token := Polygon2D.new()
+    token.polygon = PackedVector2Array([Vector2(0,-12),Vector2(11,0),Vector2(0,12),Vector2(-11,0)])
+    token.color = Color("#f4d35e")
+    pickup.add_child(token)
+    var item_data := ITEM_CATALOG.get_item(str(quest.get("item_id", "apple")))
+    var label := Label.new()
+    label.text = str(quest.get("required_amount", 1)) + " × " + str(item_data.get("name", "przedmiot"))
+    label.position = Vector2(-54, 14)
+    label.size = Vector2(108, 18)
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    label.add_theme_font_size_override("font_size", 10)
+    label.add_theme_color_override("font_color", Color("#ffffff"))
+    label.add_theme_color_override("font_outline_color", Color("#26351f"))
+    label.add_theme_constant_override("outline_size", 3)
+    pickup.add_child(label)
+
+func _collect_tedi_item() -> void:
+    var quest: Dictionary = GameState.tedi_quest
+    if quest.is_empty() or bool(quest.get("collected", false)):
+        return
+    quest["collected"] = true
+    GameState.tedi_quest = quest
+    GameState.save_game()
+    for pickup in get_tree().get_nodes_in_group("tedi_pickups"):
+        pickup.queue_free()
+    NeedsManager.record_activity("quest_item:tedi")
+    _show_message("Odebrano paczkę dla Tedi. Wróć do niej, aby zakończyć zadanie i odebrać nagrodę.")
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()

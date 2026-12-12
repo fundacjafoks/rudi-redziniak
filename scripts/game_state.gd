@@ -1,6 +1,7 @@
 extends Node
 
 signal state_changed
+signal rudi_slept(night_time: bool)
 
 const SAVE_PATH := "user://rudi_save.json"
 
@@ -20,6 +21,7 @@ var game_minute: float = 360.0
 var fatigue: float = 0.0
 var player_is_moving: bool = false
 var _clock_save_accumulator: float = 0.0
+var _last_ui_minute: int = -1
 
 func _process(delta: float) -> void:
     game_minute += delta
@@ -35,7 +37,10 @@ func _process(delta: float) -> void:
     if _clock_save_accumulator >= 300.0:
         _clock_save_accumulator = 0.0
         save_game()
-    state_changed.emit()
+    var current_ui_minute := int(game_minute)
+    if current_ui_minute != _last_ui_minute:
+        _last_ui_minute = current_ui_minute
+        state_changed.emit()
 
 func set_player_moving(moving: bool) -> void:
     player_is_moving = moving
@@ -59,10 +64,8 @@ func get_movement_multiplier() -> float:
 func sleep_until_morning() -> void:
     var current_minute := int(game_minute) % 1440
     var days := int(game_minute) / 1440
-    if current_minute >= BEDTIME_MINUTE:
-        game_minute = float((days + 1) * 1440 + DAY_START_MINUTE)
-    else:
-        game_minute = float(days * 1440 + DAY_START_MINUTE)
+    var night_time := current_minute >= BEDTIME_MINUTE
+    game_minute = float((days + 1) * 1440 + DAY_START_MINUTE)
     fatigue = 0.0
     player_is_moving = false
     _clock_save_accumulator = 0.0

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Generuje scene Godot 4 (lisek_rig.tscn) ze szkieletem Skeleton2D/Bone2D z warstw PNG.
-Uzycie: python3 generuj_scene.py <katalog_lisek_bazowy>   (assets/characters/lisek, zawierajacy sprites/layers i animations/rig)
+Uzycie: python3 generuj_scene.py <katalog_lisek> [wariant]   (assets/characters/lisek, zawierajacy sprites/layers i animations/rig)
 Nazwy: *_l / ear_l / eye_l = strona lewa NA OBRAZKU (prawa postaci); left_* / right_* = strony postaci."""
 import sys, os, json, shutil
 base = sys.argv[1] if len(sys.argv) > 1 else '.'
-RES = 'res://assets/characters/lisek/animations/rig/tekstury/'
+VAR = sys.argv[2] if len(sys.argv) > 2 else ''     # np. 'jeans' -> wariant ubrania
+SUF = ('_' + VAR) if VAR else ''
+RES = f'res://assets/characters/lisek/animations/rig/tekstury{SUF}/'
 wp = os.path.join(base, 'sprites', 'layers')
-meta = json.load(open(os.path.join(wp, '_rozdzielone', 'pozycje_rozdzielone.json')))['layers']
-exp = os.path.join(base, 'animations', 'rig'); tex = os.path.join(exp, 'tekstury'); os.makedirs(tex, exist_ok=True)
+meta = json.load(open(os.path.join(wp, '_rozdzielone' + SUF, 'pozycje_rozdzielone.json')))['layers']
+exp = os.path.join(base, 'animations', 'rig'); tex = os.path.join(exp, 'tekstury' + SUF); os.makedirs(tex, exist_ok=True)
 
 # ---- kosci: nazwa -> (rodzic, pivot we wspolrzednych plotna 1024x1024) ----
 BONES = {
@@ -36,7 +38,7 @@ Z = {n: i for i, n in enumerate(order)}
 
 # tekstury
 for n in SPR:
-    src = os.path.normpath(os.path.join(wp, '_rozdzielone', meta[n]['file']))
+    src = os.path.normpath(os.path.join(wp, '_rozdzielone' + SUF, meta[n]['file']))
     shutil.copy(src, os.path.join(tex, n + '.png'))
 
 def path_of(b):
@@ -90,7 +92,7 @@ for b, (par, (x, y)) in BONES.items():
 nodes += ['[node name="AnimationPlayer" type="AnimationPlayer" parent="."]',
           'libraries = {\n"": SubResource("lib")\n}', 'autoplay = "idle"', '']
 head = f'[gd_scene load_steps={len(ext)+len(subs)+1} format=3]\n'
-open(os.path.join(exp, 'lisek_rig.tscn'), 'w', encoding='utf-8').write(head + '\n' + '\n'.join(ext) + '\n\n' + '\n\n'.join(subs) + '\n\n' + '\n'.join(nodes))
+open(os.path.join(exp, f'lisek_rig{SUF}.tscn'), 'w', encoding='utf-8').write(head + '\n' + '\n'.join(ext) + '\n\n' + '\n\n'.join(subs) + '\n\n' + '\n'.join(nodes))
 json.dump({'bones': {b: {'parent': p, 'pivot': list(v)} for b, (p, v) in BONES.items()}, 'z_index': Z, 'sprites': {n: SPR[n] for n in SPR}},
           open(os.path.join(exp, 'kosci.json'), 'w'), indent=2)
 print('OK', len(ext), 'tekstur,', len(BONES), 'kosci')

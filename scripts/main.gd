@@ -508,11 +508,6 @@ func _build_interface() -> void:
     save_button.pressed.connect(_on_save_pressed)
     controls.add_child(save_button)
 
-    reset_button = Button.new()
-    reset_button.text = "Reset demo"
-    reset_button.pressed.connect(_on_reset_pressed)
-    controls.add_child(reset_button)
-
     if OS.is_debug_build():
         var editor_button := Button.new()
         editor_button.text = "Edytor postaci"
@@ -799,6 +794,16 @@ func _refresh_journal() -> void:
     root.add_child(scroll)
     var column := VBoxContainer.new()
     scroll.add_child(column)
+
+    var demo_state := "UKOŃCZONE" if GameState.jagoda_quest_completed else ("W TOKU" if GameState.jagoda_quest_started else "DOSTĘPNE")
+    var demo_progress := "Jabłka: " + str(GameState.apples) + "/1" if GameState.jagoda_quest_started and not GameState.jagoda_quest_completed else "Porozmawiaj z Myszką Tedi, aby rozpocząć."
+    var demo_label := Label.new()
+    demo_label.text = "ZADANIE POCZĄTKOWE – MYSZKA TEDI\\nPomoc w sadzie\\n" + demo_progress + "\\n" + demo_state
+    demo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    demo_label.custom_minimum_size = Vector2(380, 72)
+    column.add_child(demo_label)
+    column.add_child(HSeparator.new())
+
     for cid in GameState.daily_quests:
         var quest: Dictionary = GameState.daily_quests[cid]
         var state := str(quest.get("status", "available"))
@@ -897,8 +902,20 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.modulate = Color(1, 1, 1, 0.88)
     parent.add_child(button)
 
-    button.button_down.connect(func() -> void: Input.action_press(action))
-    button.button_up.connect(func() -> void: Input.action_release(action))
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+    button.button_down.connect(func() -> void:
+        if is_instance_valid(player):
+            player.set_touch_action(action, true)
+    )
+    button.button_up.connect(func() -> void:
+        if is_instance_valid(player):
+            player.set_touch_action(action, false)
+    )
+    button.tree_exiting.connect(func() -> void:
+        if is_instance_valid(player):
+            player.set_touch_action(action, false)
+    )
 
 func _nearest_interactable() -> String:
     if not is_instance_valid(player):
@@ -1042,12 +1059,7 @@ func _collect_apple() -> void:
     _refresh_status()
 
 func _refresh_status() -> void:
-    var quest_text := "Zadanie: porozmawiaj z Myszką Tedi"
-    if GameState.jagoda_quest_started and not GameState.jagoda_quest_completed:
-        quest_text = "Zadanie: przynieś jabłko (" + str(GameState.apples) + "/1)"
-    elif GameState.jagoda_quest_completed:
-        quest_text = "Ukończono: Pomoc Myszce Tedi"
-    status_label.text = quest_text + "    |    Jabłka: " + str(GameState.apples) + "    |    Plecak: " + str(GameState.get_inventory_count()) + "/" + str(GameState.get_inventory_capacity()) + "    |    Zadania dziś: " + str(GameState.daily_quests.size())
+    status_label.text = "Jabłka: " + str(GameState.apples) + "    |    Plecak: " + str(GameState.get_inventory_count()) + "/" + str(GameState.get_inventory_capacity()) + "    |    Zadania: " + str(GameState.daily_quests.size() + 1)
     if is_instance_valid(time_label):
         time_label.text = "Godzina: " + GameState.get_time_text()
     if is_instance_valid(fatigue_bar):

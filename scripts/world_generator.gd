@@ -5,7 +5,8 @@ extends Node
 const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
 const MAX_RESIDENTS_PER_REGION := 2
-const REGION_VERSION := 2
+const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
+const REGION_VERSION := 3
 
 func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary:
 	if region_id.is_empty():
@@ -74,6 +75,7 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
 	pool.shuffle()
 	var desired_count := rng.randi_range(0, MAX_RESIDENTS_PER_REGION)
 	var occupied: Array[Vector2i] = []
+	var used_names: Array[String] = []
 	for i in range(mini(desired_count, pool.size())):
 		var pos := Vector2i.ZERO
 		var found_position := false
@@ -90,8 +92,12 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
 		if not found_position:
 			continue
 		occupied.append(pos)
+		var resident_name := NAME_GENERATOR.generate_name(str(pool[i]), rng.randi(), used_names)
+		used_names.append(resident_name)
 		residents.append({
 			"character_id": str(pool[i]),
+			"resident_id": region_id + ":" + str(pool[i]) + ":" + str(i),
+			"name": resident_name,
 			"cell": [pos.x, pos.y],
 			"workplace": _pick_workplace(rng),
 			"resident_seed": rng.randi()

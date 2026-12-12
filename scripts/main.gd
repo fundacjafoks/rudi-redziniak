@@ -4,6 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
+# Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
 
 var player: CharacterBody2D
 var resident: Area2D

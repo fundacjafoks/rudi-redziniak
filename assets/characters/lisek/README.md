@@ -20,4 +20,8 @@ Dodaj zaakceptowaną grafikę do tego katalogu głównego pod dokładną nazwą:
 
 Lisek jest dwunożnym, antropomorficznym lisem. Zachowuje brązowe futro, zielone oczy, kremowy pyszczek, czarny nos, ciemne końcówki uszu i puszysty ogon. Ma ludzką postawę, gestykulację i mimikę. Wygląd bazowy powinien pozostać spójny we wszystkich animacjach i kostiumach.
 
-**Uwaga:** nie zastępować tymczasowej postaci w grze, dopóki grafika nie zostanie przygotowana do docelowego formatu i sprawdzona w Godot 4.
+## Aktualne wykorzystanie w grze
+
+Plik `lisek_baza.png` jest już używany jako grafika postaci w demonstracyjnej scenie Godot 4. Skrypt `res://scripts/lisek_visual.gd` dodaje tymczasowy ruch proceduralny (postój i kołysanie podczas chodzenia) do pojedynczej grafiki.
+
+To nie jest jeszcze pełny arkusz klatek animacji. Docelowe animacje klatkowe (chodzenie w czterech kierunkach, bezruch i reakcje) wymagają osobnych narysowanych klatek, aby kończyny i ogon poruszały się naturalnie.

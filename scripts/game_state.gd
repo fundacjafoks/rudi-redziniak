@@ -13,6 +13,7 @@ var daily_quests: Dictionary = {}
 var daily_quest_date: String = ""
 var tedi_quest: Dictionary = {}
 var tedi_quests_completed: int = 0
+var tedi_last_template_id: String = ""
 var world_regions: Dictionary = {}
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
@@ -258,6 +259,7 @@ func save_game() -> bool:
         "daily_quest_date": daily_quest_date,
         "tedi_quest": tedi_quest,
         "tedi_quests_completed": tedi_quests_completed,
+        "tedi_last_template_id": tedi_last_template_id,
         "world_regions": world_regions,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
@@ -290,6 +292,7 @@ func load_game() -> bool:
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
     tedi_quest = parsed.get("tedi_quest", {})
     tedi_quests_completed = int(parsed.get("tedi_quests_completed", 0))
+    tedi_last_template_id = str(parsed.get("tedi_last_template_id", ""))
     world_regions = parsed.get("world_regions", {})
     inventory = parsed.get("inventory", {})
     discovered_item_ids.clear()
@@ -320,6 +323,7 @@ func reset_demo() -> void:
     daily_quest_date = ""
     tedi_quest.clear()
     tedi_quests_completed = 0
+    tedi_last_template_id = ""
     world_regions.clear()
     inventory.clear()
     discovered_item_ids.clear()

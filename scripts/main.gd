@@ -1,0 +1,219 @@
+extends Node2D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+
+var player: CharacterBody2D
+var resident: Area2D
+var apple: Area2D
+var message_label: Label
+var status_label: Label
+var prompt_label: Label
+var save_button: Button
+var reset_button: Button
+
+func _ready() -> void:
+    GameState.load_game()
+    _build_world()
+    _build_player()
+    _build_resident()
+    _build_apple()
+    _build_interface()
+    GameState.state_changed.connect(_refresh_status)
+    _refresh_status()
+    _show_message("Witaj w Rędzinach! Podejdź do Pani Jagody i naciśnij E.")
+
+func _process(_delta: float) -> void:
+    if Input.is_action_just_pressed("interact"):
+        var target := _nearest_interactable()
+        if target == "resident":
+            _talk_to_resident()
+        elif target == "apple":
+            _collect_apple()
+
+    var target := _nearest_interactable()
+    if target == "resident":
+        prompt_label.text = "E – Porozmawiaj z Panią Jagodą"
+    elif target == "apple":
+        prompt_label.text = "E – Zbierz jabłko"
+    else:
+        prompt_label.text = "WASD / strzałki – poruszanie się"
+
+func _build_world() -> void:
+    var ground := ColorRect.new()
+    ground.color = Color("#75a85c")
+    ground.position = Vector2.ZERO
+    ground.size = Vector2(1200, 700)
+    add_child(ground)
+
+    var path := ColorRect.new()
+    path.color = Color("#c5a477")
+    path.position = Vector2(0, 365)
+    path.size = Vector2(1200, 90)
+    add_child(path)
+
+    var title := Label.new()
+    title.text = "RĘDZINY – PIERWSZA PRZYGODA"
+    title.position = Vector2(24, 92)
+    title.add_theme_font_size_override("font_size", 22)
+    title.add_theme_color_override("font_color", Color("#20351d"))
+    add_child(title)
+
+    for p in [Vector2(90, 130), Vector2(850, 150), Vector2(1010, 490)]:
+        var tree := Polygon2D.new()
+        tree.position = p
+        tree.polygon = PackedVector2Array([Vector2(0, -30), Vector2(25, 15), Vector2(-25, 15)])
+        tree.color = Color("#326b3b")
+        add_child(tree)
+
+func _build_player() -> void:
+    player = CharacterBody2D.new()
+    player.name = "Rudi"
+    player.position = Vector2(220, 280)
+    player.set_script(PLAYER_SCRIPT)
+    add_child(player)
+
+    var body := Polygon2D.new()
+    body.polygon = PackedVector2Array([
+        Vector2(-13, -10), Vector2(13, -10), Vector2(16, 7),
+        Vector2(0, 16), Vector2(-16, 7)
+    ])
+    body.color = Color("#e98235")
+    player.add_child(body)
+
+    var collision := CollisionShape2D.new()
+    var shape := CircleShape2D.new()
+    shape.radius = 12.0
+    collision.shape = shape
+    player.add_child(collision)
+
+    var camera := Camera2D.new()
+    camera.position_smoothing_enabled = true
+    camera.position_smoothing_speed = 5.0
+    player.add_child(camera)
+
+func _build_resident() -> void:
+    resident = Area2D.new()
+    resident.name = "Pani Jagoda"
+    resident.position = Vector2(470, 275)
+    add_child(resident)
+
+    var figure := Polygon2D.new()
+    figure.polygon = PackedVector2Array([
+        Vector2(-13, -12), Vector2(13, -12), Vector2(15, 10),
+        Vector2(0, 17), Vector2(-15, 10)
+    ])
+    figure.color = Color("#e8c18a")
+    resident.add_child(figure)
+
+func _build_apple() -> void:
+    apple = Area2D.new()
+    apple.name = "Jabłko"
+    apple.position = Vector2(710, 300)
+    add_child(apple)
+
+    var fruit := Polygon2D.new()
+    fruit.polygon = PackedVector2Array([
+        Vector2(0, -13), Vector2(12, -6), Vector2(10, 8),
+        Vector2(0, 13), Vector2(-10, 8), Vector2(-12, -6)
+    ])
+    fruit.color = Color("#d93636")
+    apple.add_child(fruit)
+
+func _build_interface() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+
+    var panel := PanelContainer.new()
+    panel.position = Vector2(12, 12)
+    panel.custom_minimum_size = Vector2(560, 70)
+    layer.add_child(panel)
+
+    var column := VBoxContainer.new()
+    panel.add_child(column)
+
+    status_label = Label.new()
+    status_label.add_theme_font_size_override("font_size", 16)
+    column.add_child(status_label)
+
+    var controls := HBoxContainer.new()
+    column.add_child(controls)
+
+    save_button = Button.new()
+    save_button.text = "Zapisz grę"
+    save_button.pressed.connect(_on_save_pressed)
+    controls.add_child(save_button)
+
+    reset_button = Button.new()
+    reset_button.text = "Reset demo"
+    reset_button.pressed.connect(_on_reset_pressed)
+    controls.add_child(reset_button)
+
+    message_label = Label.new()
+    message_label.position = Vector2(20, 455)
+    message_label.size = Vector2(900, 45)
+    message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    message_label.add_theme_font_size_override("font_size", 18)
+    layer.add_child(message_label)
+
+    prompt_label = Label.new()
+    prompt_label.position = Vector2(20, 510)
+    prompt_label.size = Vector2(900, 25)
+    prompt_label.add_theme_font_size_override("font_size", 15)
+    layer.add_child(prompt_label)
+
+func _nearest_interactable() -> String:
+    if not is_instance_valid(player):
+        return ""
+    var resident_distance := player.global_position.distance_to(resident.global_position)
+    var apple_distance := player.global_position.distance_to(apple.global_position) if is_instance_valid(apple) else 99999.0
+    if resident_distance <= 65.0 and resident_distance <= apple_distance:
+        return "resident"
+    if apple_distance <= 65.0:
+        return "apple"
+    return ""
+
+func _talk_to_resident() -> void:
+    if GameState.jagoda_quest_completed:
+        _show_message("Pani Jagoda: Dziękuję za pomoc! Nasz sad będzie piękny.")
+    elif not GameState.jagoda_quest_started:
+        GameState.jagoda_quest_started = true
+        GameState.save_game()
+        _show_message("Pani Jagoda: Czy przyniesiesz mi jedno jabłko? Przyda się do przygotowania sadzonek.")
+    elif GameState.has_item("apple"):
+        GameState.remove_item("apple")
+        GameState.jagoda_quest_completed = true
+        GameState.save_game()
+        _show_message("Pani Jagoda: Wspaniale! Dziękuję. Zadanie wykonane!")
+    else:
+        _show_message("Pani Jagoda: Poszukaj proszę jabłka w pobliżu i wróć do mnie.")
+    _refresh_status()
+
+func _collect_apple() -> void:
+    if not is_instance_valid(apple):
+        _show_message("Jabłko zostało już zebrane.")
+        return
+    GameState.add_item("apple")
+    apple.queue_free()
+    apple = null
+    GameState.save_game()
+    _show_message("Zebrano jabłko. Możesz zanieść je Pani Jagodzie.")
+    _refresh_status()
+
+func _refresh_status() -> void:
+    var quest_text := "Zadanie: porozmawiaj z Panią Jagodą"
+    if GameState.jagoda_quest_started and not GameState.jagoda_quest_completed:
+        quest_text = "Zadanie: przynieś jabłko (" + str(GameState.apples) + "/1)"
+    elif GameState.jagoda_quest_completed:
+        quest_text = "Ukończono: Pomoc Pani Jagodzie"
+    status_label.text = quest_text + "    |    Jabłka w plecaku: " + str(GameState.apples)
+
+func _show_message(text: String) -> void:
+    message_label.text = text
+
+func _on_save_pressed() -> void:
+    if GameState.save_game():
+        _show_message("Postęp zapisany na tym urządzeniu.")
+
+func _on_reset_pressed() -> void:
+    GameState.reset_demo()
+    get_tree().reload_current_scene()

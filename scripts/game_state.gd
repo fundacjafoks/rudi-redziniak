@@ -42,6 +42,11 @@ func _process(delta: float) -> void:
         bedtime_reminder.emit(reminder_level)
     elif minute_of_day < 20 * 60:
         _last_bedtime_reminder_level = 0
+    if is_sleeping and minute_of_day >= DAY_START_MINUTE and minute_of_day < BEDTIME_MINUTE:
+        is_sleeping = false
+        fatigue = 0.0
+        rudi_slept.emit(false)
+        save_game()
     if not is_sleeping:
         var rate := 0.004
         if player_is_moving:

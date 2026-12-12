@@ -25,28 +25,26 @@ func _ready() -> void:
 	_load_progress()
 	_build_open_button()
 	_build_overlay()
+	# Karta postaci ma być zawsze zamknięta po wejściu do świata.
+	overlay.hide()
 	if GameState.state_changed.is_connected(_on_game_state_changed) == false:
 		GameState.state_changed.connect(_on_game_state_changed)
 	_sync_quest_rewards()
 	_save_progress()
 
-func _process(delta: float) -> void:
-	if Input.is_key_pressed(KEY_C) and not _key_latched:
-		_key_latched = true
+# Reagujemy na nowe zdarzenie klawiatury, a nie na stan wciśniętego
+# klawisza. Zapobiega to przypadkowemu otwarciu karty, gdy klawisz C
+# był wciśnięty jeszcze podczas przechodzenia z menu do gry.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey:
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+	if key_event.keycode == KEY_C:
 		_toggle_card()
-	if not Input.is_key_pressed(KEY_C):
-		_key_latched = false
-	if Input.is_key_pressed(KEY_ESCAPE) and not _escape_latched:
-		_escape_latched = true
-		if overlay.visible:
-			_close_card()
-	if not Input.is_key_pressed(KEY_ESCAPE):
-		_escape_latched = false
-	if overlay.visible:
-		_refresh_elapsed += delta
-		if _refresh_elapsed >= 1.0:
-			_refresh_elapsed = 0.0
-			_refresh_card()
+	elif key_event.keycode == KEY_ESCAPE and overlay.visible:
+		_close_card()
 
 func _build_open_button() -> void:
 	open_button = Button.new()

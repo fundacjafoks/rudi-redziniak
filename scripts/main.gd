@@ -150,8 +150,8 @@ func _build_interface() -> void:
     controls.add_child(reset_button)
 
     message_label = Label.new()
-    message_label.position = Vector2(20, 455)
-    message_label.size = Vector2(900, 45)
+    message_label.position = Vector2(20, 92)
+    message_label.size = Vector2(900, 58)
     message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     message_label.add_theme_font_size_override("font_size", 18)
     layer.add_child(message_label)

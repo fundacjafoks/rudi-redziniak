@@ -15,9 +15,15 @@ var prompt_label: Label
 var save_button: Button
 var reset_button: Button
 var touch_controls_enabled := false
+var animal_positions: Dictionary = {}
+var map_panel: PanelContainer
+var journal_panel: PanelContainer
+var _map_key_latched := false
+var _journal_key_latched := false
 
 func _ready() -> void:
     GameState.load_game()
+    _ensure_daily_quests()
     _build_world()
     _build_player()
     _build_resident()
@@ -43,6 +49,30 @@ func _process(_delta: float) -> void:
         prompt_label.text = "E / AKCJA – Zbierz jabłko"
     else:
         prompt_label.text = "Dotknij przycisków ruchu, aby zwiedzać okolicę." if touch_controls_enabled else "WASD / strzałki – poruszanie się"
+
+func _ensure_daily_quests() -> void:
+    var date := Time.get_date_dict_from_system()
+    var day_key := "%04d-%02d-%02d" % [date.year, date.month, date.day]
+    var ids: Array = []
+    for character in CHARACTER_CATALOG.list_characters():
+        var cid := str(character.get("id", ""))
+        if cid not in ["lisek", "myszka_tedi"]:
+            ids.append(cid)
+    GameState.ensure_daily_quests(day_key, ids, _daily_quest_templates())
+
+func _daily_quest_templates() -> Dictionary:
+    var templates := {}
+    var task_names := ["Naprawa tamy|DREWNO", "Wzmocnienie brzegu|KAMIENIE", "Zaginiony przedmiot|NARZĘDZIA"]
+    for character in CHARACTER_CATALOG.list_characters():
+        var cid := str(character.get("id", ""))
+        if cid in ["lisek", "myszka_tedi"]:
+            continue
+        var options: Array = []
+        for entry in task_names:
+            var parts := entry.split("|")
+            options.append({"title": parts[0], "item": parts[1], "description": "Pomóż mi zdobyć: " + parts[1] + "."})
+        templates[cid] = options
+    return templates
 
 func _build_world() -> void:
     var ground := ColorRect.new()
@@ -241,8 +271,11 @@ func _build_animal_friends() -> void:
         if texture == null:
             continue
 
-        var npc := Node2D.new()
+        var npc := Area2D.new()
         npc.name = "Mieszkaniec_" + character_id
+        npc.add_to_group("animal_npcs")
+        npc.set_meta("character_id", character_id)
+        animal_positions[character_id] = positions[index]
         npc.position = positions[index]
         npc.z_index = 2
         add_child(npc)
@@ -278,6 +311,11 @@ func _build_animal_friends() -> void:
         role_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(role_tag)
         _add_animal_workshop(npc, str(occupation_data[1]), index)
+        var npc_collision := CollisionShape2D.new()
+        var npc_circle := CircleShape2D.new()
+        npc_circle.radius = 24.0
+        npc_collision.shape = npc_circle
+        npc.add_child(npc_collision)
         index += 1
 
 func _add_animal_workshop(npc: Node2D, item_name: String, variant: int) -> void:

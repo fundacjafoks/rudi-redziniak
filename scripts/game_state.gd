@@ -9,8 +9,6 @@ const SAVE_PATH := "user://rudi_save.json"
 
 var player_name: String = "Rudi Rędziniak"
 var apples: int = 0
-var jagoda_quest_started: bool = false
-var jagoda_quest_completed: bool = false
 var daily_quests: Dictionary = {}
 var daily_quest_date: String = ""
 var world_regions: Dictionary = {}
@@ -254,8 +252,6 @@ func save_game() -> bool:
         "version": 1,
         "player_name": player_name,
         "apples": apples,
-        "jagoda_quest_started": jagoda_quest_started,
-        "jagoda_quest_completed": jagoda_quest_completed,
         "daily_quests": daily_quests,
         "daily_quest_date": daily_quest_date,
         "world_regions": world_regions,
@@ -286,8 +282,6 @@ func load_game() -> bool:
         return false
     player_name = str(parsed.get("player_name", "Rudi Rędziniak"))
     apples = int(parsed.get("apples", 0))
-    jagoda_quest_started = bool(parsed.get("jagoda_quest_started", false))
-    jagoda_quest_completed = bool(parsed.get("jagoda_quest_completed", false))
     daily_quests = parsed.get("daily_quests", {})
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
     world_regions = parsed.get("world_regions", {})
@@ -316,8 +310,6 @@ func load_game() -> bool:
 func reset_demo() -> void:
     player_name = "Rudi Rędziniak"
     apples = 0
-    jagoda_quest_started = false
-    jagoda_quest_completed = false
     daily_quests.clear()
     daily_quest_date = ""
     world_regions.clear()

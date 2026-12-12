@@ -22,7 +22,7 @@ Wzór:
 - próg kolejnego awansu: `XP_FOR_NEXT_LEVEL = BASE_XP * 3^(current_level - 1)`;
 - łączne XP wymagane do osiągnięcia poziomu to suma progów wszystkich wcześniejszych awansów.
 
-Wartość bazowa 100 XP jest parametrem startowym do strojenia balansu; najważniejszą ustaloną regułą jest mnożnik ×3 dla każdego następnego progu. XP zdobyte ponad próg awansu przechodzi na kolejny poziom. Jeśli jedno zdarzenie da wystarczająco dużo XP, system powinien obsłużyć kilka awansów w jednej aktualizacji.
+Wartość bazowa 100 XP i mnożnik ×3 są zatwierdzonymi regułami. System poziomów nie ma maksymalnego poziomu. XP zdobyte ponad próg awansu przechodzi na kolejny poziom. Jeśli jedno zdarzenie da wystarczająco dużo XP, system obsługuje kilka awansów w jednej aktualizacji.
 
 ## Punkty umiejętności
 
@@ -52,8 +52,16 @@ Powtarzalne, łatwe czynności nie mogą zapewniać nieograniczonego XP. Należy
 - Zachować nadwyżkę XP po awansie.
 - Sprawdzać wielokrotne awanse po jednorazowej dużej nagrodzie.
 - Testować granice progów, zapis/odczyt oraz migrację starszych zapisów.
-- Nie ustalać maksymalnego poziomu bez osobnej decyzji projektowej.
+- Nie ustalać maksymalnego poziomu — poziomy są bez limitu.
 
-## Uwaga balansowa
+## Obsługa bardzo dużych wartości — ciągi znaków
 
-Mnożnik ×3 tworzy bardzo szybką krzywą wzrostu. Przed wydaniem należy przetestować tempo zdobywania XP w pierwszych kilkunastu poziomach i dostroić bazowy próg oraz nagrody, nie zmieniając zatwierdzonej zasady potrajania kolejnego progu.
+Ponieważ poziomy i XP nie mają limitu, wartości nie mogą opierać się wyłącznie na standardowym typie int ani float.
+
+- Poziom, bieżące XP, całkowite XP i progi przechowujemy jako dziesiętne ciągi znaków, np. `"24300"`.
+- Przygotowujemy wspólny helper do porównywania, dodawania i mnożenia dużych liczb zapisanych jako ciągi; nie konwertujemy całej wartości na float.
+- Potrajanie progu wykonujemy dokładną arytmetyką dziesiętną: poprzedni próg × 3.
+- Interfejs wyświetla te wartości z separatorami tysięcy, ale zapis zachowuje pełną dokładność.
+- Dodajemy testy bardzo długich wartości, przenoszenia XP, wielu awansów jednocześnie oraz zapisu i odczytu.
+
+Mnożnik ×3 tworzy bardzo szybką krzywą wzrostu. Można w przyszłości dostrajać nagrody XP, ale nie zmieniamy zatwierdzonego progu 100 ani zasady potrajania.

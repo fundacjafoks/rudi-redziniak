@@ -35,6 +35,16 @@ func _ready() -> void:
     _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
 
 func _process(_delta: float) -> void:
+    if Input.is_key_pressed(KEY_M) and not _map_key_latched:
+        _map_key_latched = true
+        _toggle_map()
+    if not Input.is_key_pressed(KEY_M):
+        _map_key_latched = false
+    if Input.is_key_pressed(KEY_J) and not _journal_key_latched:
+        _journal_key_latched = true
+        _toggle_journal()
+    if not Input.is_key_pressed(KEY_J):
+        _journal_key_latched = false
     if Input.is_action_just_pressed("interact"):
         var target := _nearest_interactable()
         if target == "resident":
@@ -424,6 +434,89 @@ func _build_interface() -> void:
     layer.add_child(prompt_label)
 
     _build_touch_controls(layer)
+    _build_journal_and_map(layer)
+
+func _build_journal_and_map(layer: CanvasLayer) -> void:
+    var row := HBoxContainer.new()
+    row.position = Vector2(590, 12)
+    layer.add_child(row)
+    var journal_button := Button.new()
+    journal_button.text = "ZADANIA (J)"
+    journal_button.pressed.connect(_toggle_journal)
+    row.add_child(journal_button)
+    var map_button := Button.new()
+    map_button.text = "MAPA (M)"
+    map_button.pressed.connect(_toggle_map)
+    row.add_child(map_button)
+    journal_panel = PanelContainer.new()
+    journal_panel.position = Vector2(500, 90)
+    journal_panel.custom_minimum_size = Vector2(430, 360)
+    journal_panel.visible = false
+    layer.add_child(journal_panel)
+    map_panel = PanelContainer.new()
+    map_panel.position = Vector2(120, 55)
+    map_panel.custom_minimum_size = Vector2(720, 420)
+    map_panel.visible = false
+    layer.add_child(map_panel)
+
+func _toggle_journal() -> void:
+    journal_panel.visible = not journal_panel.visible
+    if journal_panel.visible:
+        map_panel.visible = false
+        _refresh_journal()
+
+func _refresh_journal() -> void:
+    for child in journal_panel.get_children():
+        child.queue_free()
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(410, 340)
+    journal_panel.add_child(scroll)
+    var column := VBoxContainer.new()
+    scroll.add_child(column)
+    var heading := Label.new()
+    heading.text = "DZIENNIK ZADAŃ – DZISIAJ"
+    column.add_child(heading)
+    for cid in GameState.daily_quests:
+        var quest: Dictionary = GameState.daily_quests[cid]
+        var state := str(quest.get("status", "available"))
+        var label := Label.new()
+        label.text = str(cid).to_upper() + " – " + str(quest.get("title", "Zadanie")) + "\n" + str(quest.get("description", "")) + "\n" + state.to_upper()
+        label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        label.custom_minimum_size = Vector2(380, 58)
+        column.add_child(label)
+        column.add_child(HSeparator.new())
+
+func _toggle_map() -> void:
+    map_panel.visible = not map_panel.visible
+    if map_panel.visible:
+        journal_panel.visible = false
+        _refresh_map()
+
+func _refresh_map() -> void:
+    for child in map_panel.get_children():
+        child.queue_free()
+    var column := VBoxContainer.new()
+    map_panel.add_child(column)
+    var heading := Label.new()
+    heading.text = "MAPA RĘDZIN – M: zamknij | ★ zadanie | ✓ ukończone"
+    column.add_child(heading)
+    var view := TextEdit.new()
+    view.editable = false
+    view.custom_minimum_size = Vector2(690, 350)
+    var rows := ""
+    for y in range(3):
+        var line := ""
+        for x in range(8):
+            var index := y * 8 + x
+            var ids := GameState.daily_quests.keys()
+            if index < ids.size():
+                var q: Dictionary = GameState.daily_quests[ids[index]]
+                line += "[✓]" if str(q.get("status", "")) == "completed" else "[★]"
+            else:
+                line += "[ ]"
+        rows += line + "\n"
+    view.text = "PÓŁNOC\n" + rows + "\nPOŁUDNIE\nPozycja Rudiego: %d, %d" % [int(player.global_position.x), int(player.global_position.y)]
+    column.add_child(view)
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
     var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")

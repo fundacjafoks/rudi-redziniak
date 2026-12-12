@@ -12,6 +12,10 @@ var apple: Area2D
 var message_label: Label
 var status_label: Label
 var fatigue_bar: ProgressBar
+var calories_bar: ProgressBar
+var satiety_bar: ProgressBar
+var hydration_bar: ProgressBar
+var boredom_bar: ProgressBar
 var time_label: Label
 var prompt_label: Label
 var save_button: Button
@@ -38,8 +42,14 @@ func _ready() -> void:
     GameState.rudi_slept.connect(_on_rudi_slept)
     GameState.bedtime_reminder.connect(_on_bedtime_reminder)
     GameState.night_event.connect(_on_night_event)
+    NeedsManager.needs_changed.connect(_refresh_status)
+    NeedsManager.notification.connect(_show_message)
     _refresh_status()
-    _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
+    var return_message := NeedsManager.consume_return_message()
+    if return_message != "":
+        _show_message(return_message)
+    else:
+        _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
 
 func _process(_delta: float) -> void:
     if Input.is_key_pressed(KEY_M) and not _map_key_latched:
@@ -437,7 +447,7 @@ func _build_interface() -> void:
 
     var panel := PanelContainer.new()
     panel.position = Vector2(12, 12)
-    panel.custom_minimum_size = Vector2(560, 70)
+    panel.custom_minimum_size = Vector2(760, 112)
     layer.add_child(panel)
 
     var column := VBoxContainer.new()
@@ -461,6 +471,13 @@ func _build_interface() -> void:
     fatigue_bar.show_percentage = true
     fatigue_bar.custom_minimum_size = Vector2(170, 20)
     needs_row.add_child(fatigue_bar)
+
+    var nutrition_row := HBoxContainer.new()
+    column.add_child(nutrition_row)
+    calories_bar = _make_need_bar(nutrition_row, "Energia kcal", 2400.0, 130)
+    satiety_bar = _make_need_bar(nutrition_row, "Sytość", 100.0, 105)
+    hydration_bar = _make_need_bar(nutrition_row, "Woda", 100.0, 105)
+    boredom_bar = _make_need_bar(nutrition_row, "Nuda", 100.0, 105)
 
     var controls := HBoxContainer.new()
     column.add_child(controls)
@@ -496,6 +513,21 @@ func _build_interface() -> void:
 
     _build_touch_controls(layer)
     _build_journal_and_map(layer)
+
+func _make_need_bar(parent: HBoxContainer, caption: String, maximum: float, width: float) -> ProgressBar:
+    var group := VBoxContainer.new()
+    parent.add_child(group)
+    var label := Label.new()
+    label.text = caption
+    label.add_theme_font_size_override("font_size", 11)
+    group.add_child(label)
+    var bar := ProgressBar.new()
+    bar.min_value = 0.0
+    bar.max_value = maximum
+    bar.show_percentage = false
+    bar.custom_minimum_size = Vector2(width, 17)
+    group.add_child(bar)
+    return bar
 
 func _build_journal_and_map(layer: CanvasLayer) -> void:
     var row := HBoxContainer.new()
@@ -731,6 +763,7 @@ func _nearest_interactable() -> String:
     return best_target
 
 func _talk_to_animal(cid: String) -> void:
+    NeedsManager.record_activity("conversation:" + cid)
     var quest := GameState.get_daily_quest(cid)
     if quest.is_empty():
         return
@@ -779,6 +812,7 @@ func _spawn_daily_pickup(cid: String) -> void:
     pickup.add_child(label)
 
 func _collect_daily_item(cid: String) -> void:
+    NeedsManager.record_activity("quest_item:" + cid)
     if GameState.collect_daily_quest_item(cid):
         for pickup in get_tree().get_nodes_in_group("daily_pickups"):
             if str(pickup.get_meta("character_id", "")) == cid:
@@ -800,6 +834,7 @@ func _legacy_nearest_interactable() -> String:
     return ""
 
 func _talk_to_resident() -> void:
+    NeedsManager.record_activity("conversation:myszka_tedi")
     if GameState.jagoda_quest_completed:
         _show_message("Myszka Tedi: Dziękuję za pomoc! Nasz sad będzie piękny.")
     elif not GameState.jagoda_quest_started:
@@ -816,6 +851,7 @@ func _talk_to_resident() -> void:
     _refresh_status()
 
 func _collect_apple() -> void:
+    NeedsManager.record_activity("gather:apple")
     if not is_instance_valid(apple):
         _show_message("Jabłko zostało już zebrane.")
         return
@@ -839,7 +875,16 @@ func _refresh_status() -> void:
         time_label.text = "Godzina: " + GameState.get_time_text()
     if is_instance_valid(fatigue_bar):
         fatigue_bar.value = GameState.get_fatigue()
-        fatigue_bar.tooltip_text = "Zmęczenie rośnie z czasem i podczas ruchu. Przy 100% Rudi nie może dalej iść; o 23:00 zasypia, jeśli nie odpoczął wcześniej."
+        fatigue_bar.tooltip_text = "Zmęczenie rośnie podczas aktywności. Sen i odpoczynek je zmniejszają."
+    if is_instance_valid(calories_bar):
+        calories_bar.value = NeedsManager.get_calories()
+        calories_bar.tooltip_text = "Energia z jedzenia, w kilokaloriach (kcal)."
+        satiety_bar.value = NeedsManager.get_satiety()
+        satiety_bar.tooltip_text = "Sytość zależy od wielkości i rodzaju posiłku."
+        hydration_bar.value = NeedsManager.get_hydration()
+        hydration_bar.tooltip_text = "Nawodnienie uzupełnia woda i płyny w jedzeniu."
+        boredom_bar.value = NeedsManager.get_boredom()
+        boredom_bar.tooltip_text = "Powtarzanie tych samych czynności zwiększa nudę; różnorodność ją zmniejsza."
     if is_instance_valid(inventory_panel) and inventory_panel.visible:
         _refresh_inventory()
 

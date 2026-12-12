@@ -74,6 +74,14 @@ func _advance_elapsed(elapsed_seconds: int, apply_offline_fatigue: bool = false)
 		if step <= 0:
 			step = mini(remaining, 3600)
 		var hours := float(step) / 3600.0
+		if apply_offline_fatigue:
+			var interval_clock := Time.get_datetime_dict_from_unix_time(cursor)
+			var interval_hour := int(interval_clock.hour)
+			if interval_hour >= 6 and interval_hour < 23:
+				GameState.is_sleeping = false
+				GameState.fatigue = clampf(GameState.fatigue + 3.0 * hours, 0.0, 100.0)
+			else:
+				GameState.is_sleeping = true
 		var calorie_rate := 85.0
 		var hydration_rate := 4.2
 		if GameState.player_is_moving:
@@ -86,15 +94,11 @@ func _advance_elapsed(elapsed_seconds: int, apply_offline_fatigue: bool = false)
 		remaining -= step
 		var clock := Time.get_datetime_dict_from_unix_time(cursor)
 		if apply_offline_fatigue and int(clock.minute) == 0 and int(clock.second) < 2:
-			var offline_hour := int(clock.hour)
-			if offline_hour == 6:
+			if int(clock.hour) == 6:
 				GameState.is_sleeping = false
 				GameState.fatigue = 0.0
-			elif offline_hour >= 23 or offline_hour < 6:
+			elif int(clock.hour) == 23:
 				GameState.is_sleeping = true
-			else:
-				GameState.is_sleeping = false
-				GameState.fatigue = clampf(GameState.fatigue + 3.0 * hours, 0.0, 100.0)
 		if int(clock.minute) == 0 and int(clock.second) < 2 and int(clock.hour) in MEAL_HOURS:
 			_try_scheduled_meal(int(clock.hour))
 	# Potrzeby nie rosną w nieskończoność; nuda wynika z powtarzalności, nie z samej nieobecności.

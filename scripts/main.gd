@@ -25,7 +25,7 @@ func _ready() -> void:
     _build_interface()
     GameState.state_changed.connect(_refresh_status)
     _refresh_status()
-    _show_message("Witaj w Rędzinach! Podejdź do Pani Jagody i naciśnij E lub AKCJA.")
+    _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
 
 func _process(_delta: float) -> void:
     if Input.is_action_just_pressed("interact"):
@@ -37,7 +37,7 @@ func _process(_delta: float) -> void:
 
     var target := _nearest_interactable()
     if target == "resident":
-        prompt_label.text = "E / AKCJA – Porozmawiaj z Panią Jagodą"
+        prompt_label.text = "E / AKCJA – Porozmawiaj z Myszką Tedi"
     elif target == "apple":
         prompt_label.text = "E / AKCJA – Zbierz jabłko"
     else:
@@ -123,6 +123,7 @@ func _build_resident() -> void:
     resident = Area2D.new()
     resident.name = "Myszka Tedi"
     resident.position = Vector2(470, 275)
+    resident.z_index = 2
     add_child(resident)
 
     var tedi_texture := CHARACTER_CATALOG.find_texture("myszka_tedi")
@@ -132,7 +133,8 @@ func _build_resident() -> void:
         tedi_sprite.texture = tedi_texture
         tedi_sprite.set_script(load("res://scripts/character_visual.gd"))
         var source_height := maxf(tedi_texture.get_size().y, 1.0)
-        tedi_sprite.scale = Vector2.ONE * (52.0 / source_height)
+        tedi_sprite.scale = Vector2.ONE * (68.0 / source_height)
+        tedi_sprite.z_index = 1
         resident.add_child(tedi_sprite)
     else:
         var figure := Polygon2D.new()
@@ -142,6 +144,20 @@ func _build_resident() -> void:
         ])
         figure.color = Color("#e8c18a")
         resident.add_child(figure)
+
+    # Czytelna etykieta nad postacią, aby Tedię łatwo było odnaleźć na mapie.
+    var name_tag := Label.new()
+    name_tag.name = "EtykietaMyszkaTedi"
+    name_tag.text = "MYSZKA TEDI"
+    name_tag.position = Vector2(-58, -76)
+    name_tag.size = Vector2(116, 24)
+    name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    name_tag.add_theme_font_size_override("font_size", 14)
+    name_tag.add_theme_color_override("font_color", Color("#ffffff"))
+    name_tag.add_theme_color_override("font_shadow_color", Color("#26351f"))
+    name_tag.add_theme_constant_override("shadow_offset_x", 2)
+    name_tag.add_theme_constant_override("shadow_offset_y", 2)
+    resident.add_child(name_tag)
 
 func _build_apple() -> void:
     apple = Area2D.new()
@@ -284,7 +300,7 @@ func _collect_apple() -> void:
     _refresh_status()
 
 func _refresh_status() -> void:
-    var quest_text := "Zadanie: porozmawiaj z Panią Jagodą"
+    var quest_text := "Zadanie: porozmawiaj z Myszką Tedi"
     if GameState.jagoda_quest_started and not GameState.jagoda_quest_completed:
         quest_text = "Zadanie: przynieś jabłko (" + str(GameState.apples) + "/1)"
     elif GameState.jagoda_quest_completed:

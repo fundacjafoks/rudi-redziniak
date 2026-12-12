@@ -194,13 +194,13 @@ func _build_animal_friends() -> void:
         "szop": "SZOP",
         "wiewiorka": "WIEWIÓRKA",
         "wilk": "WILK",
-        "wydra": "WYDRА",
+        "wydra": "WYDRA",
         "zajac": "ZAJĄC",
         "zubr": "ŻUBR",
         "zyrafa": "ŻYRAFA"
     }
     var positions: Array[Vector2] = []
-    for y in [Vector2(0, 175).y, 515.0, 590.0]:
+    for y in [175.0, 515.0, 590.0]:
         for x in [75.0, 220.0, 365.0, 510.0, 655.0, 800.0, 945.0, 1090.0]:
             positions.append(Vector2(x, y))
 

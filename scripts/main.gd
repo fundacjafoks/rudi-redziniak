@@ -1182,10 +1182,10 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
     pause_menu_panel = PanelContainer.new()
     pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
     pause_menu_panel.offset_left = -205
-    pause_menu_panel.offset_top = -245
+    pause_menu_panel.offset_top = -275
     pause_menu_panel.offset_right = 205
-    pause_menu_panel.offset_bottom = 245
-    pause_menu_panel.custom_minimum_size = Vector2(410, 490)
+    pause_menu_panel.offset_bottom = 275
+    pause_menu_panel.custom_minimum_size = Vector2(410, 550)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#f4eddd")
     style.border_color = Color("#80613d")

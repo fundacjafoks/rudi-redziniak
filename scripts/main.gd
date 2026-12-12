@@ -80,7 +80,7 @@ func _build_player() -> void:
         var fox_sprite := Sprite2D.new()
         fox_sprite.name = "LisekGrafika"
         fox_sprite.texture = fox_texture
-        fox_sprite.set_script(load("res://scripts/lisek_visual.gd"))
+        fox_sprite.set_script(load("res://scripts/character_visual.gd"))
         # Dopasuj wysokość postaci do świata, niezależnie od rozdzielczości PNG.
         var source_height := maxf(fox_texture.get_size().y, 1.0)
         var display_height := 58.0
@@ -119,6 +119,7 @@ func _build_resident() -> void:
         var tedi_sprite := Sprite2D.new()
         tedi_sprite.name = "MyszkaTediGrafika"
         tedi_sprite.texture = tedi_texture
+        tedi_sprite.set_script(load("res://scripts/character_visual.gd"))
         var source_height := maxf(tedi_texture.get_size().y, 1.0)
         tedi_sprite.scale = Vector2.ONE * (52.0 / source_height)
         resident.add_child(tedi_sprite)

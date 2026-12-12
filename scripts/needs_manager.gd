@@ -29,19 +29,25 @@ var recent_activities: Array[String] = []
 var recent_foods: Array[String] = []
 var pending_return_message: String = ""
 var _save_accumulator: float = 0.0
+var _initialized_after_game_load: bool = false
 
 func _ready() -> void:
 	_load_needs()
-	var now := int(Time.get_unix_time_from_system())
 	if last_update_unix <= 0:
-		last_update_unix = now
-	else:
-		var elapsed := maxi(0, now - last_update_unix)
-		if elapsed > 0:
-			_advance_elapsed(elapsed)
-		last_update_unix = now
-		if elapsed >= 60:
-			pending_return_message = _build_return_message(elapsed)
+		last_update_unix = int(Time.get_unix_time_from_system())
+	_save_needs()
+
+func initialize_after_game_load() -> void:
+	if _initialized_after_game_load:
+		return
+	_initialized_after_game_load = true
+	var now := int(Time.get_unix_time_from_system())
+	var elapsed := maxi(0, now - last_update_unix)
+	if elapsed > 0:
+		_advance_elapsed(elapsed)
+	last_update_unix = now
+	if elapsed >= 60:
+		pending_return_message = _build_return_message(elapsed)
 	_save_needs()
 	needs_changed.emit()
 

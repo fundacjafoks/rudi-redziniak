@@ -22,12 +22,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Godot 4.3 and Web export templates
+      - name: Install Godot 4.8 and Web export templates
         shell: bash
         run: |
           set -euo pipefail
-          GODOT_VERSION="4.3"
-          GODOT_RELEASE="4.3-stable"
+          GODOT_VERSION="4.8"
+          GODOT_RELEASE="4.8-stable"
           TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$TEMPLATE_DIR"
           curl -fL --retry 3 "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.x86_64.zip&version=${GODOT_VERSION}" -o godot.zip

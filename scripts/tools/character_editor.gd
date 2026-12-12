@@ -127,7 +127,7 @@ func _build_ui() -> void:
 
     preview = AnimatedSprite2D.new()
     preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    preview_layout.add_child(preview)
+    viewport.add_child(preview)
 
     file_dialog = FileDialog.new()
     file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE

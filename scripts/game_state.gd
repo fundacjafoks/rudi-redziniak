@@ -10,6 +10,7 @@ var jagoda_quest_started: bool = false
 var jagoda_quest_completed: bool = false
 var daily_quests: Dictionary = {}
 var daily_quest_date: String = ""
+var world_regions: Dictionary = {}
 
 func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> void:
     if daily_quest_date == day_key and not daily_quests.is_empty():
@@ -58,6 +59,22 @@ func collect_daily_quest_item(cid: String) -> bool:
     state_changed.emit()
     return true
 
+func has_region(region_id: String) -> bool:
+	return world_regions.has(region_id)
+
+func get_region(region_id: String) -> Dictionary:
+	return world_regions.get(region_id, {}).duplicate(true)
+
+func save_region(region_id: String, region_data: Dictionary) -> void:
+	if region_id.is_empty():
+		return
+	world_regions[region_id] = region_data.duplicate(true)
+	save_game()
+	state_changed.emit()
+
+func update_region(region_id: String, region_data: Dictionary) -> void:
+	save_region(region_id, region_data)
+
 func add_item(item_id: String, amount: int = 1) -> void:
     if item_id == "apple":
         apples += amount
@@ -85,7 +102,8 @@ func save_game() -> bool:
         "jagoda_quest_started": jagoda_quest_started,
         "jagoda_quest_completed": jagoda_quest_completed,
         "daily_quests": daily_quests,
-        "daily_quest_date": daily_quest_date
+        "daily_quest_date": daily_quest_date,
+		"world_regions": world_regions
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -110,6 +128,7 @@ func load_game() -> bool:
     jagoda_quest_completed = bool(parsed.get("jagoda_quest_completed", false))
     daily_quests = parsed.get("daily_quests", {})
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
+	world_regions = parsed.get("world_regions", {})
     state_changed.emit()
     return true
 

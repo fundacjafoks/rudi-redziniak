@@ -1,13 +1,53 @@
 extends Node2D
-## Rysuje wygenerowany region bez tworzenia setek osobnych węzłów.
-## Dzięki temu duże mapy pozostają lekkie również w wersji Web i Android.
+## Rysuje wygenerowany region i buduje lekkie kolizje terenu.
+## Sąsiadujące zablokowane pola w jednym rzędzie są łączone w prostokąty,
+## aby ograniczyć liczbę węzłów fizyki na Web i Androidzie.
 
 const TILE_SIZE := 64.0
+const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water"]
 var region_data: Dictionary = {}
 
 func setup(data: Dictionary) -> void:
 	region_data = data.duplicate(true)
+	_build_terrain_collisions()
 	queue_redraw()
+
+func _build_terrain_collisions() -> void:
+	# Łączymy ciągłe przeszkody w każdym rzędzie w jeden CollisionShape2D.
+	# "bridge", "road", "path", "grass" i "flower" pozostają przejezdne.
+	for body in get_children():
+		if body is StaticBody2D and body.name.begins_with("TerrainCollision"):
+			body.queue_free()
+
+	var terrain: Array = region_data.get("terrain", [])
+	for y in range(terrain.size()):
+		var row: Array = terrain[y]
+		var x := 0
+		while x < row.size():
+			if str(row[x]) not in BLOCKED_TERRAIN:
+				x += 1
+				continue
+
+			var run_start := x
+			while x < row.size() and str(row[x]) in BLOCKED_TERRAIN:
+				x += 1
+
+			var run_width := float(x - run_start) * TILE_SIZE
+			var body := StaticBody2D.new()
+			body.name = "TerrainCollision_%d_%d" % [y, run_start]
+			body.collision_layer = 1
+			body.collision_mask = 0
+
+			var collision := CollisionShape2D.new()
+			var shape := RectangleShape2D.new()
+			shape.size = Vector2(run_width, TILE_SIZE)
+			collision.shape = shape
+			collision.position = Vector2(
+				(float(run_start) * TILE_SIZE) + run_width / 2.0,
+				(float(y) * TILE_SIZE) + TILE_SIZE / 2.0
+			)
+			body.add_child(collision)
+			add_child(body)
 
 func _draw() -> void:
 	if region_data.is_empty():

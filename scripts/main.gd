@@ -21,6 +21,7 @@ func _ready() -> void:
     _build_world()
     _build_player()
     _build_resident()
+    _build_animal_friends()
     _build_apple()
     _build_interface()
     GameState.state_changed.connect(_refresh_status)
@@ -167,6 +168,78 @@ func _build_resident() -> void:
     interaction_circle.radius = 24.0
     interaction_shape.shape = interaction_circle
     resident.add_child(interaction_shape)
+
+
+func _build_animal_friends() -> void:
+    # Pozostałe bazowe zwierzęta z katalogu trafiają na mapę jako żyjący
+    # mieszkańcy. Każde zachowuje własną grafikę i uniwersalne idle.
+    var display_names := {
+        "bobr": "BÓBR",
+        "bobr_dodatkowy": "BÓBR",
+        "borsuk": "BORSUK",
+        "chomik_europejski": "CHOMIK",
+        "dzik": "DZIK",
+        "jez": "JEŻ",
+        "kret": "KRET",
+        "krolik": "KRÓLIK",
+        "los": "ŁOŚ",
+        "niedzwiedz": "NIEDŹWIEDŹ",
+        "rys": "RYŚ",
+        "sarna": "SARNA",
+        "sowa": "SOWA",
+        "swinia_1": "ŚWINKA",
+        "swinia_2": "ŚWINKA",
+        "swinia_3": "ŚWINKA",
+        "swinia_4": "ŚWINKA",
+        "szop": "SZOP",
+        "wiewiorka": "WIEWIÓRKA",
+        "wilk": "WILK",
+        "wydra": "WYDRА",
+        "zajac": "ZAJĄC",
+        "zubr": "ŻUBR",
+        "zyrafa": "ŻYRAFA"
+    }
+    var positions: Array[Vector2] = []
+    for y in [Vector2(0, 175).y, 515.0, 590.0]:
+        for x in [75.0, 220.0, 365.0, 510.0, 655.0, 800.0, 945.0, 1090.0]:
+            positions.append(Vector2(x, y))
+
+    var index := 0
+    for character in CHARACTER_CATALOG.list_characters():
+        var character_id := str(character.get("id", ""))
+        if character_id in ["lisek", "myszka_tedi"]:
+            continue
+        if index >= positions.size():
+            break
+        var texture := CHARACTER_CATALOG.find_texture(character_id)
+        if texture == null:
+            continue
+
+        var npc := Node2D.new()
+        npc.name = "Mieszkaniec_" + character_id
+        npc.position = positions[index]
+        npc.z_index = 2
+        add_child(npc)
+
+        var sprite := Sprite2D.new()
+        sprite.name = "Grafika_" + character_id
+        sprite.texture = texture
+        sprite.set_script(load("res://scripts/character_visual.gd"))
+        var source_height := maxf(texture.get_size().y, 1.0)
+        sprite.scale = Vector2.ONE * (58.0 / source_height)
+        npc.add_child(sprite)
+
+        var name_tag := Label.new()
+        name_tag.text = str(display_names.get(character_id, character_id.replace("_", " ").to_upper()))
+        name_tag.position = Vector2(-62, -72)
+        name_tag.size = Vector2(124, 22)
+        name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        name_tag.add_theme_font_size_override("font_size", 12)
+        name_tag.add_theme_color_override("font_color", Color("#ffffff"))
+        name_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
+        name_tag.add_theme_constant_override("outline_size", 3)
+        npc.add_child(name_tag)
+        index += 1
 
 func _build_apple() -> void:
     apple = Area2D.new()

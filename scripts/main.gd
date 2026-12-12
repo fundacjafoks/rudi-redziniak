@@ -1040,7 +1040,7 @@ func _collect_apple() -> void:
     apple.queue_free()
     apple = null
     GameState.save_game()
-    _show_message("Zebrano jabłko. Możesz zanieść je Myszce Tedi.")
+    _show_message("Zebrano jabłko i dodano je do plecaka.")
     _refresh_status()
 
 func _refresh_status() -> void:

@@ -2,6 +2,8 @@ extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
+const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
+const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 
 var player: CharacterBody2D
 var resident: Area2D
@@ -74,28 +76,36 @@ func _build_player() -> void:
     player.set_script(PLAYER_SCRIPT)
     add_child(player)
 
-    # Wczytaj zaakceptowany obraz bazowy Liska z repozytorium.
-    var fox_texture := CHARACTER_CATALOG.find_texture("lisek")
-    if fox_texture != null:
-        var fox_sprite := Sprite2D.new()
-        fox_sprite.name = "LisekGrafika"
-        fox_sprite.texture = fox_texture
-        fox_sprite.set_script(load("res://scripts/character_visual.gd"))
-        # Dopasuj wysokość postaci do świata, niezależnie od rozdzielczości PNG.
-        var source_height := maxf(fox_texture.get_size().y, 1.0)
-        var display_height := 58.0
-        fox_sprite.scale = Vector2.ONE * (display_height / source_height)
-        player.add_child(fox_sprite)
+    # Wczytaj pełny rig Liska zamiast pojedynczej grafiki bazowej.
+    # Szkielet ma osobne kości i animacje idle/walk.
+    var rig_instance := LISEK_RIG_SCENE.instantiate() as Node2D
+    if rig_instance != null:
+        rig_instance.name = "RudiRig"
+        rig_instance.set_script(LISEK_RIG_CONTROLLER)
+        # Warstwy riga są przygotowane w dużej rozdzielczości; zmniejszamy
+        # je do rozmiaru postaci używanego w świecie gry.
+        rig_instance.scale = Vector2(0.04, 0.04)
+        player.add_child(rig_instance)
     else:
-        push_error("Nie znaleziono grafiki: res://assets/characters/lisek/lisek_baza.png")
-        # Awaryjna postać, aby demo nadal było uruchamialne.
-        var body := Polygon2D.new()
-        body.polygon = PackedVector2Array([
-            Vector2(-13, -10), Vector2(13, -10), Vector2(16, 7),
-            Vector2(0, 16), Vector2(-16, 7)
-        ])
-        body.color = Color("#e98235")
-        player.add_child(body)
+        # Awaryjnie użyj grafiki bazowej, gdyby scena riga nie dała się utworzyć.
+        var fox_texture := CHARACTER_CATALOG.find_texture("lisek")
+        if fox_texture != null:
+            var fox_sprite := Sprite2D.new()
+            fox_sprite.name = "LisekGrafika"
+            fox_sprite.texture = fox_texture
+            fox_sprite.set_script(load("res://scripts/character_visual.gd"))
+            var source_height := maxf(fox_texture.get_size().y, 1.0)
+            fox_sprite.scale = Vector2.ONE * (58.0 / source_height)
+            player.add_child(fox_sprite)
+        else:
+            push_error("Nie znaleziono riga ani grafiki bazowej Liska.")
+            var body := Polygon2D.new()
+            body.polygon = PackedVector2Array([
+                Vector2(-13, -10), Vector2(13, -10), Vector2(16, 7),
+                Vector2(0, 16), Vector2(-16, 7)
+            ])
+            body.color = Color("#e98235")
+            player.add_child(body)
 
     var collision := CollisionShape2D.new()
     var shape := CircleShape2D.new()

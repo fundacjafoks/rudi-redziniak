@@ -69,7 +69,10 @@ func _build_overlay() -> void:
 	card_panel = PanelContainer.new()
 	card_panel.name = "CharacterCard"
 	card_panel.set_anchors_preset(Control.PRESET_CENTER)
-	card_panel.position = Vector2(-425, -225)
+	card_panel.offset_left = -425
+	card_panel.offset_top = -225
+	card_panel.offset_right = 425
+	card_panel.offset_bottom = 225
 	card_panel.custom_minimum_size = Vector2(850, 450)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("#f4eddd")

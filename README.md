@@ -8,6 +8,12 @@ Edukacyjna gra przygodowa Fundacji FOKS tworzona w Godot 4.
 
 Demo działa w przeglądarce internetowej. Publikacja jest automatycznie aktualizowana po udanym buildzie GitHub Actions.
 
+## 📱 Pobierz na Androida
+
+**[Pobierz najnowszą wersję APK](https://github.com/fundacjafoks/rudi-redziniak/releases/latest/download/rudi-redziniak.apk)**
+
+Plik APK jest publikowany automatycznie po udanym zbudowaniu i sprawdzeniu podpisu aplikacji. Jeśli instalujesz grę po raz pierwszy, pobierz plik i zezwól Androidowi na instalację aplikacji z używanej przeglądarki.
+
 ## Demo 0.1 – fundament
 Pierwszy etap zawiera:
 - podstawowy projekt Godot 4 (2D, renderer zgodny z urządzeniami mobilnymi);

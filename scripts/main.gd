@@ -164,6 +164,12 @@ func _build_interface() -> void:
     reset_button.pressed.connect(_on_reset_pressed)
     controls.add_child(reset_button)
 
+    if OS.is_debug_build():
+        var editor_button := Button.new()
+        editor_button.text = "Edytor postaci"
+        editor_button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/tools/character_editor.tscn"))
+        controls.add_child(editor_button)
+
     message_label = Label.new()
     message_label.position = Vector2(20, 92)
     message_label.size = Vector2(900, 58)

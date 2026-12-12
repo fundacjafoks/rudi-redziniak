@@ -109,7 +109,7 @@ func _build_player() -> void:
 
 func _build_resident() -> void:
     resident = Area2D.new()
-    resident.name = "Pani Jagoda"
+    resident.name = "Myszka Tedi"
     resident.position = Vector2(470, 275)
     add_child(resident)
 
@@ -230,18 +230,18 @@ func _nearest_interactable() -> String:
 
 func _talk_to_resident() -> void:
     if GameState.jagoda_quest_completed:
-        _show_message("Pani Jagoda: Dziękuję za pomoc! Nasz sad będzie piękny.")
+        _show_message("Myszka Tedi: Dziękuję za pomoc! Nasz sad będzie piękny.")
     elif not GameState.jagoda_quest_started:
         GameState.jagoda_quest_started = true
         GameState.save_game()
-        _show_message("Pani Jagoda: Czy przyniesiesz mi jedno jabłko? Przyda się do przygotowania sadzonek.")
+        _show_message("Myszka Tedi: Czy przyniesiesz mi jedno jabłko? Przyda się do przygotowania sadzonek.")
     elif GameState.has_item("apple"):
         GameState.remove_item("apple")
         GameState.jagoda_quest_completed = true
         GameState.save_game()
-        _show_message("Pani Jagoda: Wspaniale! Dziękuję. Zadanie wykonane!")
+        _show_message("Myszka Tedi: Wspaniale! Dziękuję. Zadanie wykonane!")
     else:
-        _show_message("Pani Jagoda: Poszukaj proszę jabłka w pobliżu i wróć do mnie.")
+        _show_message("Myszka Tedi: Poszukaj proszę jabłka w pobliżu i wróć do mnie.")
     _refresh_status()
 
 func _collect_apple() -> void:
@@ -252,7 +252,7 @@ func _collect_apple() -> void:
     apple.queue_free()
     apple = null
     GameState.save_game()
-    _show_message("Zebrano jabłko. Możesz zanieść je Pani Jagodzie.")
+    _show_message("Zebrano jabłko. Możesz zanieść je Myszce Tedi.")
     _refresh_status()
 
 func _refresh_status() -> void:
@@ -260,7 +260,7 @@ func _refresh_status() -> void:
     if GameState.jagoda_quest_started and not GameState.jagoda_quest_completed:
         quest_text = "Zadanie: przynieś jabłko (" + str(GameState.apples) + "/1)"
     elif GameState.jagoda_quest_completed:
-        quest_text = "Ukończono: Pomoc Pani Jagodzie"
+        quest_text = "Ukończono: Pomoc Myszce Tedi"
     status_label.text = quest_text + "    |    Jabłka w plecaku: " + str(GameState.apples)
 
 func _show_message(text: String) -> void:

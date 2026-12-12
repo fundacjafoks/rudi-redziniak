@@ -18,6 +18,8 @@ var touch_controls_enabled := false
 var animal_positions: Dictionary = {}
 var map_panel: PanelContainer
 var journal_panel: PanelContainer
+var inventory_panel: PanelContainer
+var _inventory_key_latched := false
 var _map_key_latched := false
 var _journal_key_latched := false
 
@@ -40,6 +42,11 @@ func _process(_delta: float) -> void:
         _toggle_map()
     if not Input.is_key_pressed(KEY_M):
         _map_key_latched = false
+    if Input.is_key_pressed(KEY_I) and not _inventory_key_latched:
+        _inventory_key_latched = true
+        _toggle_inventory()
+    if not Input.is_key_pressed(KEY_I):
+        _inventory_key_latched = false
     if Input.is_key_pressed(KEY_J) and not _journal_key_latched:
         _journal_key_latched = true
         _toggle_journal()
@@ -487,6 +494,15 @@ func _build_journal_and_map(layer: CanvasLayer) -> void:
     journal_panel.custom_minimum_size = Vector2(430, 360)
     journal_panel.visible = false
     layer.add_child(journal_panel)
+    var inventory_button := Button.new()
+    inventory_button.text = "PLECAK (I)"
+    inventory_button.pressed.connect(_toggle_inventory)
+    row.add_child(inventory_button)
+    inventory_panel = PanelContainer.new()
+    inventory_panel.position = Vector2(260, 85)
+    inventory_panel.custom_minimum_size = Vector2(440, 350)
+    inventory_panel.visible = false
+    layer.add_child(inventory_panel)
     map_panel = PanelContainer.new()
     map_panel.position = Vector2(120, 55)
     map_panel.custom_minimum_size = Vector2(720, 420)
@@ -498,6 +514,64 @@ func _toggle_journal() -> void:
     if journal_panel.visible:
         map_panel.visible = false
         _refresh_journal()
+
+func _toggle_inventory() -> void:
+    inventory_panel.visible = not inventory_panel.visible
+    if inventory_panel.visible:
+        journal_panel.visible = false
+        map_panel.visible = false
+        _refresh_inventory()
+
+func _refresh_inventory() -> void:
+    for child in inventory_panel.get_children():
+        child.queue_free()
+    var column := VBoxContainer.new()
+    inventory_panel.add_child(column)
+    var heading := Label.new()
+    heading.text = "PLECAK RUDIEGO"
+    heading.add_theme_font_size_override("font_size", 22)
+    column.add_child(heading)
+    var items: Dictionary = GameState.get_inventory_items()
+    var summary := Label.new()
+    summary.text = "Zajęte miejsca: %d / %d    |    Łącznie przedmiotów: %d" % [GameState.get_inventory_count(), GameState.get_inventory_capacity(), GameState.get_item_total()]
+    column.add_child(summary)
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(410, 245)
+    column.add_child(scroll)
+    var list := VBoxContainer.new()
+    scroll.add_child(list)
+    if items.is_empty():
+        var empty := Label.new()
+        empty.text = "Plecak jest pusty. Zbieraj przedmioty podczas wypraw!"
+        list.add_child(empty)
+    else:
+        var item_ids: Array = items.keys()
+        item_ids.sort()
+        for item_id in item_ids:
+            var item_row := HBoxContainer.new()
+            var item_label := Label.new()
+            item_label.text = "%s     × %d" % [_item_display_name(str(item_id)), int(items[item_id])]
+            item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            item_row.add_child(item_label)
+            var use_button := Button.new()
+            use_button.text = "Użyj 1"
+            use_button.pressed.connect(_use_inventory_item.bind(str(item_id)))
+            item_row.add_child(use_button)
+            list.add_child(item_row)
+    var close_button := Button.new()
+    close_button.text = "Zamknij"
+    close_button.pressed.connect(_toggle_inventory)
+    column.add_child(close_button)
+
+func _item_display_name(item_id: String) -> String:
+    var names := {"apple": "Jabłko", "berries": "Jagody", "mushroom": "Grzyb", "wood": "Drewno", "stone": "Kamień", "herb": "Zioła"}
+    return str(names.get(item_id, item_id.replace("_", " ").capitalize()))
+
+func _use_inventory_item(item_id: String) -> void:
+    if GameState.remove_item(item_id, 1):
+        _show_message("Użyto przedmiotu: " + _item_display_name(item_id))
+    _refresh_inventory()
+
 
 func _refresh_journal() -> void:
     for child in journal_panel.get_children():
@@ -725,7 +799,9 @@ func _collect_apple() -> void:
     if not is_instance_valid(apple):
         _show_message("Jabłko zostało już zebrane.")
         return
-    GameState.add_item("apple")
+    if not GameState.add_item("apple"):
+        _show_message("Plecak jest pełny albo stos jabłek osiągnął limit 99.")
+        return
     apple.queue_free()
     apple = null
     GameState.save_game()
@@ -738,7 +814,9 @@ func _refresh_status() -> void:
         quest_text = "Zadanie: przynieś jabłko (" + str(GameState.apples) + "/1)"
     elif GameState.jagoda_quest_completed:
         quest_text = "Ukończono: Pomoc Myszce Tedi"
-    status_label.text = quest_text + "    |    Jabłka: " + str(GameState.apples) + "    |    Zadania dziś: " + str(GameState.daily_quests.size())
+    status_label.text = quest_text + "    |    Jabłka: " + str(GameState.apples) + "    |    Plecak: " + str(GameState.get_inventory_count()) + "/" + str(GameState.get_inventory_capacity()) + "    |    Zadania dziś: " + str(GameState.daily_quests.size())
+    if is_instance_valid(inventory_panel) and inventory_panel.visible:
+        _refresh_inventory()
 
 func _show_message(text: String) -> void:
     message_label.text = text

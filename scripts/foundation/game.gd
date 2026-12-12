@@ -34,15 +34,14 @@ func _build_touch_controls() -> void:
     _add_pad_button(pad, "▼", "move_down")
     _add_pad_button(pad, "▶", "move_right")
 
-    var action := Button.new()
-    action.text = "AKCJA"
-    action.custom_minimum_size = Vector2(100, 72)
-    action.anchor_left = 1.0
-    action.anchor_top = 1.0
-    action.anchor_right = 1.0
-    action.anchor_bottom = 1.0
-    action.position = Vector2(-125, -105)
-    controls.add_child(action)
+    var pause_button := Button.new()
+    pause_button.text = "PAUZA"
+    pause_button.custom_minimum_size = Vector2(100, 48)
+    pause_button.anchor_left = 1.0
+    pause_button.anchor_right = 1.0
+    pause_button.position = Vector2(-118, 18)
+    pause_button.pressed.connect(_toggle_pause)
+    controls.add_child(pause_button)
 
 func _add_pad_button(parent: GridContainer, caption: String, action_name: String) -> void:
     var button := Button.new()

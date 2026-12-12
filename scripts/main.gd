@@ -21,7 +21,7 @@ func _ready() -> void:
     _build_interface()
     GameState.state_changed.connect(_refresh_status)
     _refresh_status()
-    _show_message("Witaj w Rędzinach! Podejdź do Pani Jagody i naciśnij AKCJA." if touch_controls_enabled else "Witaj w Rędzinach! Podejdź do Pani Jagody i naciśnij E.")
+    _show_message("Witaj w Rędzinach! Podejdź do Pani Jagody i naciśnij E lub AKCJA.")
 
 func _process(_delta: float) -> void:
     if Input.is_action_just_pressed("interact"):
@@ -33,9 +33,9 @@ func _process(_delta: float) -> void:
 
     var target := _nearest_interactable()
     if target == "resident":
-        prompt_label.text = ("AKCJA – Porozmawiaj z Panią Jagodą" if touch_controls_enabled else "E – Porozmawiaj z Panią Jagodą")
+        prompt_label.text = "E / AKCJA – Porozmawiaj z Panią Jagodą"
     elif target == "apple":
-        prompt_label.text = ("AKCJA – Zbierz jabłko" if touch_controls_enabled else "E – Zbierz jabłko")
+        prompt_label.text = "E / AKCJA – Zbierz jabłko"
     else:
         prompt_label.text = "Dotknij przycisków ruchu, aby zwiedzać okolicę." if touch_controls_enabled else "WASD / strzałki – poruszanie się"
 

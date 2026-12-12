@@ -795,6 +795,21 @@ func _refresh_journal() -> void:
     var column := VBoxContainer.new()
     scroll.add_child(column)
 
+    if not GameState.tedi_quest.is_empty():
+        var tedi_quest: Dictionary = GameState.tedi_quest
+        var tedi_item := ITEM_CATALOG.get_item(str(tedi_quest.get("item_id", "apple")))
+        var tedi_label := Label.new()
+        tedi_label.text = "MYSZKA TEDI – " + str(tedi_quest.get("title", "Zadanie")) + "\nCel: " + str(tedi_quest.get("required_amount", 1)) + " × " + str(tedi_item.get("name", "przedmiot")) + "\nW TOKU"
+        tedi_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        tedi_label.custom_minimum_size = Vector2(380, 58)
+        column.add_child(tedi_label)
+        column.add_child(HSeparator.new())
+    elif GameState.tedi_quests_completed > 0:
+        var tedi_done := Label.new()
+        tedi_done.text = "MYSZKA TEDI – wykonane zadania: " + str(GameState.tedi_quests_completed) + ". Porozmawiaj z Tedi, aby otrzymać kolejne."
+        tedi_done.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        column.add_child(tedi_done)
+        column.add_child(HSeparator.new())
 
     for cid in GameState.daily_quests:
         var quest: Dictionary = GameState.daily_quests[cid]
@@ -1027,8 +1042,41 @@ func _legacy_nearest_interactable() -> String:
 
 func _talk_to_resident() -> void:
     NeedsManager.record_activity("conversation:myszka_tedi")
-    _show_message("Myszka Tedi: Chodźmy odkrywać okolicę! Na pewno czeka tu wiele ciekawych przygód.")
+    var quest: Dictionary = GameState.tedi_quest
+    if quest.is_empty():
+        var generated: Dictionary = QuestManager.generate_task({"category": "Pomoc Tedi"}, randi(), "myszka_tedi")
+        if generated.is_empty():
+            _show_message("Myszka Tedi: Na razie nie mam dla Ciebie zadania. Wróć później!")
+            return
+        var item_id := str(generated.get("target", "apple"))
+        var item_data := ITEM_CATALOG.get_item(item_id)
+        generated["item_id"] = item_id
+        generated["required_amount"] = int(generated.get("amount", 1))
+        generated["title"] = str(generated.get("title", "Nowe zadanie")).replace(item_id, str(item_data.get("name", item_id)))
+        generated["status"] = "started"
+        GameState.tedi_quest = generated
+        GameState.save_game()
+        _show_message("Myszka Tedi: Mam dla Ciebie zadanie! " + str(generated["title"]) + ". Gdy je wykonasz, wróć do mnie.")
+    else:
+        var item_id := str(quest.get("item_id", quest.get("target", "apple")))
+        var amount := int(quest.get("required_amount", quest.get("amount", 1)))
+        var item_data := ITEM_CATALOG.get_item(item_id)
+        var item_name := str(item_data.get("name", item_id))
+        if GameState.has_item(item_id, amount):
+            if GameState.remove_item(item_id, amount):
+                GameState.tedi_quest.clear()
+                GameState.tedi_quests_completed += 1
+                var reward_text := "Zadanie wykonane! Tedi jest bardzo wdzięczna."
+                if GameState.can_add_item("apple"):
+                    GameState.add_item("apple")
+                    reward_text += " W nagrodę otrzymujesz jabłko."
+                GameState.save_game()
+                _show_message("Myszka Tedi: Wspaniale! " + reward_text + " Porozmawiaj ze mną ponownie, a znajdę kolejne zadanie.")
+        else:
+            _show_message("Myszka Tedi: Nadal potrzebuję " + str(amount) + " × " + item_name + ". Masz już " + str(GameState.get_inventory_items().get(item_id, 0)) + ". Wróć, gdy zbierzesz wszystko.")
     _refresh_status()
+    if is_instance_valid(journal_panel) and journal_panel.visible:
+        _refresh_journal()
 func _collect_apple() -> void:
     NeedsManager.record_activity("gather:apple")
     if not is_instance_valid(apple):
@@ -1044,7 +1092,8 @@ func _collect_apple() -> void:
     _refresh_status()
 
 func _refresh_status() -> void:
-    status_label.text = "Jabłka: " + str(GameState.apples) + "    |    Plecak: " + str(GameState.get_inventory_count()) + "/" + str(GameState.get_inventory_capacity()) + "    |    Zadania: " + str(GameState.daily_quests.size() + 1)
+    var quest_count := GameState.daily_quests.size() + (1 if not GameState.tedi_quest.is_empty() else 0)
+    status_label.text = "Jabłka: " + str(GameState.apples) + "    |    Plecak: " + str(GameState.get_inventory_count()) + "/" + str(GameState.get_inventory_capacity()) + "    |    Zadania: " + str(quest_count)
     if is_instance_valid(time_label):
         time_label.text = "Godzina: " + GameState.get_time_text()
     if is_instance_valid(fatigue_bar):

@@ -679,8 +679,6 @@ func _refresh_item_book() -> void:
     var category_ids: Array = ITEM_CATALOG.CATEGORIES.keys()
     for category_id in category_ids:
         var count := _count_discovered_in_category(str(category_id), discovered)
-        if count <= 0:
-            continue
         var category_data: Dictionary = ITEM_CATALOG.get_category(str(category_id))
         var category_button := Button.new()
         category_button.text = "%s %s  ·  %d" % [str(category_data.get("icon", "")), str(category_data.get("name", "")), count]

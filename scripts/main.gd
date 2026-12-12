@@ -592,6 +592,38 @@ func _build_journal_and_map(layer: CanvasLayer) -> void:
     map_panel.visible = false
     layer.add_child(map_panel)
 
+func _add_panel_header(parent: VBoxContainer, title: String, close_callback: Callable) -> void:
+    var header := HBoxContainer.new()
+    parent.add_child(header)
+    var heading := Label.new()
+    heading.text = title
+    heading.add_theme_font_size_override("font_size", 20)
+    heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(heading)
+    var close_button := Button.new()
+    close_button.text = "✕"
+    close_button.tooltip_text = "Zamknij (Esc)"
+    close_button.custom_minimum_size = Vector2(42, 34)
+    close_button.pressed.connect(close_callback)
+    header.add_child(close_button)
+
+
+func _close_journal_panel() -> void:
+    journal_panel.hide()
+
+
+func _close_map_panel() -> void:
+    map_panel.hide()
+
+
+func _close_inventory_panel() -> void:
+    inventory_panel.hide()
+
+
+func _close_item_book_panel() -> void:
+    item_book_panel.hide()
+
+
 func _toggle_journal() -> void:
     journal_panel.visible = not journal_panel.visible
     if journal_panel.visible:
@@ -613,10 +645,7 @@ func _refresh_inventory() -> void:
         child.queue_free()
     var column := VBoxContainer.new()
     inventory_panel.add_child(column)
-    var heading := Label.new()
-    heading.text = "PLECAK RUDIEGO"
-    heading.add_theme_font_size_override("font_size", 22)
-    column.add_child(heading)
+    _add_panel_header(column, "PLECAK RUDIEGO", _close_inventory_panel)
     var items: Dictionary = GameState.get_inventory_items()
     var summary := Label.new()
     summary.text = "Zajęte miejsca: %d / %d    |    Łącznie przedmiotów: %d" % [GameState.get_inventory_count(), GameState.get_inventory_capacity(), GameState.get_item_total()]
@@ -673,12 +702,7 @@ func _refresh_item_book() -> void:
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation", 8)
     item_book_panel.add_child(column)
-
-    var heading := Label.new()
-    heading.text = "KSIĘGA PRZEDMIOTÓW RUDIEGO"
-    heading.add_theme_font_size_override("font_size", 22)
-    heading.add_theme_color_override("font_color", Color("#76502f"))
-    column.add_child(heading)
+    _add_panel_header(column, "KSIĘGA PRZEDMIOTÓW RUDIEGO", _close_item_book_panel)
 
     var discovered: Array[String] = GameState.get_discovered_item_ids()
     var category_row := HFlowContainer.new()
@@ -766,14 +790,15 @@ func _select_item_book_category(category_id: String) -> void:
 func _refresh_journal() -> void:
     for child in journal_panel.get_children():
         child.queue_free()
+    var root := VBoxContainer.new()
+    root.add_theme_constant_override("separation", 6)
+    journal_panel.add_child(root)
+    _add_panel_header(root, "DZIENNIK ZADAŃ – DZISIAJ", _close_journal_panel)
     var scroll := ScrollContainer.new()
-    scroll.custom_minimum_size = Vector2(410, 340)
-    journal_panel.add_child(scroll)
+    scroll.custom_minimum_size = Vector2(410, 320)
+    root.add_child(scroll)
     var column := VBoxContainer.new()
     scroll.add_child(column)
-    var heading := Label.new()
-    heading.text = "DZIENNIK ZADAŃ – DZISIAJ"
-    column.add_child(heading)
     for cid in GameState.daily_quests:
         var quest: Dictionary = GameState.daily_quests[cid]
         var state := str(quest.get("status", "available"))
@@ -800,9 +825,7 @@ func _refresh_map() -> void:
         child.queue_free()
     var column := VBoxContainer.new()
     map_panel.add_child(column)
-    var heading := Label.new()
-    heading.text = "MAPA RĘDZIN – M: zamknij | ★ zadanie | ✓ ukończone | R: Rudi"
-    column.add_child(heading)
+    _add_panel_header(column, "MAPA RĘDZIN", _close_map_panel)
     var map_area := Control.new()
     map_area.custom_minimum_size = Vector2(690, 340)
     column.add_child(map_area)
@@ -1067,6 +1090,25 @@ func _on_save_pressed() -> void:
 func _on_reset_pressed() -> void:
     GameState.reset_demo()
     get_tree().reload_current_scene()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if not event is InputEventKey:
+        return
+    var key_event := event as InputEventKey
+    if not key_event.pressed or key_event.echo or key_event.keycode != KEY_ESCAPE:
+        return
+    if is_instance_valid(journal_panel) and journal_panel.visible:
+        journal_panel.hide()
+    elif is_instance_valid(map_panel) and map_panel.visible:
+        map_panel.hide()
+    elif is_instance_valid(inventory_panel) and inventory_panel.visible:
+        inventory_panel.hide()
+    elif is_instance_valid(item_book_panel) and item_book_panel.visible:
+        item_book_panel.hide()
+    else:
+        return
+    get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:

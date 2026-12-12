@@ -843,9 +843,9 @@ func _refresh_status() -> void:
 
 func _on_rudi_slept(night_time: bool) -> void:
     if night_time:
-        _show_message("Zapadła noc. Rudi poszedł spać i obudził się o 06:00, wypoczęty!")
+        _show_message("Jest noc według lokalnego czasu. Rudi śpi do prawdziwego poranka.")
     else:
-        _show_message("Rudi był bardzo zmęczony i musiał odpocząć do rana.")
+        _show_message("Nastał poranek. Rudi budzi się wypoczęty i może ruszać w drogę.")
 
 func _show_message(text: String) -> void:
     message_label.text = text

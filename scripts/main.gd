@@ -795,14 +795,6 @@ func _refresh_journal() -> void:
     var column := VBoxContainer.new()
     scroll.add_child(column)
 
-    var demo_state := "UKOŃCZONE" if GameState.jagoda_quest_completed else ("W TOKU" if GameState.jagoda_quest_started else "DOSTĘPNE")
-    var demo_progress := "Jabłka: " + str(GameState.apples) + "/1" if GameState.jagoda_quest_started and not GameState.jagoda_quest_completed else "Porozmawiaj z Myszką Tedi, aby rozpocząć."
-    var demo_label := Label.new()
-    demo_label.text = "ZADANIE POCZĄTKOWE – MYSZKA TEDI\\nPomoc w sadzie\\n" + demo_progress + "\\n" + demo_state
-    demo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    demo_label.custom_minimum_size = Vector2(380, 72)
-    column.add_child(demo_label)
-    column.add_child(HSeparator.new())
 
     for cid in GameState.daily_quests:
         var quest: Dictionary = GameState.daily_quests[cid]
@@ -1035,21 +1027,8 @@ func _legacy_nearest_interactable() -> String:
 
 func _talk_to_resident() -> void:
     NeedsManager.record_activity("conversation:myszka_tedi")
-    if GameState.jagoda_quest_completed:
-        _show_message("Myszka Tedi: Dziękuję za pomoc! Nasz sad będzie piękny.")
-    elif not GameState.jagoda_quest_started:
-        GameState.jagoda_quest_started = true
-        GameState.save_game()
-        _show_message("Myszka Tedi: Czy przyniesiesz mi jedno jabłko? Przyda się do przygotowania sadzonek.")
-    elif GameState.has_item("apple"):
-        GameState.remove_item("apple")
-        GameState.jagoda_quest_completed = true
-        GameState.save_game()
-        _show_message("Myszka Tedi: Wspaniale! Dziękuję. Zadanie wykonane!")
-    else:
-        _show_message("Myszka Tedi: Poszukaj proszę jabłka w pobliżu i wróć do mnie.")
+    _show_message("Myszka Tedi: Chodźmy odkrywać okolicę! Na pewno czeka tu wiele ciekawych przygód.")
     _refresh_status()
-
 func _collect_apple() -> void:
     NeedsManager.record_activity("gather:apple")
     if not is_instance_valid(apple):

@@ -3,9 +3,9 @@ name: Build signed Android APK
 on:
   push:
     branches: [main]
-    paths:
-      - "**"
-      - ".github/workflows/build-android.yml"
+    paths-ignore:
+      - "README.md"
+      - ".github/workflows/update-android-version-readme.yml"
   workflow_dispatch:
 
 permissions:

@@ -1,5 +1,11 @@
 # Rudi Rędziniak
 
+> **Aktualna wersja Android: 0.1.107**  
+> [⬇️ Pobierz najnowszą APK](https://github.com/fundacjafoks/rudi-redziniak/releases/latest/download/rudi-redziniak.apk) · [Historia wydań](https://github.com/fundacjafoks/rudi-redziniak/releases/tag/android-latest)
+
+<!-- ANDROID_VERSION_START -->
+<!-- ANDROID_VERSION_END -->
+
 Edukacyjna gra przygodowa Fundacji FOKS tworzona w Godot 4.
 
 ## 🎮 Zagraj w demo

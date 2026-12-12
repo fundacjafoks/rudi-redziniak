@@ -1,6 +1,7 @@
 extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 
 var player: CharacterBody2D
 var resident: Area2D
@@ -74,7 +75,7 @@ func _build_player() -> void:
     add_child(player)
 
     # Wczytaj zaakceptowany obraz bazowy Liska z repozytorium.
-    var fox_texture := load("res://assets/characters/lisek/lisek_baza.png") as Texture2D
+    var fox_texture := CHARACTER_CATALOG.find_texture("lisek")
     if fox_texture != null:
         var fox_sprite := Sprite2D.new()
         fox_sprite.name = "LisekGrafika"
@@ -113,13 +114,22 @@ func _build_resident() -> void:
     resident.position = Vector2(470, 275)
     add_child(resident)
 
-    var figure := Polygon2D.new()
-    figure.polygon = PackedVector2Array([
-        Vector2(-13, -12), Vector2(13, -12), Vector2(15, 10),
-        Vector2(0, 17), Vector2(-15, 10)
-    ])
-    figure.color = Color("#e8c18a")
-    resident.add_child(figure)
+    var tedi_texture := CHARACTER_CATALOG.find_texture("myszka_tedi")
+    if tedi_texture != null:
+        var tedi_sprite := Sprite2D.new()
+        tedi_sprite.name = "MyszkaTediGrafika"
+        tedi_sprite.texture = tedi_texture
+        var source_height := maxf(tedi_texture.get_size().y, 1.0)
+        tedi_sprite.scale = Vector2.ONE * (52.0 / source_height)
+        resident.add_child(tedi_sprite)
+    else:
+        var figure := Polygon2D.new()
+        figure.polygon = PackedVector2Array([
+            Vector2(-13, -12), Vector2(13, -12), Vector2(15, 10),
+            Vector2(0, 17), Vector2(-15, 10)
+        ])
+        figure.color = Color("#e8c18a")
+        resident.add_child(figure)
 
 func _build_apple() -> void:
     apple = Area2D.new()

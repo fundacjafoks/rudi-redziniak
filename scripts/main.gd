@@ -31,6 +31,7 @@ var _journal_key_latched := false
 
 func _ready() -> void:
     GameState.load_game()
+    NeedsManager.initialize_after_game_load()
     _ensure_daily_quests()
     _build_world()
     _build_player()

@@ -70,6 +70,8 @@ func sleep_until_morning() -> void:
     player_is_moving = false
     _clock_save_accumulator = 0.0
     save_game()
+    _last_ui_minute = int(game_minute)
+    rudi_slept.emit(night_time)
     state_changed.emit()
 
 

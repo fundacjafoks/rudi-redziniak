@@ -843,8 +843,9 @@ func _refresh_status() -> void:
     if is_instance_valid(inventory_panel) and inventory_panel.visible:
         _refresh_inventory()
 
-func _on_rudi_slept(_night_time: bool) -> void:
-    _show_message("Rudi obudził się wypoczęty.")
+func _on_rudi_slept(night_time: bool) -> void:
+    if not night_time:
+        _show_message("Nastał poranek. Rudi obudził się po nocnym odpoczynku.")
 
 func _on_night_event(message: String) -> void:
     _show_message(message)

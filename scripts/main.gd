@@ -28,6 +28,11 @@ var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
 var item_book_panel: PanelContainer
 var item_book_category := "all"
+var pause_menu_overlay: ColorRect
+var pause_menu_panel: PanelContainer
+var pause_menu_message: Label
+var _pause_menu_open := false
+var _escape_key_latched := false
 var _book_key_latched := false
 var _inventory_key_latched := false
 var _map_key_latched := false
@@ -57,6 +62,14 @@ func _ready() -> void:
         _show_message("Witaj w Rędzinach! Podejdź do Myszki Tedi i naciśnij E lub AKCJA.")
 
 func _process(_delta: float) -> void:
+    if Input.is_key_pressed(KEY_ESCAPE) and not _escape_key_latched:
+        _escape_key_latched = true
+        if _pause_menu_open:
+            _close_pause_menu()
+        else:
+            _open_pause_menu()
+    if not Input.is_key_pressed(KEY_ESCAPE):
+        _escape_key_latched = false
     if Input.is_key_pressed(KEY_M) and not _map_key_latched:
         _map_key_latched = true
         _toggle_map()
@@ -523,6 +536,7 @@ func _build_interface() -> void:
 
     _build_touch_controls(layer)
     _build_journal_and_map(layer)
+    _build_pause_menu(layer)
 
 func _make_need_bar(parent: HBoxContainer, caption: String, maximum: float, width: float) -> ProgressBar:
     var group := VBoxContainer.new()
@@ -1041,3 +1055,126 @@ func _on_save_pressed() -> void:
 func _on_reset_pressed() -> void:
     GameState.reset_demo()
     get_tree().reload_current_scene()
+
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+        if _pause_menu_open:
+            _close_pause_menu()
+        else:
+            _open_pause_menu()
+
+
+func _build_pause_menu(layer: CanvasLayer) -> void:
+    var menu_button := Button.new()
+    menu_button.text = "⚙ MENU"
+    menu_button.position = Vector2(835, 12)
+    menu_button.custom_minimum_size = Vector2(112, 38)
+    menu_button.z_index = 20
+    menu_button.pressed.connect(_open_pause_menu)
+    layer.add_child(menu_button)
+
+    pause_menu_overlay = ColorRect.new()
+    pause_menu_overlay.name = "PauseMenuOverlay"
+    pause_menu_overlay.color = Color(0.02, 0.035, 0.025, 0.78)
+    pause_menu_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    pause_menu_overlay.visible = false
+    pause_menu_overlay.z_index = 30
+    layer.add_child(pause_menu_overlay)
+
+    pause_menu_panel = PanelContainer.new()
+    pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+    pause_menu_panel.offset_left = -190
+    pause_menu_panel.offset_top = -170
+    pause_menu_panel.offset_right = 190
+    pause_menu_panel.offset_bottom = 170
+    pause_menu_panel.custom_minimum_size = Vector2(380, 340)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#f4eddd")
+    style.border_color = Color("#80613d")
+    style.set_border_width_all(3)
+    style.set_corner_radius_all(14)
+    style.content_margin_left = 18
+    style.content_margin_right = 18
+    style.content_margin_top = 16
+    style.content_margin_bottom = 16
+    pause_menu_panel.add_theme_stylebox_override("panel", style)
+    pause_menu_overlay.add_child(pause_menu_panel)
+
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 10)
+    pause_menu_panel.add_child(column)
+
+    var heading := Label.new()
+    heading.text = "MENU GRY"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 25)
+    heading.add_theme_color_override("font_color", Color("#68472d"))
+    column.add_child(heading)
+
+    var save_button := Button.new()
+    save_button.text = "Zapisz grę"
+    save_button.custom_minimum_size.y = 42
+    save_button.pressed.connect(_save_from_pause_menu)
+    column.add_child(save_button)
+
+    var resume_button := Button.new()
+    resume_button.text = "Wróć do gry"
+    resume_button.custom_minimum_size.y = 42
+    resume_button.pressed.connect(_close_pause_menu)
+    column.add_child(resume_button)
+
+    var exit_button := Button.new()
+    exit_button.text = "Zapisz i wyjdź z gry"
+    exit_button.custom_minimum_size.y = 46
+    exit_button.pressed.connect(_save_and_exit)
+    column.add_child(exit_button)
+
+    pause_menu_message = Label.new()
+    pause_menu_message.text = "Postęp zapisuje się na tym urządzeniu."
+    pause_menu_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    pause_menu_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pause_menu_message.add_theme_font_size_override("font_size", 12)
+    pause_menu_message.add_theme_color_override("font_color", Color("#6f6658"))
+    column.add_child(pause_menu_message)
+
+
+func _open_pause_menu() -> void:
+    if _pause_menu_open or not is_instance_valid(pause_menu_overlay):
+        return
+    _pause_menu_open = true
+    pause_menu_overlay.visible = true
+    get_tree().paused = true
+    pause_menu_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+    pause_menu_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+    pause_menu_message.text = "Postęp zapisuje się na tym urządzeniu."
+
+
+func _close_pause_menu() -> void:
+    if not _pause_menu_open:
+        return
+    _pause_menu_open = false
+    pause_menu_overlay.visible = false
+    get_tree().paused = false
+
+
+func _save_from_pause_menu() -> void:
+    var saved := GameState.save_game()
+    NeedsManager.call("_save_needs")
+    if saved:
+        pause_menu_message.text = "Gra została zapisana."
+    else:
+        pause_menu_message.text = "Nie udało się zapisać gry. Spróbuj ponownie."
+
+
+func _save_and_exit() -> void:
+    var saved := GameState.save_game()
+    NeedsManager.call("_save_needs")
+    if not saved:
+        pause_menu_message.text = "Nie udało się zapisać gry. Pozostajesz w grze."
+        return
+    if OS.has_feature("web"):
+        pause_menu_message.text = "Postęp zapisany. Możesz teraz bezpiecznie zamknąć kartę przeglądarki."
+    else:
+        get_tree().paused = false
+        get_tree().quit()

@@ -106,16 +106,18 @@ func get_fatigue() -> float:
     return fatigue
 
 func get_movement_multiplier() -> float:
+    var base_multiplier := 1.0
     if is_sleeping or fatigue >= 100.0:
         return 0.0
     if fatigue >= 80.0:
-        return 0.55
-    if fatigue >= 60.0:
-        return 0.75
-    if fatigue >= 40.0:
-        return 0.90
-    return 0.8 if int(Time.get_unix_time_from_system()) < sick_until_unix else 1.0
-
+        base_multiplier = 0.55
+    elif fatigue >= 60.0:
+        base_multiplier = 0.75
+    elif fatigue >= 40.0:
+        base_multiplier = 0.90
+    if int(Time.get_unix_time_from_system()) < sick_until_unix:
+        base_multiplier *= 0.8
+    return base_multiplier
 func sleep_until_morning() -> void:
     is_sleeping = true
     player_is_moving = false

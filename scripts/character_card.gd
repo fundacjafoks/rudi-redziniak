@@ -55,6 +55,15 @@ func _build_overlay() -> void:
 	card_panel.add_theme_stylebox_override("panel", panel_style)
 	overlay.add_child(card_panel)
 
+func _unhandled_key_input(event: InputEvent) -> void:
+    if not event is InputEventKey:
+        return
+    var key_event := event as InputEventKey
+    if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE and overlay.visible:
+        _close_card()
+        get_viewport().set_input_as_handled()
+
+
 func open_card() -> void:
 	overlay.visible = true
 	_refresh_card()
@@ -176,7 +185,7 @@ func _refresh_card() -> void:
 	_build_appearance_tab(tabs)
 
 	var footer := Label.new()
-	footer.text = "Rudi Rędziniak  •  Poziom %d  •  %d PD  •  Klawisz C zamyka / otwiera kartę" % [_get_level(), total_experience]
+	footer.text = "Rudi Rędziniak  •  Poziom %d  •  %d PD  •  ESC lub ✕ zamyka kartę" % [_get_level(), total_experience]
 	footer.add_theme_font_size_override("font_size", 12)
 	footer.add_theme_color_override("font_color", Color("#6f6658"))
 	root.add_child(footer)

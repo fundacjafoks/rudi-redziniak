@@ -615,24 +615,24 @@ func _nearest_interactable() -> String:
     var best_target := ""
     var best_distance := 66.0
     if is_instance_valid(resident):
-        var d := player.global_position.distance_to(resident.global_position)
-        if d < best_distance:
-            best_distance = d
+        var resident_distance := player.global_position.distance_to(resident.global_position)
+        if resident_distance < best_distance:
+            best_distance = resident_distance
             best_target = "resident"
     if is_instance_valid(apple):
-        var d := player.global_position.distance_to(apple.global_position)
-        if d < best_distance:
-            best_distance = d
+        var apple_distance := player.global_position.distance_to(apple.global_position)
+        if apple_distance < best_distance:
+            best_distance = apple_distance
             best_target = "apple"
     for npc in get_tree().get_nodes_in_group("animal_npcs"):
-        var d := player.global_position.distance_to(npc.global_position)
-        if d < best_distance:
-            best_distance = d
+        var npc_distance := player.global_position.distance_to(npc.global_position)
+        if npc_distance < best_distance:
+            best_distance = npc_distance
             best_target = "animal:" + str(npc.get_meta("character_id", ""))
     for pickup in get_tree().get_nodes_in_group("daily_pickups"):
-        var d := player.global_position.distance_to(pickup.global_position)
-        if d < best_distance:
-            best_distance = d
+        var pickup_distance := player.global_position.distance_to(pickup.global_position)
+        if pickup_distance < best_distance:
+            best_distance = pickup_distance
             best_target = "pickup:" + str(pickup.get_meta("character_id", ""))
     return best_target
 

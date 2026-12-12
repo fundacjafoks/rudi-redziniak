@@ -3,6 +3,7 @@ extends Node
 signal state_changed
 signal rudi_slept(night_time: bool)
 signal bedtime_reminder(level: int)
+signal night_event(message: String)
 
 const SAVE_PATH := "user://rudi_save.json"
 
@@ -23,6 +24,8 @@ var fatigue: float = 0.0
 var player_is_moving: bool = false
 var is_sleeping: bool = false
 var _last_bedtime_reminder_level: int = 0
+var last_auto_sleep_date: String = ""
+var sick_until_unix: int = 0
 var _clock_save_accumulator: float = 0.0
 var _last_ui_minute: int = -1
 
@@ -42,6 +45,14 @@ func _process(delta: float) -> void:
         bedtime_reminder.emit(reminder_level)
     elif minute_of_day < 20 * 60:
         _last_bedtime_reminder_level = 0
+    var today_key := _get_today_key()
+    if not is_sleeping and minute_of_day >= 23 * 60 and last_auto_sleep_date != today_key:
+        last_auto_sleep_date = today_key
+        is_sleeping = true
+        player_is_moving = false
+        _resolve_sleeping_outside()
+        rudi_slept.emit(true)
+        save_game()
     if is_sleeping and minute_of_day >= DAY_START_MINUTE and minute_of_day < BEDTIME_MINUTE:
         is_sleeping = false
         fatigue = 0.0
@@ -60,6 +71,25 @@ func _process(delta: float) -> void:
     if current_ui_minute != _last_ui_minute:
         _last_ui_minute = current_ui_minute
         state_changed.emit()
+
+func _get_today_key() -> String:
+    var now := Time.get_datetime_dict_from_system()
+    return "%04d-%02d-%02d" % [now.year, now.month, now.day]
+
+func _resolve_sleeping_outside() -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    var roll := rng.randi_range(0, 99)
+    if roll < 12:
+        sick_until_unix = int(Time.get_unix_time_from_system()) + 24 * 60 * 60
+        night_event.emit("Rudi zasnął na dworze i się przeziębił. Przez najbliższy dzień będzie osłabiony.")
+    elif roll < 25 and not inventory.is_empty():
+        var item_ids: Array = inventory.keys()
+        var stolen_id := str(item_ids[rng.randi_range(0, item_ids.size() - 1)])
+        remove_item(stolen_id, 1)
+        night_event.emit("Ktoś okradł śpiącego Rudiego! Z plecaka zniknął przedmiot: " + stolen_id + ".")
+    else:
+        night_event.emit("Rudi zasnął na ziemi pod gołym niebem. Następnym razem lepiej wrócić do domu.")
 
 func _sync_real_clock() -> void:
     var now := Time.get_datetime_dict_from_system()
@@ -84,7 +114,7 @@ func get_movement_multiplier() -> float:
         return 0.75
     if fatigue >= 40.0:
         return 0.90
-    return 1.0
+    return 0.8 if int(Time.get_unix_time_from_system()) < sick_until_unix else 1.0
 
 func sleep_until_morning() -> void:
     is_sleeping = true
@@ -224,7 +254,9 @@ func save_game() -> bool:
         "inventory": inventory,
         "game_minute": game_minute,
         "fatigue": fatigue,
-        "is_sleeping": is_sleeping
+        "is_sleeping": is_sleeping,
+        "last_auto_sleep_date": last_auto_sleep_date,
+        "sick_until_unix": sick_until_unix
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -257,6 +289,8 @@ func load_game() -> bool:
     fatigue = clampf(float(parsed.get("fatigue", 0.0)), 0.0, 100.0)
     _sync_real_clock()
     is_sleeping = bool(parsed.get("is_sleeping", false))
+    last_auto_sleep_date = str(parsed.get("last_auto_sleep_date", ""))
+    sick_until_unix = int(parsed.get("sick_until_unix", 0))
     _last_ui_minute = int(game_minute)
     state_changed.emit()
     return true
@@ -273,6 +307,8 @@ func reset_demo() -> void:
     fatigue = 0.0
     is_sleeping = false
     _last_bedtime_reminder_level = 0
+    last_auto_sleep_date = ""
+    sick_until_unix = 0
     apples = 0
     save_game()
     state_changed.emit()

@@ -14,8 +14,8 @@ func _ready() -> void:
     _play_animation("idle")
 
 func _process(_delta: float) -> void:
-    var player := get_parent()
-    if not player is CharacterBody2D:
+    var player := get_parent() as CharacterBody2D
+    if player == null:
         return
 
     var movement: Vector2 = player.velocity

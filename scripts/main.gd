@@ -51,12 +51,20 @@ func _process(_delta: float) -> void:
             _talk_to_resident()
         elif target == "apple":
             _collect_apple()
+        elif target.begins_with("animal:"):
+            _talk_to_animal(target.trim_prefix("animal:"))
+        elif target.begins_with("pickup:"):
+            _collect_daily_item(target.trim_prefix("pickup:"))
 
     var target := _nearest_interactable()
     if target == "resident":
         prompt_label.text = "E / AKCJA – Porozmawiaj z Myszką Tedi"
     elif target == "apple":
         prompt_label.text = "E / AKCJA – Zbierz jabłko"
+    elif target.begins_with("animal:"):
+        prompt_label.text = "E / AKCJA – Porozmawiaj z mieszkańcem"
+    elif target.begins_with("pickup:"):
+        prompt_label.text = "E / AKCJA – Podnieś przedmiot zadania"
     else:
         prompt_label.text = "Dotknij przycisków ruchu, aby zwiedzać okolicę." if touch_controls_enabled else "WASD / strzałki – poruszanie się"
 
@@ -559,6 +567,90 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
 func _nearest_interactable() -> String:
     if not is_instance_valid(player):
         return ""
+    var best_target := ""
+    var best_distance := 66.0
+    if is_instance_valid(resident):
+        var d := player.global_position.distance_to(resident.global_position)
+        if d < best_distance:
+            best_distance = d
+            best_target = "resident"
+    if is_instance_valid(apple):
+        var d := player.global_position.distance_to(apple.global_position)
+        if d < best_distance:
+            best_distance = d
+            best_target = "apple"
+    for npc in get_tree().get_nodes_in_group("animal_npcs"):
+        var d := player.global_position.distance_to(npc.global_position)
+        if d < best_distance:
+            best_distance = d
+            best_target = "animal:" + str(npc.get_meta("character_id", ""))
+    for pickup in get_tree().get_nodes_in_group("daily_pickups"):
+        var d := player.global_position.distance_to(pickup.global_position)
+        if d < best_distance:
+            best_distance = d
+            best_target = "pickup:" + str(pickup.get_meta("character_id", ""))
+    return best_target
+
+func _talk_to_animal(cid: String) -> void:
+    var quest := GameState.get_daily_quest(cid)
+    if quest.is_empty():
+        return
+    var status := str(quest.get("status", "available"))
+    if status == "completed":
+        _show_message("Dziękuję za dzisiejszą pomoc! Wróć jutro po nowe zadanie.")
+    elif status == "available":
+        GameState.set_daily_quest_status(cid, "started")
+        _spawn_daily_pickup(cid)
+        _show_message(str(quest.get("title", "Zadanie")) + ": " + str(quest.get("description", "")))
+    elif bool(quest.get("collected", false)):
+        GameState.set_daily_quest_status(cid, "completed")
+        _show_message("Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
+    else:
+        _show_message(str(quest.get("description", "")) + " Przedmiot czeka przy moim stanowisku.")
+    _refresh_status()
+    if is_instance_valid(journal_panel) and journal_panel.visible:
+        _refresh_journal()
+
+func _spawn_daily_pickup(cid: String) -> void:
+    var quest := GameState.get_daily_quest(cid)
+    if quest.is_empty() or bool(quest.get("collected", false)) or not animal_positions.has(cid):
+        return
+    for existing in get_tree().get_nodes_in_group("daily_pickups"):
+        if str(existing.get_meta("character_id", "")) == cid:
+            return
+    var pickup := Area2D.new()
+    pickup.position = animal_positions[cid] + Vector2(62, 38)
+    pickup.add_to_group("daily_pickups")
+    pickup.set_meta("character_id", cid)
+    add_child(pickup)
+    var token := Polygon2D.new()
+    token.polygon = PackedVector2Array([Vector2(0,-10),Vector2(9,0),Vector2(0,10),Vector2(-9,0)])
+    token.color = Color("#f4d35e")
+    pickup.add_child(token)
+    var label := Label.new()
+    label.text = str(quest.get("item", "PRZEDMIOT"))
+    label.position = Vector2(-42, 12)
+    label.size = Vector2(84, 16)
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    label.add_theme_font_size_override("font_size", 9)
+    label.add_theme_color_override("font_color", Color("#ffffff"))
+    label.add_theme_color_override("font_outline_color", Color("#26351f"))
+    label.add_theme_constant_override("outline_size", 3)
+    pickup.add_child(label)
+
+func _collect_daily_item(cid: String) -> void:
+    if GameState.collect_daily_quest_item(cid):
+        for pickup in get_tree().get_nodes_in_group("daily_pickups"):
+            if str(pickup.get_meta("character_id", "")) == cid:
+                pickup.queue_free()
+        _show_message("Znaleziono przedmiot zadania. Wróć do mieszkańca po nagrodę.")
+    _refresh_status()
+    if is_instance_valid(journal_panel) and journal_panel.visible:
+        _refresh_journal()
+
+func _legacy_nearest_interactable() -> String:
+    if not is_instance_valid(player):
+        return ""
     var resident_distance := player.global_position.distance_to(resident.global_position)
     var apple_distance := player.global_position.distance_to(apple.global_position) if is_instance_valid(apple) else 99999.0
     if resident_distance <= 65.0 and resident_distance <= apple_distance:
@@ -600,7 +692,7 @@ func _refresh_status() -> void:
         quest_text = "Zadanie: przynieś jabłko (" + str(GameState.apples) + "/1)"
     elif GameState.jagoda_quest_completed:
         quest_text = "Ukończono: Pomoc Myszce Tedi"
-    status_label.text = quest_text + "    |    Jabłka w plecaku: " + str(GameState.apples)
+    status_label.text = quest_text + "    |    Jabłka: " + str(GameState.apples) + "    |    Zadania dziś: " + str(GameState.daily_quests.size())
 
 func _show_message(text: String) -> void:
     message_label.text = text

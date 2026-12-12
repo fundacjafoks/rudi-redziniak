@@ -1,27 +1,30 @@
 # Lisek z Rędzin
 
-Katalog głównej postaci-towarzysza gry „Rudi Rędziniak i Lisek z Rędzin”.
+Katalog głównej postaci gry „Rudi Rędziniak i Lisek z Rędzin”.
 
-## Plik bazowy
+## Grafika bazowa
 
-Dodaj zaakceptowaną grafikę do tego katalogu głównego pod dokładną nazwą:
-
-`lisek_baza.png`
+- `lisek_baza.png` – zaakceptowana, oryginalna grafika postaci.
+- Pliku bazowego nie nadpisujemy podczas przygotowywania animacji.
+- Wszystkie przyszłe klatki muszą zachować tę samą sylwetkę, proporcje i cechy rozpoznawcze postaci.
 
 ## Struktura
 
-- `lisek_baza.png` – wzór bazowy postaci (do dodania).
-- `references/` – materiały referencyjne i widoki postaci.
-- `sprites/` – przygotowane arkusze graficzne do gry.
-- `animations/` – animacje i ich arkusze.
+- `references/` – materiały referencyjne.
+- `sprites/` – arkusze sprite'ów i dokumentacja ich układu.
+- `animations/` – profile i docelowe animacje.
 - `portraits/` – portrety, ikony dialogowe i ekspresje.
 
-## Założenia postaci
+## Wygląd postaci
 
-Lisek jest dwunożnym, antropomorficznym lisem. Zachowuje brązowe futro, zielone oczy, kremowy pyszczek, czarny nos, ciemne końcówki uszu i puszysty ogon. Ma ludzką postawę, gestykulację i mimikę. Wygląd bazowy powinien pozostać spójny we wszystkich animacjach i kostiumach.
+Lisek jest dwunożnym, antropomorficznym lisem. Zachowujemy brązowe futro, zielone oczy, kremowy pyszczek, czarny nos, ciemne końcówki uszu i puszysty ogon. Wygląd bazowy pozostaje spójny we wszystkich animacjach i kostiumach.
 
-## Aktualne wykorzystanie w grze
+## Wykorzystanie w grze
 
-Plik `lisek_baza.png` jest już używany jako grafika postaci w demonstracyjnej scenie Godot 4. Skrypt `res://scripts/lisek_visual.gd` dodaje tymczasowy ruch proceduralny (postój i kołysanie podczas chodzenia) do pojedynczej grafiki.
+Grafika `lisek_baza.png` jest wczytywana w demonstracyjnej scenie Godot 4 przez `scripts/main.gd`. Skrypt `scripts/lisek_visual.gd` dodaje delikatny ruch proceduralny podczas postoju i chodzenia.
 
-To nie jest jeszcze pełny arkusz klatek animacji. Docelowe animacje klatkowe (chodzenie w czterech kierunkach, bezruch i reakcje) wymagają osobnych narysowanych klatek, aby kończyny i ogon poruszały się naturalnie.
+Na obecnym etapie używamy jednej klatki bazowej. To wystarcza do testowania sterowania, skali postaci, kolizji i rozgrywki. Nie udajemy pełnej animacji klatkowej: naturalny ruch kończyn, ogona i widoki w różnych kierunkach zostaną dodane dopiero po przygotowaniu osobnych, zaakceptowanych rysunków.
+
+Szczegóły standardu znajdują się w:
+- `sprites/README.md`
+- `animations/README.md`

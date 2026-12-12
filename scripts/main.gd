@@ -73,17 +73,31 @@ func _build_player() -> void:
     player.set_script(PLAYER_SCRIPT)
     add_child(player)
 
-    var body := Polygon2D.new()
-    body.polygon = PackedVector2Array([
-        Vector2(-13, -10), Vector2(13, -10), Vector2(16, 7),
-        Vector2(0, 16), Vector2(-16, 7)
-    ])
-    body.color = Color("#e98235")
-    player.add_child(body)
+    # Wczytaj zaakceptowany obraz bazowy Liska z repozytorium.
+    var fox_texture := load("res://assets/characters/lisek/lisek_baza.png") as Texture2D
+    if fox_texture != null:
+        var fox_sprite := Sprite2D.new()
+        fox_sprite.name = "LisekGrafika"
+        fox_sprite.texture = fox_texture
+        # Dopasuj wysokość postaci do świata, niezależnie od rozdzielczości PNG.
+        var source_height := maxf(fox_texture.get_size().y, 1.0)
+        var display_height := 58.0
+        fox_sprite.scale = Vector2.ONE * (display_height / source_height)
+        player.add_child(fox_sprite)
+    else:
+        push_error("Nie znaleziono grafiki: res://assets/characters/lisek/lisek_baza.png")
+        # Awaryjna postać, aby demo nadal było uruchamialne.
+        var body := Polygon2D.new()
+        body.polygon = PackedVector2Array([
+            Vector2(-13, -10), Vector2(13, -10), Vector2(16, 7),
+            Vector2(0, 16), Vector2(-16, 7)
+        ])
+        body.color = Color("#e98235")
+        player.add_child(body)
 
     var collision := CollisionShape2D.new()
     var shape := CircleShape2D.new()
-    shape.radius = 12.0
+    shape.radius = 14.0
     collision.shape = shape
     player.add_child(collision)
 

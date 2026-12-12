@@ -14,6 +14,61 @@ var world_regions: Dictionary = {}
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
+const DAY_START_MINUTE := 360
+const BEDTIME_MINUTE := 1260
+var game_minute: float = 360.0
+var fatigue: float = 0.0
+var player_is_moving: bool = false
+var _clock_save_accumulator: float = 0.0
+
+func _process(delta: float) -> void:
+    game_minute += delta
+    var rate := 0.035
+    if player_is_moving:
+        rate += 0.055
+    fatigue = clampf(fatigue + rate * delta, 0.0, 100.0)
+    var minute_of_day := int(game_minute) % 1440
+    if minute_of_day >= BEDTIME_MINUTE or fatigue >= 100.0:
+        sleep_until_morning()
+        return
+    _clock_save_accumulator += delta
+    if _clock_save_accumulator >= 300.0:
+        _clock_save_accumulator = 0.0
+        save_game()
+    state_changed.emit()
+
+func set_player_moving(moving: bool) -> void:
+    player_is_moving = moving
+
+func get_time_text() -> String:
+    var minute_of_day := int(game_minute) % 1440
+    return "%02d:%02d" % [minute_of_day / 60, minute_of_day % 60]
+
+func get_fatigue() -> float:
+    return fatigue
+
+func get_movement_multiplier() -> float:
+    if fatigue >= 80.0:
+        return 0.55
+    if fatigue >= 60.0:
+        return 0.75
+    if fatigue >= 40.0:
+        return 0.90
+    return 1.0
+
+func sleep_until_morning() -> void:
+    var current_minute := int(game_minute) % 1440
+    var days := int(game_minute) / 1440
+    if current_minute >= BEDTIME_MINUTE:
+        game_minute = float((days + 1) * 1440 + DAY_START_MINUTE)
+    else:
+        game_minute = float(days * 1440 + DAY_START_MINUTE)
+    fatigue = 0.0
+    player_is_moving = false
+    _clock_save_accumulator = 0.0
+    save_game()
+    state_changed.emit()
+
 
 func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> void:
     if daily_quest_date == day_key and not daily_quests.is_empty():
@@ -143,7 +198,9 @@ func save_game() -> bool:
         "daily_quests": daily_quests,
         "daily_quest_date": daily_quest_date,
 		"world_regions": world_regions,
-        "inventory": inventory
+        "inventory": inventory,
+        "game_minute": game_minute,
+        "fatigue": fatigue
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -173,6 +230,8 @@ func load_game() -> bool:
     if inventory.is_empty() and apples > 0:
         inventory["apple"] = apples
     apples = int(inventory.get("apple", apples))
+    game_minute = float(parsed.get("game_minute", DAY_START_MINUTE))
+    fatigue = clampf(float(parsed.get("fatigue", 0.0)), 0.0, 100.0)
     state_changed.emit()
     return true
 
@@ -184,6 +243,8 @@ func reset_demo() -> void:
     daily_quest_date = ""
     world_regions.clear()
     inventory.clear()
+    game_minute = float(DAY_START_MINUTE)
+    fatigue = 0.0
     apples = 0
     save_game()
     state_changed.emit()

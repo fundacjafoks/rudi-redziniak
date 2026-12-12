@@ -2,7 +2,7 @@
 
 <!-- ANDROID_VERSION_START -->
 <p align="center">
-  <strong>📱 Najnowsza wersja Android: 0.1.154</strong><br>
+  <strong>📱 Najnowsza wersja Android: 0.1.156</strong><br>
   <a href="https://github.com/fundacjafoks/rudi-redziniak/releases/latest/download/rudi-redziniak.apk">⬇️ Pobierz najnowszą APK</a>
   ·
   <a href="https://github.com/fundacjafoks/rudi-redziniak/releases/tag/android-latest">Historia wydań</a>

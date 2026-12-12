@@ -99,6 +99,11 @@ func _build_ui() -> void:
     save_button.pressed.connect(_save_character_profile)
     settings.add_child(save_button)
 
+    var motion_lab_button := Button.new()
+    motion_lab_button.text = "Otwórz laboratorium ruchu wszystkich zwierząt"
+    motion_lab_button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/tools/character_motion_lab.tscn"))
+    settings.add_child(motion_lab_button)
+
     var back_button := Button.new()
     back_button.text = "Wróć do gry"
     back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))

@@ -44,11 +44,11 @@ var _journal_key_latched := false
 func _ready() -> void:
     GameState.load_game()
     NeedsManager.initialize_after_game_load()
-    _ensure_daily_quests()
     _build_world()
     _build_player()
     _build_resident()
     _build_animal_friends()
+    _ensure_daily_quests()
     _build_apple()
     _build_interface()
     GameState.state_changed.connect(_refresh_status)
@@ -162,7 +162,9 @@ func _daily_quest_templates() -> Dictionary:
         var options: Array = []
         for entry in task_names:
             var parts := entry.split("|")
-            options.append({"title": parts[0], "item": parts[1], "description": "Pomóż mi zdobyć: " + parts[1] + "."})
+            var profile: Dictionary = animal_profiles.get(cid, {})
+            var job := str(profile.get("occupation", "mieszkaniec")).to_lower()
+            options.append({"title": parts[0], "item": parts[1], "description": "Jako " + job + " potrzebuję: " + parts[1] + ". Pomożesz mi?"})
         templates[cid] = options
     return templates
 
@@ -805,7 +807,9 @@ func _refresh_journal() -> void:
         var state := str(quest.get("status", "available"))
         var state_text := "DOSTĘPNE" if state == "available" else ("W TOKU" if state == "started" else "UKOŃCZONE")
         var label := Label.new()
-        label.text = str(cid).to_upper() + " – " + str(quest.get("title", "Zadanie")) + "\n" + str(quest.get("description", "")) + "\n" + state_text
+        var profile: Dictionary = animal_profiles.get(str(cid), {})
+        var resident_label := str(profile.get("name", str(cid).to_upper())) + " – " + str(profile.get("occupation", "MIESZKANIEC"))
+        label.text = resident_label + "\n" + str(quest.get("title", "Zadanie")) + ": " + str(quest.get("description", "")) + "\n" + state_text
         label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         label.custom_minimum_size = Vector2(380, 58)
         column.add_child(label)
@@ -943,8 +947,8 @@ func _talk_to_animal(cid: String) -> void:
     elif status == "available":
         GameState.set_daily_quest_status(cid, "started")
         _spawn_daily_pickup(cid)
-        var mission_text := str(quest.get("description", ""))
-        mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
+        var followup_text := str(quest.get("description", ""))
+        followup_text = followup_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
         _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
@@ -953,7 +957,7 @@ func _talk_to_animal(cid: String) -> void:
         _spawn_daily_pickup(cid)
         var mission_text := str(quest.get("description", ""))
         mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
-        _show_message(greeting + mission_text + " Przedmiot czeka przy moim stanowisku.")
+        _show_message(greeting + followup_text + " Przedmiot czeka przy moim stanowisku.")
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()

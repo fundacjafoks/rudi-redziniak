@@ -11,6 +11,8 @@ var resident: Area2D
 var apple: Area2D
 var message_label: Label
 var status_label: Label
+var fatigue_bar: ProgressBar
+var time_label: Label
 var prompt_label: Label
 var save_button: Button
 var reset_button: Button
@@ -442,6 +444,21 @@ func _build_interface() -> void:
     status_label.add_theme_font_size_override("font_size", 16)
     column.add_child(status_label)
 
+    var needs_row := HBoxContainer.new()
+    column.add_child(needs_row)
+    time_label = Label.new()
+    time_label.custom_minimum_size = Vector2(90, 24)
+    needs_row.add_child(time_label)
+    var fatigue_caption := Label.new()
+    fatigue_caption.text = "Zmęczenie"
+    needs_row.add_child(fatigue_caption)
+    fatigue_bar = ProgressBar.new()
+    fatigue_bar.min_value = 0
+    fatigue_bar.max_value = 100
+    fatigue_bar.show_percentage = true
+    fatigue_bar.custom_minimum_size = Vector2(170, 20)
+    needs_row.add_child(fatigue_bar)
+
     var controls := HBoxContainer.new()
     column.add_child(controls)
 
@@ -815,6 +832,11 @@ func _refresh_status() -> void:
     elif GameState.jagoda_quest_completed:
         quest_text = "Ukończono: Pomoc Myszce Tedi"
     status_label.text = quest_text + "    |    Jabłka: " + str(GameState.apples) + "    |    Plecak: " + str(GameState.get_inventory_count()) + "/" + str(GameState.get_inventory_capacity()) + "    |    Zadania dziś: " + str(GameState.daily_quests.size())
+    if is_instance_valid(time_label):
+        time_label.text = "Godzina: " + GameState.get_time_text()
+    if is_instance_valid(fatigue_bar):
+        fatigue_bar.value = GameState.get_fatigue()
+        fatigue_bar.tooltip_text = "Zmęczenie rośnie z czasem i podczas ruchu. Przy 100% Rudi idzie spać."
     if is_instance_valid(inventory_panel) and inventory_panel.visible:
         _refresh_inventory()
 

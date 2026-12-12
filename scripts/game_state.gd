@@ -174,80 +174,80 @@ func collect_daily_quest_item(cid: String) -> bool:
     return true
 
 func has_region(region_id: String) -> bool:
-	return world_regions.has(region_id)
+    return world_regions.has(region_id)
 
 func get_region(region_id: String) -> Dictionary:
-	return world_regions.get(region_id, {}).duplicate(true)
+    return world_regions.get(region_id, {}).duplicate(true)
 
 func save_region(region_id: String, region_data: Dictionary) -> void:
-	if region_id.is_empty():
-		return
-	world_regions[region_id] = region_data.duplicate(true)
-	save_game()
-	state_changed.emit()
+    if region_id.is_empty():
+        return
+    world_regions[region_id] = region_data.duplicate(true)
+    save_game()
+    state_changed.emit()
 
 func update_region(region_id: String, region_data: Dictionary) -> void:
-	save_region(region_id, region_data)
+    save_region(region_id, region_data)
 
 func add_item(item_id: String, amount: int = 1) -> bool:
-	if item_id.is_empty() or amount <= 0:
-		return false
-	var current := int(inventory.get(item_id, 0))
-	if current == 0 and inventory.size() >= INVENTORY_SLOT_LIMIT:
-		return false
-	if current + amount > ITEM_STACK_LIMIT:
-		return false
-	inventory[item_id] = current + amount
-	if item_id not in discovered_item_ids:
-		discovered_item_ids.append(item_id)
-	if item_id == "apple":
-		apples = int(inventory[item_id])
-	state_changed.emit()
-	save_game()
-	return true
+    if item_id.is_empty() or amount <= 0:
+        return false
+    var current := int(inventory.get(item_id, 0))
+    if current == 0 and inventory.size() >= INVENTORY_SLOT_LIMIT:
+        return false
+    if current + amount > ITEM_STACK_LIMIT:
+        return false
+    inventory[item_id] = current + amount
+    if item_id not in discovered_item_ids:
+        discovered_item_ids.append(item_id)
+    if item_id == "apple":
+        apples = int(inventory[item_id])
+    state_changed.emit()
+    save_game()
+    return true
 
 func has_item(item_id: String, amount: int = 1) -> bool:
-	if amount <= 0:
-		return true
-	return int(inventory.get(item_id, 0)) >= amount
+    if amount <= 0:
+        return true
+    return int(inventory.get(item_id, 0)) >= amount
 
 func remove_item(item_id: String, amount: int = 1) -> bool:
-	if amount <= 0 or not has_item(item_id, amount):
-		return false
-	var remaining := int(inventory.get(item_id, 0)) - amount
-	if remaining <= 0:
-		inventory.erase(item_id)
-	else:
-		inventory[item_id] = remaining
-	if item_id == "apple":
-		apples = remaining
-	state_changed.emit()
-	save_game()
-	return true
+    if amount <= 0 or not has_item(item_id, amount):
+        return false
+    var remaining := int(inventory.get(item_id, 0)) - amount
+    if remaining <= 0:
+        inventory.erase(item_id)
+    else:
+        inventory[item_id] = remaining
+    if item_id == "apple":
+        apples = remaining
+    state_changed.emit()
+    save_game()
+    return true
 
 func get_discovered_item_ids() -> Array[String]:
-	return discovered_item_ids.duplicate()
+    return discovered_item_ids.duplicate()
 
 func get_inventory_count() -> int:
-	return inventory.size()
+    return inventory.size()
 
 func get_inventory_items() -> Dictionary:
-	return inventory.duplicate(true)
+    return inventory.duplicate(true)
 
 func get_item_total() -> int:
-	var total := 0
-	for quantity in inventory.values():
-		total += int(quantity)
-	return total
+    var total := 0
+    for quantity in inventory.values():
+        total += int(quantity)
+    return total
 
 func get_inventory_capacity() -> int:
-	return INVENTORY_SLOT_LIMIT
+    return INVENTORY_SLOT_LIMIT
 
 func can_add_item(item_id: String, amount: int = 1) -> bool:
-	if item_id.is_empty() or amount <= 0:
-		return false
-	var current := int(inventory.get(item_id, 0))
-	return (current > 0 or inventory.size() < INVENTORY_SLOT_LIMIT) and current + amount <= ITEM_STACK_LIMIT
+    if item_id.is_empty() or amount <= 0:
+        return false
+    var current := int(inventory.get(item_id, 0))
+    return (current > 0 or inventory.size() < INVENTORY_SLOT_LIMIT) and current + amount <= ITEM_STACK_LIMIT
 
 func save_game() -> bool:
     var data := {
@@ -258,7 +258,7 @@ func save_game() -> bool:
         "jagoda_quest_completed": jagoda_quest_completed,
         "daily_quests": daily_quests,
         "daily_quest_date": daily_quest_date,
-		"world_regions": world_regions,
+        "world_regions": world_regions,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
         "game_minute": game_minute,

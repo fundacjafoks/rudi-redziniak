@@ -103,7 +103,7 @@ func _process(_delta: float) -> void:
             _collect_apple()
         elif target == "tedi_pickup":
             _collect_tedi_item()
-        elif target.begins_with("animal:")
+        elif target.begins_with("animal:"):
             _talk_to_animal(target.trim_prefix("animal:"))
         elif target.begins_with("pickup:"):
             _collect_daily_item(target.trim_prefix("pickup:"))

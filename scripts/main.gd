@@ -3,6 +3,7 @@ extends Node2D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
+const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
@@ -164,31 +165,43 @@ func _daily_quest_templates() -> Dictionary:
     return templates
 
 func _build_world() -> void:
-    var ground := ColorRect.new()
-    ground.color = Color("#75a85c")
-    ground.position = Vector2.ZERO
-    ground.size = Vector2(1200, 700)
-    add_child(ground)
+	# Przy wejściu do gry generujemy region automatycznie.
+	# Pula mieszkańców jest wspólna dla świata, ale w pojedynczym regionie
+	# generator umieszcza maksymalnie dwie postacie.
+	var resident_pool: Array[String] = []
+	for character in CHARACTER_CATALOG.list_characters():
+		var character_id := str(character.get("id", ""))
+		if character_id not in ["lisek", "myszka_tedi"]:
+			resident_pool.append(character_id)
 
-    var path := ColorRect.new()
-    path.color = Color("#c5a477")
-    path.position = Vector2(0, 365)
-    path.size = Vector2(1200, 90)
-    add_child(path)
+	var region := WorldGenerator.generate_region("redziny_start", resident_pool)
+	if region.is_empty() or not region.has("terrain"):
+		push_error("Nie udało się wygenerować regionu startowego Rudiego.")
+		var fallback := ColorRect.new()
+		fallback.color = Color("#75a85c")
+		fallback.size = Vector2(1536, 1024)
+		add_child(fallback)
+		var error_label := Label.new()
+		error_label.text = "Nie udało się wygenerować świata. Spróbuj ponownie uruchomić grę."
+		error_label.position = Vector2(30, 30)
+		error_label.add_theme_color_override("font_color", Color("#7d1717"))
+		error_label.add_theme_font_size_override("font_size", 22)
+		add_child(error_label)
+		return
 
-    var title := Label.new()
-    title.text = "RĘDZINY – PIERWSZA PRZYGODA"
-    title.position = Vector2(24, 92)
-    title.add_theme_font_size_override("font_size", 22)
-    title.add_theme_color_override("font_color", Color("#20351d"))
-    add_child(title)
+	var world_renderer = WORLD_RENDERER.new()
+	world_renderer.name = "GeneratedWorld"
+	world_renderer.z_index = -100
+	world_renderer.setup(region)
+	add_child(world_renderer)
 
-    for p in [Vector2(90, 130), Vector2(850, 150), Vector2(1010, 490)]:
-        var tree := Polygon2D.new()
-        tree.position = p
-        tree.polygon = PackedVector2Array([Vector2(0, -30), Vector2(25, 15), Vector2(-25, 15)])
-        tree.color = Color("#326b3b")
-        add_child(tree)
+	var title := Label.new()
+	title.text = "RĘDZINY – ŚWIAT RUDIEGO"
+	title.position = Vector2(24, 92)
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color("#20351d"))
+	title.z_index = 5
+	add_child(title)
 
 func _build_player() -> void:
     player = CharacterBody2D.new()

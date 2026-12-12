@@ -1054,7 +1054,7 @@ func _talk_to_resident() -> void:
     NeedsManager.record_activity("conversation:myszka_tedi")
     var quest: Dictionary = GameState.tedi_quest
     if quest.is_empty():
-        var generated: Dictionary = QuestManager.generate_task({"category": "Pomoc Tedi"}, randi(), "myszka_tedi")
+        var generated: Dictionary = QuestManager.generate_task({"category": "Pomoc Tedi", "exclude_template_id": GameState.tedi_last_template_id}, randi(), "myszka_tedi")
         if generated.is_empty():
             _show_message("Myszka Tedi: Na razie nie mam dla Ciebie zadania. Wróć później!")
             return
@@ -1070,6 +1070,7 @@ func _talk_to_resident() -> void:
         _spawn_tedi_pickup()
         _show_message("Myszka Tedi: Mam dla Ciebie zadanie! " + str(generated["title"]) + ". Przy moim stanowisku znajdziesz przygotowaną paczkę. Odbierz ją i wróć do mnie.")
     elif bool(quest.get("collected", false)):
+        GameState.tedi_last_template_id = str(quest.get("template_id", ""))
         GameState.tedi_quest.clear()
         GameState.tedi_quests_completed += 1
         var reward_text := "Zadanie wykonane! Tedi jest bardzo wdzięczna."

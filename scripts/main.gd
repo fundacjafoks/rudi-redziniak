@@ -944,6 +944,11 @@ func _refresh_item_book() -> void:
         var category_icon: Variant = category_data.get("icon", null)
         if category_icon is Texture2D:
             category_button.icon = category_icon
+        elif category_icon is String and FileAccess.file_exists(category_icon):
+            var svg_image := Image.new()
+            var svg_error: Error = Image.load_svg_from_string(FileAccess.get_file_as_string(category_icon), 1.0)
+            if svg_error == OK:
+                category_button.icon = ImageTexture.create_from_image(svg_image)
         category_button.pressed.connect(_select_item_book_category.bind(str(category_id)))
         category_row.add_child(category_button)
 

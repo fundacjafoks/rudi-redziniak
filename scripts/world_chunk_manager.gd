@@ -58,6 +58,7 @@ func _generate_and_attach(coordinate: Vector2i) -> void:
     _attach_region(coordinate, region)
 
 func _attach_region(coordinate: Vector2i, region: Dictionary) -> void:
+    region = WorldGenerator.ensure_region_residents(region, resident_pool)
     var key := _chunk_key(coordinate)
     if loaded_renderers.has(key):
         return

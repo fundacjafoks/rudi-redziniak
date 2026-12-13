@@ -4,7 +4,6 @@ extends Node2D
 const RUDI_ANIMATION_LIBRARY = preload("res://scripts/rudi_animation_library.gd")
 
 @export var movement_threshold: float = 5.0
-@export var run_threshold: float = 245.0
 
 var _animation_player: AnimationPlayer
 var _base_scale := Vector2.ONE

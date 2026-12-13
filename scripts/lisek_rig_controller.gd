@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 
     var speed := movement.length()
     var next_animation := "idle"
-    if speed >= run_threshold:
+    if bool(player.get("is_running")) and speed >= movement_threshold:
         next_animation = "run"
     elif speed >= movement_threshold:
         next_animation = "walk"
@@ -66,4 +66,7 @@ func get_active_motion() -> String:
 func _on_animation_finished(animation_name: StringName) -> void:
     if str(animation_name) == "jump" and _manual_motion:
         _manual_motion = false
+        var player := get_parent() as CharacterBody2D
+        if player != null and player.has_method("finish_jump"):
+            player.call("finish_jump")
         _play_animation("idle")

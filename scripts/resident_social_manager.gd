@@ -72,6 +72,16 @@ func _update_npc_friendship(owner_id: String, friend_id: String) -> void:
 	memory["npc_friends"] = friends
 	GameState.resident_memories[owner_id] = memory
 
+func get_npc_exchange(first_name: String, second_name: String, first_personality: String, second_personality: String) -> Dictionary:
+	var first_data: Dictionary = PERSONALITIES.get(first_personality, PERSONALITIES["spokojny"])
+	var second_data: Dictionary = PERSONALITIES.get(second_personality, PERSONALITIES["spokojny"])
+	var first_lines: Array = first_data.get("greetings", ["Witaj!"])
+	var second_lines: Array = second_data.get("greetings", ["Dzień dobry!"])
+	return {
+		"first": first_name + ": " + str(first_lines[0]),
+		"second": second_name + ": " + str(second_lines[0])
+	}
+
 func get_region_event(region_id: String, day_key: String) -> Dictionary:
 	if region_id.is_empty():
 		return {}

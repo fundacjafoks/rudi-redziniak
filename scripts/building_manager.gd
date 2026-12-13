@@ -47,6 +47,8 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			cancel_placement()
 	elif event is InputEventScreenTouch and event.pressed:
+		preview_position = _snap_position(get_global_transform_with_canvas().affine_inverse() * event.position, selected_kit)
+		preview_valid = _can_place(selected_kit, preview_position)
 		_try_place()
 
 func open_menu() -> void:
@@ -161,6 +163,7 @@ func _spawn_building(kit: String, top_left: Vector2, save_it: bool) -> void:
 	node.position = top_left
 	node.set_script(load("res://scripts/placed_building.gd"))
 	node.configure(data)
+	node.z_index = -1
 	add_child(node)
 	placed_nodes.append(node)
 	var start := Vector2i(floori(top_left.x/TILE),floori(top_left.y/TILE))

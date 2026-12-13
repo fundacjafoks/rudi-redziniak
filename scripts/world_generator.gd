@@ -6,7 +6,7 @@ const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
 const MAX_RESIDENTS_PER_REGION := 2
 const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
-const REGION_VERSION := 3
+const REGION_VERSION := 4
 
 func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary:
     if region_id.is_empty():
@@ -15,6 +15,12 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         var saved_region: Dictionary = GameState.get_region(region_id)
         if int(saved_region.get("region_version", 0)) >= REGION_VERSION:
             return saved_region
+        # Migracja bez regenerowania terenu ani resetowania postępów gracza.
+        if not saved_region.has("resources"):
+            saved_region["resources"] = _generate_resources(region_id, saved_region.get("terrain", []))
+        saved_region["region_version"] = REGION_VERSION
+        GameState.save_region(region_id, saved_region)
+        return saved_region
 
     var rng := RandomNumberGenerator.new()
     rng.seed = absi(hash("rudi-world:" + region_id))
@@ -113,6 +119,7 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
             "resident_seed": rng.randi()
         })
 
+    var resources := _generate_resources(region_id, cells)
     var region := {
         "region_version": REGION_VERSION,
         "region_id": region_id,
@@ -124,12 +131,61 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         "road_y": road_y,
         "residents": residents,
         "items": [],
+        "resources": resources,
         "buildings": [],
         "visited": true,
         "generated_at": Time.get_datetime_string_from_system()
     }
     GameState.save_region(region_id, region)
     return region
+
+func _generate_resources(region_id: String, terrain: Array) -> Array:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = absi(hash("rudi-resources:" + region_id))
+    var result: Array = []
+    var candidates := {"grass": [], "flower": [], "forest": [], "rock": []}
+    for y in range(terrain.size()):
+        for x in range(terrain[y].size()):
+            var kind := str(terrain[y][x])
+            if candidates.has(kind):
+                candidates[kind].append(Vector2i(x, y))
+    var used: Array[Vector2i] = []
+    var definitions := [
+        {"type":"branch","item_id":"wood","amount":2,"count":3,"terrain":"grass","tool":"","prompt":"Podnieś gałęzie"},
+        {"type":"loose_stone","item_id":"stone","amount":1,"count":3,"terrain":"grass","tool":"","prompt":"Zbierz kamień"},
+        {"type":"herb","item_id":"herb","amount":1,"count":3,"terrain":"flower","tool":"","prompt":"Zbierz zioła"},
+        {"type":"berries","item_id":"berries","amount":2,"count":2,"terrain":"grass","tool":"","prompt":"Zbierz jagody"},
+        {"type":"tree","item_id":"wood","amount":4,"count":2,"terrain":"forest","tool":"axe","prompt":" zetnij drzewo siekierą"},
+        {"type":"rock_vein","item_id":"stone","amount":3,"count":2,"terrain":"rock","tool":"pickaxe","prompt":"Rozbij skałę kilofem"}
+    ]
+    for definition in definitions:
+        var pool: Array = candidates.get(str(definition["terrain"]), []).duplicate()
+        pool.shuffle()
+        var placed := 0
+        for cell in pool:
+            if placed >= int(definition["count"]):
+                break
+            if used.has(cell):
+                continue
+            if cell.x >= 2 and cell.x <= 7 and cell.y >= 3 and cell.y <= 6:
+                continue
+            if str(definition["terrain"]) in ["grass", "flower"]:
+                if cell.y == 8 or cell.x == 12:
+                    continue
+            used.append(cell)
+            var index := result.size()
+            result.append({
+                "id": region_id + ":resource:" + str(index),
+                "type": definition["type"],
+                "item_id": definition["item_id"],
+                "amount": definition["amount"],
+                "required_tool": definition["tool"],
+                "prompt": str(definition["prompt"]).strip_edges(),
+                "cell": [cell.x, cell.y],
+                "collected": false
+            })
+            placed += 1
+    return result
 
 func _pick_workplace(rng: RandomNumberGenerator) -> String:
     var workplaces := ["warsztat", "ogród", "stragan", "biblioteka", "gospodarstwo", "punkt_obserwacyjny"]

@@ -24,6 +24,7 @@ var _routine_refresh := 0.0
 var _rng := RandomNumberGenerator.new()
 var _resident_id := ""
 var _workplace := "warsztat"
+var _is_traveler := false
 
 func configure_patrol(terrain: Array, tile_size: float, spawn_position: Vector2) -> void:
     _terrain = terrain
@@ -32,8 +33,9 @@ func configure_patrol(terrain: Array, tile_size: float, spawn_position: Vector2)
     _home_cell = Vector2i(floori(spawn_position.x / _tile_size), floori(spawn_position.y / _tile_size))
     _build_navigation_grid()
 
-func configure_daily_routine(workplace: String, resident_id: String, seed_value: int, work_position: Vector2) -> void:
+func configure_daily_routine(workplace: String, resident_id: String, seed_value: int, work_position: Vector2, resident_type: String = "settler") -> void:
     _workplace = workplace
+    _is_traveler = resident_type == "traveler"
     _resident_id = resident_id
     _work_position = work_position
     _rng.seed = absi(seed_value)
@@ -105,6 +107,14 @@ func _update_daily_routine(force: bool) -> void:
 
 func _continue_routine() -> void:
     if _npc_root == null or not is_instance_valid(_npc_root):
+        return
+    if _is_traveler:
+        # Wędrowcy nie wracają do przypisanego domu ani na stały etat.
+        # W dzień przemierzają większy obszar, a wieczorem szukają kolejnego miejsca postoju.
+        if _routine_key == "social":
+            _try_socialize()
+        else:
+            _choose_next_target()
         return
     match _routine_key:
         "work":

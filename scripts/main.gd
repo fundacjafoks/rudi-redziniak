@@ -7,6 +7,7 @@ const TEDI_RIG_CONTROLLER = preload("res://scripts/tedi_rig_controller.gd")
 const CHARACTER_SIZE_MANAGER = preload("res://scripts/character_size_manager.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
+const BUILDING_MANAGER_SCRIPT = preload("res://scripts/building_manager.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const WORLD_CHUNK_MANAGER = preload("res://scripts/world_chunk_manager.gd")
 const RESIDENT_PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
@@ -35,6 +36,7 @@ var animal_positions: Dictionary = {}
 var animal_profiles: Dictionary = {}
 var current_region: Dictionary = {}
 var world_chunk_manager: Node2D
+var building_manager: Node2D
 var map_panel: PanelContainer
 var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
@@ -56,6 +58,7 @@ func _ready() -> void:
     NeedsManager.initialize_after_game_load()
     _build_world()
     _build_player()
+    _build_building_manager()
     _build_resident()
     _build_animal_friends()
     _ensure_daily_quests()
@@ -234,6 +237,12 @@ func _build_world() -> void:
     title.add_theme_color_override("font_color", Color("#20351d"))
     title.z_index = 5
     add_child(title)
+
+func _build_building_manager() -> void:
+    building_manager = BUILDING_MANAGER_SCRIPT.new()
+    building_manager.name = "BuildingManager"
+    add_child(building_manager)
+    building_manager.initialize(world_chunk_manager, player)
 
 func _build_player() -> void:
     player = CharacterBody2D.new()
@@ -648,7 +657,12 @@ func _refresh_crafting() -> void:
     column.add_child(intro)
     var recipes := [
         {"id": "plank", "name": "Deska", "description": "Podstawowy materiał do budowy.", "ingredients": {"wood": 2}, "output": 1},
-        {"id": "house_kit", "name": "Dom — zestaw konstrukcyjny", "description": "Zestaw materiałów do późniejszego wzniesienia domu.", "ingredients": {"plank": 12, "stone": 8}, "output": 1}
+        {"id": "cottage_kit", "name": "Mała chatka", "description": "Przytulny dom dla Rudiego. Zajmuje 3×3 pola.", "ingredients": {"plank": 24, "stone": 12}, "output": 1},
+        {"id": "shed_kit", "name": "Szopa", "description": "Niewielki budynek gospodarczy. Zajmuje 2×3 pola.", "ingredients": {"plank": 12, "stone": 6}, "output": 1},
+        {"id": "workshop_kit", "name": "Warsztat", "description": "Miejsce do pracy i rzemiosła. Zajmuje 3×3 pola.", "ingredients": {"plank": 20, "stone": 10}, "output": 1},
+        {"id": "barn_kit", "name": "Stodoła", "description": "Duży budynek gospodarczy. Zajmuje 4×3 pola.", "ingredients": {"plank": 30, "stone": 16}, "output": 1},
+        {"id": "coop_kit", "name": "Kurnik", "description": "Mały budynek dla kur. Zajmuje 2×2 pola.", "ingredients": {"plank": 10, "stone": 4}, "output": 1},
+        {"id": "well_kit", "name": "Studnia", "description": "Źródło wody dla osady. Zajmuje 1×1 pole.", "ingredients": {"plank": 4, "stone": 8}, "output": 1}
     ]
     var scroll := ScrollContainer.new()
     scroll.custom_minimum_size = Vector2(480, 300)
@@ -689,6 +703,10 @@ func _refresh_crafting() -> void:
         craft_button.disabled = not enough or not GameState.can_add_item(str(recipe["id"]), int(recipe["output"]))
         craft_button.pressed.connect(_craft_item.bind(recipe))
         recipe_column.add_child(craft_button)
+    var build_button := Button.new()
+    build_button.text = "Wybierz i postaw budynek"
+    build_button.pressed.connect(_open_building_menu)
+    column.add_child(build_button)
     var close_button := Button.new()
     close_button.text = "Zamknij"
     close_button.pressed.connect(_close_crafting_panel)
@@ -716,6 +734,11 @@ func _craft_item(recipe: Dictionary) -> void:
         _show_message("Nie udało się dodać przedmiotu do plecaka.")
     _refresh_crafting()
 
+
+func _open_building_menu() -> void:
+    crafting_panel.hide()
+    if is_instance_valid(building_manager):
+        building_manager.open_menu()
 
 func _close_crafting_panel() -> void:
     crafting_panel.hide()
@@ -769,7 +792,7 @@ func _refresh_inventory() -> void:
     column.add_child(close_button)
 
 func _item_display_name(item_id: String) -> String:
-    var names := {"apple": "Jabłko", "berries": "Jagody", "mushroom": "Grzyb", "wood": "Drewno", "stone": "Kamień", "herb": "Zioła", "plank": "Deska", "house_kit": "Dom — zestaw konstrukcyjny"}
+    var names := {"apple": "Jabłko", "berries": "Jagody", "mushroom": "Grzyb", "wood": "Drewno", "stone": "Kamień", "herb": "Zioła", "plank": "Deska", "house_kit": "Dom — zestaw konstrukcyjny", "cottage_kit": "Zestaw: mała chatka", "shed_kit": "Zestaw: szopa", "workshop_kit": "Zestaw: warsztat", "barn_kit": "Zestaw: stodoła", "coop_kit": "Zestaw: kurnik", "well_kit": "Zestaw: studnia"}
     return str(names.get(item_id, item_id.replace("_", " ").capitalize()))
 
 func _use_inventory_item(item_id: String) -> void:

@@ -18,6 +18,7 @@ GameState="*res://scripts/game_state.gd"
 QuestManager="*res://scripts/quest_manager.gd"
 WorldGenerator="*res://scripts/world_generator.gd"
 NeedsManager="*res://scripts/needs_manager.gd"
+ResidentSocial="*res://scripts/resident_social_manager.gd"
 
 [rendering]
 textures/vram_compression/import_etc2_astc=true

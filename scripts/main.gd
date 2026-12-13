@@ -452,6 +452,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
             var species_factor := _get_character_size_factor(character_id)
             CHARACTER_SIZE_MANAGER.fit_to_height(rig_instance, rudi_reference_height, species_factor)
             rig_instance.call("configure_patrol", region_data.get("terrain", []), 64.0, world_position)
+            rig_instance.call("configure_daily_routine", str(profile.get("workplace", "warsztat")), resident_id, profile_seed, world_position + Vector2(12, 9))
             npc.add_child(rig_instance)
         else:
             # Awaryjny wariant chroni grę, jeśli któregoś riga brakuje.
@@ -489,21 +490,21 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         role_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
         role_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(role_tag)
-        _add_animal_workshop(npc, work_item, int(profile_seed % 1000))
+        _add_animal_workshop(region_renderer, world_position, work_item, int(profile_seed % 1000))
         var npc_collision := CollisionShape2D.new()
         var npc_circle := CircleShape2D.new()
         npc_circle.radius = 24.0
         npc_collision.shape = npc_circle
         npc.add_child(npc_collision)
 
-func _add_animal_workshop(npc: Node2D, item_name: String, variant: int) -> void:
+func _add_animal_workshop(region_renderer: Node2D, resident_position: Vector2, item_name: String, variant: int) -> void:
     # Małe, czytelne stanowisko pracy: drewniana budka, daszek i skrzynia.
     # Elementy są rysowane z prymitywów Godota, więc nie wymagają nowych plików.
     var station := Node2D.new()
     station.name = "Stanowisko_" + item_name
-    station.position = Vector2(43, 9)
+    station.position = resident_position + Vector2(43, 9)
     station.z_index = -1
-    npc.add_child(station)
+    region_renderer.add_child(station)
 
     var counter := Polygon2D.new()
     counter.polygon = PackedVector2Array([

@@ -115,6 +115,15 @@ func _can_place(kit: String, top_left: Vector2) -> bool:
 	if not DEFINITIONS.has(kit):
 		return false
 	var size: Vector2i = DEFINITIONS[kit].size
+	var footprint := Rect2(top_left,Vector2(size.x*TILE,size.y*TILE))
+	for actor in get_parent().get_children():
+		if actor == self or actor == player:
+			if actor == player and footprint.has_point(player.global_position):
+				return false
+			continue
+		if actor is CharacterBody2D or actor is Area2D:
+			if footprint.has_point(actor.global_position):
+				return false
 	var start := Vector2i(floori(top_left.x / TILE), floori(top_left.y / TILE))
 	for y in range(size.y):
 		for x in range(size.x):

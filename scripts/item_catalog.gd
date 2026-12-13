@@ -28,6 +28,8 @@ const ITEMS := {
 	"nuts": {"name": "Orzechy", "category": "food", "description": "Pożywna przekąska."},
 	"water": {"name": "Woda", "category": "drinks", "description": "Pomaga uzupełnić nawodnienie."},
 	"wood": {"name": "Drewno", "category": "materials", "description": "Podstawowy surowiec do budowania i rzemiosła."},
+	"plank": {"name": "Deska", "category": "materials", "description": "Przetworzone drewno wykorzystywane do budowy."},
+	"house_kit": {"name": "Dom — zestaw konstrukcyjny", "category": "furniture", "description": "Zestaw materiałów przygotowany do późniejszego wzniesienia domu."},
 	"stone": {"name": "Kamień", "category": "materials", "description": "Surowiec przydatny w budowie i wytwarzaniu."},
 	"herb": {"name": "Zioła", "category": "plants", "description": "Rośliny, które można wykorzystać w różnych przepisach."}
 }

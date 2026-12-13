@@ -241,7 +241,7 @@ func _build_player() -> void:
         rig_instance.set_script(LISEK_RIG_CONTROLLER)
         # Warstwy riga są przygotowane w dużej rozdzielczości; zmniejszamy
         # je do rozmiaru postaci używanego w świecie gry.
-        rig_instance.scale = Vector2(0.04, 0.04)
+        rig_instance.scale = Vector2(0.08, 0.08)
         player.add_child(rig_instance)
     else:
         # Awaryjnie użyj grafiki bazowej, gdyby scena riga nie dała się utworzyć.
@@ -271,6 +271,7 @@ func _build_player() -> void:
     player.add_child(collision)
 
     var camera := Camera2D.new()
+    camera.zoom = Vector2(1.5, 1.5)
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 5.0
     player.add_child(camera)

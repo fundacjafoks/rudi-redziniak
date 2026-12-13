@@ -41,6 +41,16 @@ func _draw() -> void:
 	var base: Color = data.get("color",Color("#a8794d"))
 	var roof: Color = data.get("roof",Color("#75452f"))
 	var kind := str(data.get("kind","cottage"))
+	if kind == "well":
+		draw_circle(Vector2(w*0.5,h*0.57),w*0.36,Color("#6b7778"))
+		draw_circle(Vector2(w*0.5,h*0.55),w*0.27,Color("#aeb8b3"))
+		draw_circle(Vector2(w*0.5,h*0.55),w*0.19,Color("#3f8294"))
+		draw_arc(Vector2(w*0.5,h*0.55),w*0.19,PI,TAU,24,Color("#b7e0df"),2.0)
+		draw_line(Vector2(w*0.17,h*0.19),Vector2(w*0.17,h*0.86),Color("#704a30"),5)
+		draw_line(Vector2(w*0.83,h*0.19),Vector2(w*0.83,h*0.86),Color("#704a30"),5)
+		draw_line(Vector2(w*0.12,h*0.2),Vector2(w*0.88,h*0.2),Color("#704a30"),5)
+		draw_line(Vector2(w*0.5,h*0.2),Vector2(w*0.5,h*0.38),Color("#c79a5b"),3)
+		return
 	# Cień i podstawa.
 	draw_colored_polygon(PackedVector2Array([Vector2(7,h-2),Vector2(w+9,h-2),Vector2(w+4,h+8),Vector2(3,h+8)]),Color(0,0,0,0.22))
 	draw_rect(Rect2(7, h*0.30, w-14, h*0.66),base)

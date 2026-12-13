@@ -377,7 +377,10 @@ func _on_world_region_attached(region_renderer: Node2D, region_data: Dictionary,
 func _on_world_region_detaching(region_renderer: Node2D) -> void:
     if not is_instance_valid(region_renderer):
         return
-    var region: Dictionary = region_renderer.region_data.duplicate(true)
+    var region_value: Variant = region_renderer.get("region_data")
+    if not region_value is Dictionary:
+        return
+    var region: Dictionary = region_value.duplicate(true)
     var residents: Array = region.get("residents", [])
     var changed := false
     for npc in region_renderer.get_children():

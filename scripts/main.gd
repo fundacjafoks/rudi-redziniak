@@ -826,10 +826,10 @@ func _refresh_inventory() -> void:
 
 func _create_item_icon(item_id: String, icon_size: Vector2 = Vector2(48, 48)) -> Control:
     var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
-    var texture := item_data.get("icon") as Texture2D
-    if texture != null:
+    var icon_value: Variant = item_data.get("icon", null)
+    if icon_value is Texture2D:
         var texture_rect := TextureRect.new()
-        texture_rect.texture = texture
+        texture_rect.texture = icon_value
         texture_rect.custom_minimum_size = icon_size
         texture_rect.size = icon_size
         texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -837,7 +837,7 @@ func _create_item_icon(item_id: String, icon_size: Vector2 = Vector2(48, 48)) ->
         return texture_rect
     var fallback := Label.new()
     var category := str(item_data.get("category", "other"))
-    fallback.text = str(ITEM_CATALOG.get_category(category).get("icon", "✨"))
+    fallback.text = str(icon_value) if icon_value != null else str(ITEM_CATALOG.get_category(category).get("icon", "✨"))
     fallback.custom_minimum_size = icon_size
     fallback.add_theme_font_size_override("font_size", int(icon_size.y * 0.62))
     fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

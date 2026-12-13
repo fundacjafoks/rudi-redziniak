@@ -1,6 +1,9 @@
 name: Rozpakuj paczke
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/rozpakuj.yml
 permissions:
   contents: write
 jobs:
@@ -8,15 +11,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          shopt -s nullglob
-          for archive in postacie_*.zip; do
-            unzip -o "$archive"
-            rm "$archive"
-          done
-      - run: |
+      - name: Sprawdz i rozpakuj aktualizacje postaci
+        run: |
+          set -euo pipefail
+          archive="aktualizacja_postacie.zip"
+          test -f "$archive"
+          echo "Zawartosc paczki:"
+          unzip -Z1 "$archive"
+          unzip -o "$archive"
+          rm "$archive"
+          rm -f assets/characters/lisek/lisek_baza.tscn
+          rm -rf assets/characters/lisek/parts
+          rm -f assets/characters/lisek/parts.json
+      - name: Zapisz rozpakowane pliki
+        run: |
+          set -euo pipefail
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -A
-          git commit -m "Dodaj postacie i warstwy lisa"
+          if git diff --cached --quiet; then
+            echo "Brak zmian do zapisania."
+            exit 0
+          fi
+          git commit -m "Zaktualizuj rig Liska i postacie"
           git push

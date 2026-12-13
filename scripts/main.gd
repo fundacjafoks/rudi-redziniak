@@ -406,6 +406,7 @@ func _build_animal_friends() -> void:
             rig_instance.set_script(NPC_RIG_CONTROLLER)
             var species_factor := _get_character_size_factor(character_id)
             CHARACTER_SIZE_MANAGER.fit_to_height(rig_instance, rudi_reference_height, species_factor)
+            rig_instance.call("configure_patrol", current_region.get("terrain", []), 64.0, world_position)
             npc.add_child(rig_instance)
         else:
             # Awaryjny wariant chroni grę, jeśli któregoś riga brakuje.

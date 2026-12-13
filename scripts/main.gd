@@ -43,6 +43,7 @@ var inventory_panel: PanelContainer
 var crafting_panel: PanelContainer
 var item_book_panel: PanelContainer
 var item_book_category := "all"
+var _item_icon_cache: Dictionary = {}
 var pause_menu_overlay: ColorRect
 var pause_menu_panel: PanelContainer
 var pause_menu_message: Label
@@ -657,12 +658,6 @@ func _refresh_crafting() -> void:
     column.add_child(intro)
     var recipes := [
         {"id": "plank", "name": "Deska", "description": "Podstawowy materiał do budowy.", "ingredients": {"wood": 2}, "output": 1},
-        {"id": "axe", "name": "Siekiera", "description": "Do pozyskiwania drewna. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 2}, "output": 1},
-        {"id": "pickaxe", "name": "Kilof", "description": "Do wydobywania kamienia. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 3}, "output": 1},
-        {"id": "hoe", "name": "Motyka", "description": "Do przygotowywania ziemi pod uprawy. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 1}, "output": 1},
-        {"id": "sickle", "name": "Sierp", "description": "Do ścinania traw i zbóż. Trwałość: 60 użyć.", "ingredients": {"wood": 1, "stone": 2}, "output": 1},
-        {"id": "fishing_rod", "name": "Wędka", "description": "Do łowienia ryb. Trwałość: 60 użyć.", "ingredients": {"wood": 3, "herb": 1}, "output": 1},
-        {"id": "hammer", "name": "Młotek", "description": "Do napraw i prac konstrukcyjnych. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 2}, "output": 1},
         {"id": "cottage_kit", "name": "Mała chatka", "description": "Przytulny dom dla Rudiego. Zajmuje 3×3 pola.", "ingredients": {"plank": 24, "stone": 12}, "output": 1},
         {"id": "shed_kit", "name": "Szopa", "description": "Niewielki budynek gospodarczy. Zajmuje 2×3 pola.", "ingredients": {"plank": 12, "stone": 6}, "output": 1},
         {"id": "workshop_kit", "name": "Warsztat", "description": "Miejsce do pracy i rzemiosła. Zajmuje 3×3 pola.", "ingredients": {"plank": 20, "stone": 10}, "output": 1},
@@ -670,6 +665,7 @@ func _refresh_crafting() -> void:
         {"id": "coop_kit", "name": "Kurnik", "description": "Mały budynek dla kur. Zajmuje 2×2 pola.", "ingredients": {"plank": 10, "stone": 4}, "output": 1},
         {"id": "well_kit", "name": "Studnia", "description": "Źródło wody dla osady. Zajmuje 1×1 pole.", "ingredients": {"plank": 4, "stone": 8}, "output": 1}
     ]
+    recipes.append_array(ITEM_CATALOG.get_tool_recipes())
     var scroll := ScrollContainer.new()
     scroll.custom_minimum_size = Vector2(480, 300)
     column.add_child(scroll)
@@ -784,15 +780,25 @@ func _refresh_inventory() -> void:
         for item_id in item_ids:
             var item_row := HBoxContainer.new()
             var tool_id := str(item_id)
-            var item_label := Label.new()
+            var item_data: Dictionary = ITEM_CATALOG.get_item(tool_id)
+            item_row.add_child(_create_item_icon(tool_id, Vector2(44, 44)))
+            var item_text := VBoxContainer.new()
+            item_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            item_row.add_child(item_text)
             var label_text := "%s     × %d" % [_item_display_name(tool_id), int(items[item_id])]
             if GameState.is_tool_item(tool_id):
-                label_text += "   •   trwałość %d/60" % GameState.get_tool_durability(tool_id)
+                label_text += "   •   trwałość %d/%d" % [GameState.get_tool_durability(tool_id), GameState.get_tool_max_durability(tool_id)]
                 if GameState.equipped_tool == tool_id:
                     label_text += "   •   W RĘKU"
+            var item_label := Label.new()
             item_label.text = label_text
-            item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-            item_row.add_child(item_label)
+            item_text.add_child(item_label)
+            var item_description := Label.new()
+            item_description.text = str(item_data.get("description", ""))
+            item_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            item_description.add_theme_font_size_override("font_size", 11)
+            item_description.add_theme_color_override("font_color", Color("#6f685e"))
+            item_text.add_child(item_description)
             if GameState.is_tool_item(tool_id):
                 var equip_button := Button.new()
                 equip_button.text = "Wyposaż" if GameState.equipped_tool != tool_id else "Wyposażono"
@@ -801,7 +807,7 @@ func _refresh_inventory() -> void:
                 item_row.add_child(equip_button)
                 var repair_button := Button.new()
                 repair_button.text = "Napraw"
-                repair_button.disabled = GameState.get_tool_durability(tool_id) >= 60 or not GameState.has_item("wood") or not GameState.has_item("stone")
+                repair_button.disabled = GameState.get_tool_durability(tool_id) >= GameState.get_tool_max_durability(tool_id)
                 repair_button.pressed.connect(_repair_inventory_tool.bind(tool_id))
                 item_row.add_child(repair_button)
             else:
@@ -814,6 +820,30 @@ func _refresh_inventory() -> void:
     close_button.text = "Zamknij"
     close_button.pressed.connect(_toggle_inventory)
     column.add_child(close_button)
+
+func _create_item_icon(item_id: String, icon_size: Vector2 = Vector2(48, 48)) -> Control:
+    var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+    var icon_path := str(item_data.get("icon", ""))
+    if icon_path != "" and ResourceLoader.exists(icon_path):
+        if not _item_icon_cache.has(icon_path):
+            _item_icon_cache[icon_path] = load(icon_path)
+        var texture := _item_icon_cache[icon_path] as Texture2D
+        if texture != null:
+            var texture_rect := TextureRect.new()
+            texture_rect.texture = texture
+            texture_rect.custom_minimum_size = icon_size
+            texture_rect.size = icon_size
+            texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+            texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+            return texture_rect
+    var fallback := Label.new()
+    var category := str(item_data.get("category", "other"))
+    fallback.text = str(ITEM_CATALOG.get_category(category).get("icon", "✨"))
+    fallback.custom_minimum_size = icon_size
+    fallback.add_theme_font_size_override("font_size", int(icon_size.y * 0.62))
+    fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    return fallback
 
 func _item_display_name(item_id: String) -> String:
     var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
@@ -897,10 +927,7 @@ func _refresh_item_book() -> void:
             var entry := PanelContainer.new()
             var entry_row := HBoxContainer.new()
             entry.add_child(entry_row)
-            var item_icon := Label.new()
-            item_icon.text = str(ITEM_CATALOG.get_category(str(item_data.get("category", "other"))).get("icon", "✨"))
-            item_icon.add_theme_font_size_override("font_size", 24)
-            entry_row.add_child(item_icon)
+            entry_row.add_child(_create_item_icon(item_id, Vector2(56, 56)))
             var text_column := VBoxContainer.new()
             text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
             entry_row.add_child(text_column)

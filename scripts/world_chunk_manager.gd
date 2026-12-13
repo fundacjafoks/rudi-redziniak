@@ -3,6 +3,7 @@ extends Node2D
 
 signal region_attached(region_renderer: Node2D, region_data: Dictionary, coordinate: Vector2i)
 signal region_detaching(region_renderer: Node2D)
+signal player_chunk_changed(coordinate: Vector2i)
 ## Dane regionów pozostają w GameState; poza aktywnym obszarem usuwane są
 ## wyłącznie węzły renderujące, nie zapis świata.
 
@@ -31,6 +32,7 @@ func update_player_position(world_position: Vector2) -> void:
     if chunk == current_chunk:
         return
     current_chunk = chunk
+    player_chunk_changed.emit(chunk)
     ensure_chunks_around(world_position)
 
 func ensure_chunks_around(world_position: Vector2) -> void:

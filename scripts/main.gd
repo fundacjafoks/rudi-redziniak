@@ -14,6 +14,7 @@ const RESIDENT_PROFILE_GENERATOR = preload("res://scripts/resident_profile_gener
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
+const MAX_ACTIVE_TRAVELERS := 2
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
 
 var rudi_reference_height: float = 82.0
@@ -243,6 +244,7 @@ func _build_world() -> void:
     add_child(world_chunk_manager)
     world_chunk_manager.region_attached.connect(_on_world_region_attached)
     world_chunk_manager.region_detaching.connect(_on_world_region_detaching)
+    world_chunk_manager.player_chunk_changed.connect(_on_player_chunk_changed)
     world_chunk_manager.initialize(current_region, resident_pool)
 
     var title := Label.new()
@@ -387,6 +389,67 @@ func _get_character_size_factor(character_id: String) -> float:
 func _on_world_region_attached(region_renderer: Node2D, region_data: Dictionary, coordinate: Vector2i) -> void:
     _build_animal_friends(region_data, region_renderer, coordinate)
 
+func _on_player_chunk_changed(coordinate: Vector2i) -> void:
+    # Tylko wędrowcy w regionie Rudiego mają aktywne rigi i proces ruchu.
+    # Pozostali są zapamiętani w danych regionu i nie tworzą węzłów sceny.
+    if not is_instance_valid(world_chunk_manager):
+        return
+    var current_renderer: Node2D = null
+    for key in world_chunk_manager.loaded_renderers.keys():
+        var renderer: Node2D = world_chunk_manager.loaded_renderers[key]
+        if not is_instance_valid(renderer):
+            continue
+        var parts := str(key).split(",")
+        if parts.size() != 2:
+            continue
+        var region_coordinate := Vector2i(int(parts[0]), int(parts[1]))
+        if region_coordinate == coordinate:
+            current_renderer = renderer
+            continue
+
+        var region_value: Variant = renderer.get("region_data")
+        if not region_value is Dictionary:
+            continue
+        var region: Dictionary = region_value.duplicate(true)
+        var residents: Array = region.get("residents", [])
+        var changed := false
+        for npc in renderer.get_children():
+            if not npc.is_in_group("animal_npcs") or not bool(npc.get_meta("is_traveler", false)):
+                continue
+            var resident_id := str(npc.get_meta("resident_id", ""))
+            for resident_data in residents:
+                if str(resident_data.get("resident_id", "")) == resident_id:
+                    resident_data["position"] = [npc.position.x, npc.position.y]
+                    resident_data["last_active_unix"] = int(Time.get_unix_time_from_system())
+                    changed = true
+                    break
+            animal_positions.erase(resident_id)
+            animal_profiles.erase(resident_id)
+            npc.queue_free()
+        if changed:
+            region["residents"] = residents
+            renderer.set("region_data", region.duplicate(true))
+            GameState.save_region(str(region.get("region_id", "")), region)
+
+    if is_instance_valid(current_renderer):
+        var current_data: Variant = current_renderer.get("region_data")
+        if current_data is Dictionary:
+            _build_animal_friends(current_data, current_renderer, coordinate, true)
+
+func _get_player_region_coordinate() -> Vector2i:
+    if is_instance_valid(world_chunk_manager):
+        return world_chunk_manager.current_chunk
+    if is_instance_valid(player):
+        return Vector2i(floori(player.global_position.x / 1536.0), floori(player.global_position.y / 1024.0))
+    return Vector2i.ZERO
+
+func _active_traveler_count() -> int:
+    var count := 0
+    for npc in get_tree().get_nodes_in_group("animal_npcs"):
+        if bool(npc.get_meta("is_traveler", false)) and is_instance_valid(npc):
+            count += 1
+    return count
+
 func _on_world_region_detaching(region_renderer: Node2D) -> void:
     if not is_instance_valid(region_renderer):
         return
@@ -411,15 +474,28 @@ func _on_world_region_detaching(region_renderer: Node2D) -> void:
         region["residents"] = residents
         GameState.save_region(str(region.get("region_id", "")), region)
 
-func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coordinate: Vector2i) -> void:
+func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coordinate: Vector2i, travelers_only: bool = false) -> void:
     # Każdy mieszkaniec korzysta ze wspólnej sceny szkieletowej Godot 4.
     # Dane tożsamości i zadań pozostają powiązane z unikalnym resident_id.
     var used_names: Array[String] = []
     for resident_data in region_data.get("residents", []):
         var resident_id := str(resident_data.get("resident_id", ""))
         var character_id := str(resident_data.get("character_id", ""))
+        var resident_type := str(resident_data.get("resident_type", "settler"))
         if resident_id.is_empty() or character_id.is_empty():
             continue
+        if travelers_only and resident_type != "traveler":
+            continue
+        if resident_type == "traveler":
+            if coordinate != _get_player_region_coordinate():
+                continue
+            var already_active := false
+            for active_npc in get_tree().get_nodes_in_group("animal_npcs"):
+                if str(active_npc.get_meta("resident_id", "")) == resident_id:
+                    already_active = true
+                    break
+            if already_active or _active_traveler_count() >= MAX_ACTIVE_TRAVELERS:
+                continue
 
         var profile_seed := int(resident_data.get("resident_seed", hash(resident_id)))
         var profile: Dictionary = RESIDENT_PROFILE_GENERATOR.generate_profile(character_id, profile_seed, used_names)
@@ -432,7 +508,6 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         animal_profiles[resident_id] = profile
         used_names.append(generated_name)
 
-        var resident_type := str(resident_data.get("resident_type", "settler"))
         var cell: Array = resident_data.get("cell", [1, 1])
         if resident_type == "settler":
             cell = resident_data.get("home_cell", cell)

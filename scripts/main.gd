@@ -898,7 +898,8 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.offset_left = offset.x
     button.offset_top = offset.y
     button.offset_right = offset.x + button_size.x
-    button.offset_bottom = offset.y + button_size.y    button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
+    button.offset_bottom = offset.y + button_size.y
+    button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
     button.modulate = Color(1, 1, 1, 0.5)
     parent.add_child(button)
 

@@ -6,6 +6,7 @@ signal bedtime_reminder(level: int)
 signal night_event(message: String)
 
 const SAVE_PATH := "user://rudi_save.json"
+const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 
 var player_name: String = "Rudi Rędziniak"
 var apples: int = 0
@@ -194,12 +195,17 @@ func update_region(region_id: String, region_data: Dictionary) -> void:
     save_region(region_id, region_data)
 
 func is_tool_item(item_id: String) -> bool:
-    return item_id in ["axe", "pickaxe", "hoe", "sickle", "fishing_rod", "hammer"]
+    return bool(ITEM_CATALOG.get_item(item_id).get("tool", false))
+
+func get_tool_max_durability(item_id: String) -> int:
+    if not is_tool_item(item_id):
+        return 0
+    return int(ITEM_CATALOG.get_item(item_id).get("durability", 60))
 
 func get_tool_durability(item_id: String) -> int:
     if not is_tool_item(item_id) or not has_item(item_id):
         return 0
-    return int(tool_durability.get(item_id, 60))
+    return int(tool_durability.get(item_id, get_tool_max_durability(item_id)))
 
 func equip_tool(item_id: String) -> bool:
     if not is_tool_item(item_id) or not has_item(item_id) or get_tool_durability(item_id) <= 0:
@@ -224,12 +230,18 @@ func consume_tool_use(required_tool: String, amount: int = 1) -> bool:
 func repair_tool(item_id: String) -> bool:
     if not is_tool_item(item_id) or not has_item(item_id):
         return false
+    var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+    var maximum := get_tool_max_durability(item_id)
     var current := get_tool_durability(item_id)
-    if current >= 60 or not has_item("wood", 1) or not has_item("stone", 1):
+    var repair_cost: Dictionary = item_data.get("repair_cost", {"wood": 1, "stone": 1})
+    if current >= maximum:
         return false
-    remove_item("wood", 1)
-    remove_item("stone", 1)
-    tool_durability[item_id] = 60
+    for material_id in repair_cost.keys():
+        if not has_item(str(material_id), int(repair_cost[material_id])):
+            return false
+    for material_id in repair_cost.keys():
+        remove_item(str(material_id), int(repair_cost[material_id]))
+    tool_durability[item_id] = maximum
     save_game()
     state_changed.emit()
     return true
@@ -356,9 +368,9 @@ func load_game() -> bool:
     inventory = parsed.get("inventory", {})
     tool_durability = parsed.get("tool_durability", {})
     equipped_tool = str(parsed.get("equipped_tool", ""))
-    for tool_id in ["axe", "pickaxe", "hoe", "sickle", "fishing_rod", "hammer"]:
+    for tool_id in ITEM_CATALOG.get_tool_ids():
         if int(inventory.get(tool_id, 0)) > 0 and not tool_durability.has(tool_id):
-            tool_durability[tool_id] = 60
+            tool_durability[tool_id] = get_tool_max_durability(tool_id)
     if not is_tool_item(equipped_tool) or int(inventory.get(equipped_tool, 0)) <= 0:
         equipped_tool = ""
     discovered_item_ids.clear()

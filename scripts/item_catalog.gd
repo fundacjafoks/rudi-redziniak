@@ -3,17 +3,17 @@ extends RefCounted
 ## Identyfikatory są stabilne i niezależne od nazw wyświetlanych.
 
 const CATEGORIES := {
-	"food": {"name": "Żywność", "icon": "preload("res://assets/ui/icons/food.svg")"},
-	"drinks": {"name": "Napoje", "icon": "preload("res://assets/ui/icons/drinks.svg")"},
-	"clothing": {"name": "Ubrania", "icon": "preload("res://assets/ui/icons/clothing.svg")"},
-	"tools": {"name": "Narzędzia", "icon": "preload("res://assets/ui/icons/tools.svg")"},
-	"materials": {"name": "Surowce", "icon": "preload("res://assets/ui/icons/materials.svg")"},
-	"plants": {"name": "Rośliny i zioła", "icon": "preload("res://assets/ui/icons/plants.svg")"},
-	"furniture": {"name": "Przedmioty użytkowe", "icon": "preload("res://assets/ui/icons/furniture.svg")"},
-	"treasures": {"name": "Skarby i kolekcje", "icon": "preload("res://assets/ui/icons/treasures.svg")"},
-	"books": {"name": "Dokumenty i książki", "icon": "preload("res://assets/ui/icons/books.svg")"},
-	"toys": {"name": "Zabawki i rozrywka", "icon": "preload("res://assets/ui/icons/toys.svg")"},
-	"other": {"name": "Pozostałe", "icon": "preload("res://assets/ui/icons/other.svg")"}
+	"food": {"name": "Żywność", "icon": preload("res://assets/ui/icons/food.svg")},
+	"drinks": {"name": "Napoje", "icon": preload("res://assets/ui/icons/drinks.svg")},
+	"clothing": {"name": "Ubrania", "icon": preload("res://assets/ui/icons/clothing.svg")},
+	"tools": {"name": "Narzędzia", "icon": preload("res://assets/ui/icons/tools.svg")},
+	"materials": {"name": "Surowce", "icon": preload("res://assets/ui/icons/materials.svg")},
+	"plants": {"name": "Rośliny i zioła", "icon": preload("res://assets/ui/icons/plants.svg")},
+	"furniture": {"name": "Przedmioty użytkowe", "icon": preload("res://assets/ui/icons/furniture.svg")},
+	"treasures": {"name": "Skarby i kolekcje", "icon": preload("res://assets/ui/icons/treasures.svg")},
+	"books": {"name": "Dokumenty i książki", "icon": preload("res://assets/ui/icons/books.svg")},
+	"toys": {"name": "Zabawki i rozrywka", "icon": preload("res://assets/ui/icons/toys.svg")},
+	"other": {"name": "Pozostałe", "icon": preload("res://assets/ui/icons/other.svg")}
 }
 
 const ITEMS := {

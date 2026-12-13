@@ -20,6 +20,8 @@ const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
 var discovered_item_ids: Array[String] = []
+var tool_durability: Dictionary = {}
+var equipped_tool: String = ""
 const DAY_START_MINUTE := 360
 const BEDTIME_MINUTE := 1260
 var game_minute: float = 0.0
@@ -191,15 +193,60 @@ func save_region(region_id: String, region_data: Dictionary) -> void:
 func update_region(region_id: String, region_data: Dictionary) -> void:
     save_region(region_id, region_data)
 
+func is_tool_item(item_id: String) -> bool:
+    return item_id in ["axe", "pickaxe", "hoe", "sickle", "fishing_rod", "hammer"]
+
+func get_tool_durability(item_id: String) -> int:
+    if not is_tool_item(item_id) or not has_item(item_id):
+        return 0
+    return int(tool_durability.get(item_id, 60))
+
+func equip_tool(item_id: String) -> bool:
+    if not is_tool_item(item_id) or not has_item(item_id) or get_tool_durability(item_id) <= 0:
+        return false
+    equipped_tool = item_id
+    save_game()
+    state_changed.emit()
+    return true
+
+func consume_tool_use(required_tool: String, amount: int = 1) -> bool:
+    if amount <= 0 or equipped_tool != required_tool or not has_item(required_tool):
+        return false
+    var remaining := get_tool_durability(required_tool) - amount
+    if remaining <= 0:
+        remove_item(required_tool, 1)
+        return true
+    tool_durability[required_tool] = remaining
+    save_game()
+    state_changed.emit()
+    return true
+
+func repair_tool(item_id: String) -> bool:
+    if not is_tool_item(item_id) or not has_item(item_id):
+        return false
+    var current := get_tool_durability(item_id)
+    if current >= 60 or not has_item("wood", 1) or not has_item("stone", 1):
+        return false
+    remove_item("wood", 1)
+    remove_item("stone", 1)
+    tool_durability[item_id] = 60
+    save_game()
+    state_changed.emit()
+    return true
+
 func add_item(item_id: String, amount: int = 1) -> bool:
     if item_id.is_empty() or amount <= 0:
         return false
     var current := int(inventory.get(item_id, 0))
+    if is_tool_item(item_id) and current > 0:
+        return false
     if current == 0 and inventory.size() >= INVENTORY_SLOT_LIMIT:
         return false
     if current + amount > ITEM_STACK_LIMIT:
         return false
     inventory[item_id] = current + amount
+    if is_tool_item(item_id):
+        tool_durability[item_id] = 60
     if item_id not in discovered_item_ids:
         discovered_item_ids.append(item_id)
     if item_id == "apple":
@@ -223,6 +270,10 @@ func remove_item(item_id: String, amount: int = 1) -> bool:
         inventory[item_id] = remaining
     if item_id == "apple":
         apples = remaining
+    if is_tool_item(item_id) and remaining <= 0:
+        tool_durability.erase(item_id)
+        if equipped_tool == item_id:
+            equipped_tool = ""
     state_changed.emit()
     save_game()
     return true
@@ -265,6 +316,8 @@ func save_game() -> bool:
         "placed_buildings": placed_buildings,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
+        "tool_durability": tool_durability,
+        "equipped_tool": equipped_tool,
         "game_minute": game_minute,
         "fatigue": fatigue,
         "is_sleeping": is_sleeping,
@@ -301,6 +354,13 @@ func load_game() -> bool:
         if typeof(building) == TYPE_DICTIONARY:
             placed_buildings.append(building)
     inventory = parsed.get("inventory", {})
+    tool_durability = parsed.get("tool_durability", {})
+    equipped_tool = str(parsed.get("equipped_tool", ""))
+    for tool_id in ["axe", "pickaxe", "hoe", "sickle", "fishing_rod", "hammer"]:
+        if int(inventory.get(tool_id, 0)) > 0 and not tool_durability.has(tool_id):
+            tool_durability[tool_id] = 60
+    if not is_tool_item(equipped_tool) or int(inventory.get(equipped_tool, 0)) <= 0:
+        equipped_tool = ""
     discovered_item_ids.clear()
     for discovered_id in parsed.get("discovered_item_ids", []):
         var discovered_key := str(discovered_id)
@@ -334,6 +394,8 @@ func reset_demo() -> void:
     placed_buildings.clear()
     inventory.clear()
     discovered_item_ids.clear()
+    tool_durability.clear()
+    equipped_tool = ""
     _sync_real_clock()
     fatigue = 0.0
     player_is_moving = false

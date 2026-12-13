@@ -64,11 +64,21 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
             cells[y][x] = "grass"
 
     # Główna droga przez region; nad rzeką automatycznie powstaje most.
-    var road_y := rng.randi_range(7, 10)
+    # Stałe punkty styku na granicach zapewniają ciągłość dróg między regionami.
+    # Poziomy trakt biegnie przez y=8, a pionowy przez x=12.
+    var road_y := 8
     for x in range(REGION_WIDTH):
         cells[road_y][x] = "road"
         if abs(x - river_centers[road_y]) <= 1:
             cells[road_y][x] = "bridge"
+
+    for y in range(REGION_HEIGHT):
+        if y == road_y:
+            continue
+        if str(cells[y][12]) in ["river", "water"]:
+            cells[y][12] = "bridge"
+        else:
+            cells[y][12] = "path"
 
     var residents: Array[Dictionary] = []
     var pool: Array = resident_pool.duplicate()

@@ -38,6 +38,7 @@ var world_chunk_manager: Node2D
 var map_panel: PanelContainer
 var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
+var crafting_panel: PanelContainer
 var item_book_panel: PanelContainer
 var item_book_category := "all"
 var pause_menu_overlay: ColorRect
@@ -570,6 +571,12 @@ func _build_journal_and_map(layer: CanvasLayer) -> void:
     inventory_panel.visible = false
     layer.add_child(inventory_panel)
 
+    crafting_panel = PanelContainer.new()
+    crafting_panel.position = Vector2(220, 55)
+    crafting_panel.custom_minimum_size = Vector2(520, 430)
+    crafting_panel.visible = false
+    layer.add_child(crafting_panel)
+
     map_panel = PanelContainer.new()
     map_panel.position = Vector2(120, 55)
     map_panel.custom_minimum_size = Vector2(720, 420)
@@ -614,7 +621,105 @@ func _toggle_journal() -> void:
         map_panel.visible = false
         inventory_panel.visible = false
         item_book_panel.visible = false
+        crafting_panel.visible = false
         _refresh_journal()
+
+
+func _toggle_crafting() -> void:
+    crafting_panel.visible = not crafting_panel.visible
+    if crafting_panel.visible:
+        journal_panel.visible = false
+        map_panel.visible = false
+        inventory_panel.visible = false
+        item_book_panel.visible = false
+        _refresh_crafting()
+
+
+func _refresh_crafting() -> void:
+    for child in crafting_panel.get_children():
+        child.queue_free()
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 8)
+    crafting_panel.add_child(column)
+    _add_panel_header(column, "WARSZTAT RUDIEGO — CRAFTING", _close_crafting_panel)
+    var intro := Label.new()
+    intro.text = "Wybierz recepturę. Składniki zostaną pobrane z plecaka."
+    intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(intro)
+    var recipes := [
+        {"id": "plank", "name": "Deska", "description": "Podstawowy materiał do budowy.", "ingredients": {"wood": 2}, "output": 1},
+        {"id": "house_kit", "name": "Dom — zestaw konstrukcyjny", "description": "Zestaw materiałów do późniejszego wzniesienia domu.", "ingredients": {"plank": 12, "stone": 8}, "output": 1}
+    ]
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(480, 300)
+    column.add_child(scroll)
+    var list := VBoxContainer.new()
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(list)
+    var owned_items: Dictionary = GameState.get_inventory_items()
+    for recipe in recipes:
+        var card := PanelContainer.new()
+        list.add_child(card)
+        var recipe_column := VBoxContainer.new()
+        recipe_column.add_theme_constant_override("separation", 4)
+        card.add_child(recipe_column)
+        var title := Label.new()
+        title.text = str(recipe["name"])
+        title.add_theme_font_size_override("font_size", 17)
+        recipe_column.add_child(title)
+        var description := Label.new()
+        description.text = str(recipe["description"])
+        description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        recipe_column.add_child(description)
+        var enough := true
+        var parts: Array[String] = []
+        var ingredients: Dictionary = recipe["ingredients"]
+        for ingredient_id in ingredients.keys():
+            var amount := int(ingredients[ingredient_id])
+            var owned := int(owned_items.get(ingredient_id, 0))
+            if owned < amount:
+                enough = false
+            parts.append("%s %d/%d" % [_item_display_name(str(ingredient_id)), owned, amount])
+        var materials := Label.new()
+        materials.text = "Potrzebne: " + ", ".join(parts)
+        materials.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        recipe_column.add_child(materials)
+        var craft_button := Button.new()
+        craft_button.text = "Wytwórz"
+        craft_button.disabled = not enough or not GameState.can_add_item(str(recipe["id"]), int(recipe["output"]))
+        craft_button.pressed.connect(_craft_item.bind(recipe))
+        recipe_column.add_child(craft_button)
+    var close_button := Button.new()
+    close_button.text = "Zamknij"
+    close_button.pressed.connect(_close_crafting_panel)
+    column.add_child(close_button)
+
+
+func _craft_item(recipe: Dictionary) -> void:
+    var recipe_id := str(recipe.get("id", ""))
+    var ingredients: Dictionary = recipe.get("ingredients", {})
+    var output_amount := int(recipe.get("output", 1))
+    for ingredient_id in ingredients.keys():
+        if not GameState.has_item(str(ingredient_id), int(ingredients[ingredient_id])):
+            _show_message("Brakuje składników do wytworzenia: " + str(recipe.get("name", recipe_id)))
+            _refresh_crafting()
+            return
+    if not GameState.can_add_item(recipe_id, output_amount):
+        _show_message("Brak miejsca w plecaku na gotowy przedmiot.")
+        _refresh_crafting()
+        return
+    for ingredient_id in ingredients.keys():
+        GameState.remove_item(str(ingredient_id), int(ingredients[ingredient_id]))
+    if GameState.add_item(recipe_id, output_amount):
+        _show_message("Wytworzono: " + str(recipe.get("name", recipe_id)) + ".")
+    else:
+        _show_message("Nie udało się dodać przedmiotu do plecaka.")
+    _refresh_crafting()
+
+
+func _close_crafting_panel() -> void:
+    crafting_panel.hide()
+
 
 func _toggle_inventory() -> void:
     inventory_panel.visible = not inventory_panel.visible
@@ -622,6 +727,7 @@ func _toggle_inventory() -> void:
         journal_panel.visible = false
         map_panel.visible = false
         item_book_panel.visible = false
+        crafting_panel.visible = false
         _refresh_inventory()
 
 func _refresh_inventory() -> void:
@@ -663,7 +769,7 @@ func _refresh_inventory() -> void:
     column.add_child(close_button)
 
 func _item_display_name(item_id: String) -> String:
-    var names := {"apple": "Jabłko", "berries": "Jagody", "mushroom": "Grzyb", "wood": "Drewno", "stone": "Kamień", "herb": "Zioła"}
+    var names := {"apple": "Jabłko", "berries": "Jagody", "mushroom": "Grzyb", "wood": "Drewno", "stone": "Kamień", "herb": "Zioła", "plank": "Deska", "house_kit": "Dom — zestaw konstrukcyjny"}
     return str(names.get(item_id, item_id.replace("_", " ").capitalize()))
 
 func _use_inventory_item(item_id: String) -> void:
@@ -678,6 +784,7 @@ func _toggle_item_book() -> void:
         journal_panel.visible = false
         map_panel.visible = false
         inventory_panel.visible = false
+        crafting_panel.visible = false
         _refresh_item_book()
 
 func _refresh_item_book() -> void:
@@ -820,6 +927,7 @@ func _toggle_map() -> void:
         journal_panel.visible = false
         inventory_panel.visible = false
         item_book_panel.visible = false
+        crafting_panel.visible = false
         _refresh_map()
 
 func _refresh_map() -> void:
@@ -884,6 +992,7 @@ func _build_touch_controls(layer: CanvasLayer) -> void:
     _add_touch_button(controls, "BIEG", Vector2(-132, -225), Vector2(112, 58), "run")
     _add_touch_button(controls, "SKOK", Vector2(-132, -155), Vector2(112, 58), "jump")
     _add_touch_button(controls, "AKCJA", Vector2(-132, -85), Vector2(112, 58), "interact", true)
+    _add_touch_button(controls, "BUDUJ", Vector2(-132, -15), Vector2(112, 58), "build", true)
 
 
 func _add_touch_button(parent: Control, caption: String, offset: Vector2, button_size: Vector2, action: String, is_action_button := false) -> void:
@@ -905,6 +1014,9 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
 
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+    if action == "build":
+        button.pressed.connect(_toggle_crafting)
+        return
     button.button_down.connect(func() -> void:
         button.modulate.a = 0.9
         if action in ["interact", "run", "jump"]:
@@ -1151,6 +1263,8 @@ func _refresh_status() -> void:
         boredom_bar.tooltip_text = "Powtarzanie tych samych czynności zwiększa nudę; różnorodność ją zmniejsza."
     if is_instance_valid(inventory_panel) and inventory_panel.visible:
         _refresh_inventory()
+    if is_instance_valid(crafting_panel) and crafting_panel.visible:
+        _refresh_crafting()
     if is_instance_valid(item_book_panel) and item_book_panel.visible:
         _refresh_item_book()
 

@@ -56,8 +56,8 @@ var _journal_key_latched := false
 func _ready() -> void:
     GameState.load_game()
     NeedsManager.initialize_after_game_load()
-    _build_world()
     _build_player()
+    _build_world()
     _build_building_manager()
     _build_resident()
     _ensure_daily_quests()
@@ -406,6 +406,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         npc.set_meta("work_item", str(profile.get("work_item", "PRZEDMIOTY")))
         npc.position = world_position
         npc.z_index = 2
+        npc.z_as_relative = false
         region_renderer.add_child(npc)
         animal_positions[resident_id] = npc.global_position
 
@@ -420,7 +421,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
             rig_instance.set_script(NPC_RIG_CONTROLLER)
             var species_factor := _get_character_size_factor(character_id)
             CHARACTER_SIZE_MANAGER.fit_to_height(rig_instance, rudi_reference_height, species_factor)
-            rig_instance.call("configure_patrol", current_region.get("terrain", []), 64.0, world_position)
+            rig_instance.call("configure_patrol", region_data.get("terrain", []), 64.0, world_position)
             npc.add_child(rig_instance)
         else:
             # Awaryjny wariant chroni grę, jeśli któregoś riga brakuje.

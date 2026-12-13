@@ -64,7 +64,7 @@ func _build_menu() -> void:
     column.add_child(title)
 
     var subtitle := Label.new()
-    subtitle.text = "i Lisek z Rędzin"
+    subtitle.text = "i Lisek z Rędzin • Wersja 0.2.0"
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     subtitle.add_theme_font_size_override("font_size", 17)
     subtitle.add_theme_color_override("font_color", Color("#65734e"))

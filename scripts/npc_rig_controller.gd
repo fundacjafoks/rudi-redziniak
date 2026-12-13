@@ -149,7 +149,14 @@ func _try_socialize() -> void:
         var direction := nearest.global_position.x - _npc_root.global_position.x
         set_facing(direction)
         _path.clear()
-        _wait_remaining = randf_range(5.0, 10.0)
+        var first_id := str(_npc_root.get_meta("resident_id", ""))
+        var second_id := str(nearest.get_meta("resident_id", ""))
+        _npc_root.set_meta("social_partner_id", second_id)
+        nearest.set_meta("social_partner_id", first_id)
+        _npc_root.set_meta("social_activity", "rozmowa")
+        nearest.set_meta("social_activity", "rozmowa")
+        ResidentSocial.record_npc_conversation(first_id, second_id)
+        _wait_remaining = randf_range(7.0, 13.0)
         play_motion("idle")
     else:
         _choose_next_target()

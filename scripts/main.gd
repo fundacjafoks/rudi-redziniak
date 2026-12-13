@@ -917,7 +917,7 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
             player.set_touch_action(action, false)
     )
     button.tree_exiting.connect(func() -> void:
-        if action == "interact":
+        if action in ["interact", "run", "jump"]:
             Input.action_release(action)
         elif is_instance_valid(player):
             player.set_touch_action(action, false)

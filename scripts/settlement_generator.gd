@@ -1,0 +1,164 @@
+extends RefCounted
+## Deterministyczne rozmieszczanie zabudowy i przypisywanie mieszkańców.
+## Dane są częścią regionu, więc nie znikają podczas streamingu.
+
+const TILE_SIZE := 64.0
+
+static func ensure_region(region: Dictionary) -> Dictionary:
+	if region.is_empty() or not region.has("terrain"):
+		return region
+
+	var changed := false
+	var region_id := str(region.get("region_id", ""))
+	var buildings: Array = region.get("buildings", []).duplicate(true)
+	var terrain: Array = region.get("terrain", []).duplicate(true)
+
+	if not bool(region.get("settlement_generated", false)):
+		buildings = _generate_buildings(region_id, terrain)
+		region["buildings"] = buildings
+		region["settlement_generated"] = true
+		changed = true
+
+		# Zajęte pola są blokowane także dla nawigacji NPC i kolizji gracza.
+		for building in buildings:
+			var cell: Array = building.get("cell", [])
+			var size: Array = building.get("size", [2, 2])
+			if cell.size() < 2 or size.size() < 2:
+				continue
+			for y in range(int(size[1])):
+				for x in range(int(size[0])):
+					var tx := int(cell[0]) + x
+					var ty := int(cell[1]) + y
+					if ty >= 0 and ty < terrain.size() and tx >= 0 and tx < terrain[ty].size():
+						terrain[ty][tx] = "building"
+		region["terrain"] = terrain
+
+	var residents: Array = region.get("residents", []).duplicate(true)
+	var homes: Array = []
+	var workplaces: Array = []
+	for building in buildings:
+		var kind := str(building.get("type", ""))
+		if kind == "house":
+			homes.append(building)
+		elif kind in ["workshop", "shop", "farm", "inn"]:
+			workplaces.append(building)
+
+	var home_index := 0
+	for index in range(residents.size()):
+		var resident: Dictionary = residents[index].duplicate(true)
+		if not resident.has("resident_type"):
+			var is_traveler := false
+			if region_id == "redziny_start":
+				is_traveler = index > 0
+			else:
+				var roll := int(hash(region_id + ":traveler:" + str(resident.get("resident_id", index)))) % 100
+				is_traveler = homes.is_empty() or roll < 24
+			resident["resident_type"] = "traveler" if is_traveler else "settler"
+			changed = true
+
+		if str(resident.get("resident_type", "settler")) == "traveler":
+			resident["home_building_id"] = ""
+			resident["work_building_id"] = ""
+			resident["workplace"] = "wędrowiec"
+			resident["travel_radius"] = 5
+		else:
+			if not resident.has("home_building_id") or str(resident.get("home_building_id", "")).is_empty():
+				if home_index < homes.size():
+					var home: Dictionary = homes[home_index]
+					resident["home_building_id"] = str(home.get("building_id", ""))
+					var home_cell: Array = home.get("cell", [1, 1])
+					var home_size: Array = home.get("size", [2, 2])
+					resident["home_cell"] = [int(home_cell[0]) + int(home_size[0]) / 2, int(home_cell[1]) + int(home_size[1]) / 2]
+					home_index += 1
+				else:
+					# Bez wolnego domu postać staje się wędrowcem, a nie bezdomnym osadnikiem.
+					resident["resident_type"] = "traveler"
+					resident["home_building_id"] = ""
+					resident["work_building_id"] = ""
+					resident["workplace"] = "wędrowiec"
+					resident["travel_radius"] = 5
+
+			if str(resident.get("resident_type", "settler")) == "settler" and not workplaces.is_empty():
+				var work: Dictionary = workplaces[index % workplaces.size()]
+				resident["work_building_id"] = str(work.get("building_id", ""))
+				var work_cell: Array = work.get("cell", [1, 1])
+				var work_size: Array = work.get("size", [2, 2])
+				resident["work_cell"] = [int(work_cell[0]) + int(work_size[0]) / 2, int(work_cell[1]) + int(work_size[1]) / 2]
+				resident["workplace"] = str(work.get("type", "warsztat"))
+		residents[index] = resident
+
+	if region.get("residents", []) != residents:
+		region["residents"] = residents
+		changed = true
+	if changed:
+		region["settlement_version"] = 1
+	return region
+
+static func _generate_buildings(region_id: String, terrain: Array) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash("rudi-settlement:" + region_id))
+	var target_count := 0
+	if region_id == "redziny_start":
+		target_count = 5
+	elif rng.randf() < 0.42:
+		target_count = rng.randi_range(2, 3)
+	if target_count == 0:
+		return []
+
+	var definitions := [
+		{"type": "house", "name": "Dom mieszkańca", "size": [2, 2]},
+		{"type": "house", "name": "Dom mieszkańca", "size": [2, 2]},
+		{"type": "workshop", "name": "Warsztat", "size": [3, 2]},
+		{"type": "shop", "name": "Sklepik", "size": [2, 2]},
+		{"type": "farm", "name": "Gospodarstwo", "size": [3, 2]},
+		{"type": "inn", "name": "Karczma", "size": [3, 2]}
+	]
+	var candidates: Array[Vector2i] = []
+	for y in range(2, mini(terrain.size() - 2, 14)):
+		var row: Array = terrain[y]
+		for x in range(2, mini(row.size() - 2, 22)):
+			candidates.append(Vector2i(x, y))
+	for i in range(candidates.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var temp := candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = temp
+
+	var result: Array = []
+	var occupied: Array[Vector2i] = []
+	for definition_index in range(mini(target_count, definitions.size())):
+		var definition: Dictionary = definitions[definition_index]
+		var size: Array = definition["size"]
+		var placed := false
+		for candidate in candidates:
+			var fits := true
+			for y in range(int(size[1])):
+				for x in range(int(size[0])):
+					var tx := candidate.x + x
+					var ty := candidate.y + y
+					if ty >= terrain.size() or tx >= terrain[ty].size():
+						fits = false
+						continue
+					if str(terrain[ty][tx]) not in ["grass", "flower"]:
+						fits = false
+					if occupied.has(Vector2i(tx, ty)):
+						fits = false
+			if not fits:
+				continue
+			for y in range(int(size[1])):
+				for x in range(int(size[0])):
+					occupied.append(Vector2i(candidate.x + x, candidate.y + y))
+			result.append({
+				"building_id": region_id + ":building:" + str(result.size()),
+				"type": str(definition["type"]),
+				"name": str(definition["name"]),
+				"cell": [candidate.x, candidate.y],
+				"size": size.duplicate(),
+				"level": 1,
+				"built": true
+			})
+			placed = true
+			break
+		if not placed:
+			continue
+	return result

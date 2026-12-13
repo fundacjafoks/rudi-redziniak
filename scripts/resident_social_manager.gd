@@ -9,6 +9,12 @@ const PERSONALITIES := {
 }
 const PERSONALITY_KEYS := ["spokojny", "pracowity", "towarzyski", "ciekawski"]
 const EVENT_NAMES := ["Sąsiedzki piknik", "Wspólne porządki", "Targ wymiany", "Spacer odkrywców"]
+const PERSONAL_HISTORIES := {
+	"spokojny": ["Lubię pomagać innym, bo kiedyś sąsiedzi pomogli mojej rodzinie.", "Najlepiej wspominam spokojne dni, gdy cała osada trzymała się razem."],
+	"pracowity": ["Od dawna marzę o tym, by moje rzemiosło służyło całej osadzie.", "Nauczyłem się zawodu od bliskich i chcę przekazać tę wiedzę dalej."],
+	"towarzyski": ["Wiele zawdzięczam przyjaciołom poznanym podczas wspólnych wypraw.", "Zbieram opowieści mieszkańców i lubię łączyć ludzi."],
+	"ciekawski": ["Kiedyś znalazłem tajemniczy ślad i odtąd chcę poznawać świat.", "Zawsze szukam odpowiedzi na pytania o historię naszej okolicy."]
+}
 
 func ensure_resident(profile: Dictionary, seed_value: int) -> Dictionary:
 	var resident_id := str(profile.get("resident_id", ""))
@@ -19,6 +25,10 @@ func ensure_resident(profile: Dictionary, seed_value: int) -> Dictionary:
 	rng.seed = absi(seed_value)
 	var personality := str(memory.get("personality", PERSONALITY_KEYS[rng.randi_range(0, PERSONALITY_KEYS.size() - 1)]))
 	memory["personality"] = personality
+	var histories: Array = PERSONAL_HISTORIES.get(personality, PERSONAL_HISTORIES["spokojny"])
+	if not memory.has("backstory"):
+		memory["backstory"] = histories[rng.randi_range(0, histories.size() - 1)]
+	profile["backstory"] = str(memory["backstory"])
 	memory["meetings"] = int(memory.get("meetings", 0))
 	memory["friendship"] = int(memory.get("friendship", 0))
 	memory["last_met_day"] = str(memory.get("last_met_day", ""))
@@ -98,7 +108,7 @@ func get_story_task(profile: Dictionary) -> Dictionary:
 	if task.is_empty():
 		var job := str(profile.get("occupation", "mieszkaniec")).to_lower()
 		var item := str(profile.get("work_item", "potrzebnych materiałów")).to_lower()
-		task = {"id": "story_" + resident_id, "title": "Pomóż " + str(profile.get("name", "mieszkańcowi")), "description": "Jako " + job + " potrzebuję " + item + ". Pomóż mi zdobyć potrzebne zapasy i poznaj moją historię.", "status": "available", "resident_id": resident_id, "kind": "profession_story"}
+		task = {"id": "story_" + resident_id, "title": "Pomóż " + str(profile.get("name", "mieszkańcowi")), "description": str(memory.get("backstory", "Chcę opowiedzieć ci moją historię.")) + " Jako " + job + " potrzebuję " + item + ". Pomóż mi zdobyć potrzebne zapasy, a opowiem ci więcej.", "status": "available", "resident_id": resident_id, "kind": "profession_story"}
 		memory["story_task"] = task
 		GameState.resident_memories[resident_id] = memory
 		GameState.save_game()

@@ -68,7 +68,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 					resident["home_building_id"] = str(home.get("building_id", ""))
 					var home_cell: Array = home.get("cell", [1, 1])
 					var home_size: Array = home.get("size", [2, 2])
-					resident["home_cell"] = [int(home_cell[0]) + int(home_size[0]) / 2, int(home_cell[1]) + int(home_size[1]) / 2]
+					resident["home_cell"] = [int(home_cell[0]) + (int(home_size[0]) - 1) / 2, int(home_cell[1]) + (int(home_size[1]) - 1) / 2]
 					home_index += 1
 				else:
 					# Bez wolnego domu postać staje się wędrowcem, a nie bezdomnym osadnikiem.
@@ -83,7 +83,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 				resident["work_building_id"] = str(work.get("building_id", ""))
 				var work_cell: Array = work.get("cell", [1, 1])
 				var work_size: Array = work.get("size", [2, 2])
-				resident["work_cell"] = [int(work_cell[0]) + int(work_size[0]) / 2, int(work_cell[1]) + int(work_size[1]) / 2]
+				resident["work_cell"] = [int(work_cell[0]) + (int(work_size[0]) - 1) / 2, int(work_cell[1]) + (int(work_size[1]) - 1) / 2]
 				resident["workplace"] = str(work.get("type", "warsztat"))
 		residents[index] = resident
 

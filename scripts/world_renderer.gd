@@ -4,13 +4,14 @@ extends Node2D
 ## aby ograniczyć liczbę węzłów fizyki na Web i Androidzie.
 
 const TILE_SIZE := 64.0
-const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water"]
+const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water", "building"]
 var region_data: Dictionary = {}
 
 func setup(data: Dictionary) -> void:
 	region_data = data.duplicate(true)
 	_build_terrain_collisions()
 	_build_resource_nodes()
+	_build_generated_buildings()
 	queue_redraw()
 
 func _build_resource_nodes() -> void:
@@ -45,6 +46,86 @@ func _build_resource_nodes() -> void:
 		highlight.color = Color("#fff1a8")
 		node.add_child(highlight)
 		add_child(node)
+
+
+func _build_generated_buildings() -> void:
+	for building_data in region_data.get("buildings", []):
+		if not bool(building_data.get("built", true)):
+			continue
+		var cell: Array = building_data.get("cell", [])
+		var footprint: Array = building_data.get("size", [2, 2])
+		if cell.size() < 2 or footprint.size() < 2:
+			continue
+		var width := float(int(footprint[0])) * TILE_SIZE
+		var height := float(int(footprint[1])) * TILE_SIZE
+		var building := Node2D.new()
+		building.name = "Building_" + str(building_data.get("building_id", "unknown")).replace(":", "_")
+		building.position = Vector2(float(cell[0]) * TILE_SIZE, float(cell[1]) * TILE_SIZE)
+		building.z_index = 1
+		building.set_meta("building_id", str(building_data.get("building_id", "")))
+		building.set_meta("building_type", str(building_data.get("type", "")))
+		building.set_meta("building_name", str(building_data.get("name", "Budynek")))
+
+		var body := Polygon2D.new()
+		body.name = "Walls"
+		body.polygon = PackedVector2Array([
+			Vector2(5, 23), Vector2(width - 5, 23),
+			Vector2(width - 5, height), Vector2(5, height)
+		])
+		var kind := str(building_data.get("type", "house"))
+		match kind:
+			"workshop": body.color = Color("#a77a4d")
+			"shop": body.color = Color("#d0b16d")
+			"farm": body.color = Color("#b58a54")
+			"inn": body.color = Color("#b76d4b")
+			_: body.color = Color("#c58c5a")
+		building.add_child(body)
+
+		var roof := Polygon2D.new()
+		roof.name = "Roof"
+		roof.polygon = PackedVector2Array([
+			Vector2(0, 27), Vector2(width * 0.5, 2),
+			Vector2(width, 27), Vector2(width - 4, 39),
+			Vector2(4, 39)
+		])
+		match kind:
+			"workshop": roof.color = Color("#536d48")
+			"shop": roof.color = Color("#8d543c")
+			"farm": roof.color = Color("#8c4739")
+			"inn": roof.color = Color("#6d493e")
+			_: roof.color = Color("#874b35")
+		building.add_child(roof)
+
+		var door := Polygon2D.new()
+		door.name = "Door"
+		var door_x := width * 0.5 - 8.0
+		door.polygon = PackedVector2Array([
+			Vector2(door_x, height - 27), Vector2(door_x + 16, height - 27),
+			Vector2(door_x + 16, height), Vector2(door_x, height)
+		])
+		door.color = Color("#593b2b")
+		building.add_child(door)
+
+		for window_x in [width * 0.22, width * 0.72]:
+			var window := Polygon2D.new()
+			window.polygon = PackedVector2Array([
+				Vector2(window_x - 7, height - 48), Vector2(window_x + 7, height - 48),
+				Vector2(window_x + 7, height - 34), Vector2(window_x - 7, height - 34)
+			])
+			window.color = Color("#a9d8df")
+			building.add_child(window)
+
+		var sign := Label.new()
+		sign.text = str(building_data.get("name", "Budynek"))
+		sign.position = Vector2(0, -13)
+		sign.size = Vector2(width, 18)
+		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sign.add_theme_font_size_override("font_size", 9)
+		sign.add_theme_color_override("font_color", Color("#fff4d6"))
+		sign.add_theme_color_override("font_outline_color", Color("#3d3026"))
+		sign.add_theme_constant_override("outline_size", 3)
+		building.add_child(sign)
+		add_child(building)
 
 func _build_terrain_collisions() -> void:
 	# Łączymy ciągłe przeszkody w każdym rzędzie w jeden CollisionShape2D.

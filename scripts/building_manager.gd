@@ -25,7 +25,9 @@ func initialize(manager: Node2D, player_node: CharacterBody2D) -> void:
 	world_manager = manager
 	player = player_node
 	for entry in GameState.placed_buildings:
-		_spawn_building(str(entry.get("kit","")), Vector2(entry.get("position",Vector2.ZERO)), false)
+		var saved_position: Array = entry.get("position",[0.0,0.0])
+		if saved_position.size() >= 2:
+			_spawn_building(str(entry.get("kit","")), Vector2(float(saved_position[0]),float(saved_position[1])), false)
 
 func _process(_delta: float) -> void:
 	if selected_kit.is_empty():

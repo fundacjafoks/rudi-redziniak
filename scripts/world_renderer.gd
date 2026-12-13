@@ -10,7 +10,43 @@ var region_data: Dictionary = {}
 func setup(data: Dictionary) -> void:
 	region_data = data.duplicate(true)
 	_build_terrain_collisions()
+	_build_resource_nodes()
 	queue_redraw()
+
+func _build_resource_nodes() -> void:
+	for resource_data in region_data.get("resources", []):
+		if bool(resource_data.get("collected", false)):
+			continue
+		var cell: Array = resource_data.get("cell", [])
+		if cell.size() < 2:
+			continue
+		var node := Area2D.new()
+		node.name = "Resource_" + str(resource_data.get("id", "")).replace(":", "_")
+		node.add_to_group("world_resources")
+		node.position = Vector2((int(cell[0]) + 0.5) * TILE_SIZE, (int(cell[1]) + 0.5) * TILE_SIZE)
+		node.set_meta("resource_id", str(resource_data.get("id", "")))
+		node.set_meta("region_id", str(region_data.get("region_id", "")))
+		node.set_meta("item_id", str(resource_data.get("item_id", "")))
+		node.set_meta("amount", int(resource_data.get("amount", 1)))
+		node.set_meta("required_tool", str(resource_data.get("required_tool", "")))
+		node.set_meta("prompt", str(resource_data.get("prompt", "Zbierz surowiec")))
+		var marker := Polygon2D.new()
+		marker.polygon = PackedVector2Array([Vector2(0,-12),Vector2(10,-2),Vector2(7,10),Vector2(-7,10),Vector2(-10,-2)])
+		var resource_type := str(resource_data.get("type", ""))
+		match resource_type:
+			"branch": marker.color = Color("#8b5a32")
+			"loose_stone", "rock_vein": marker.color = Color("#a6aaa8")
+			"herb": marker.color = Color("#4b9b52")
+			"berries": marker.color = Color("#a73568")
+			"tree": marker.color = Color("#397b42")
+		node.add_child(marker)
+		var highlight := Label.new()
+		highlight.text = "✦"
+		highlight.position = Vector2(-7,-25)
+		highlight.add_theme_font_size_override("font_size", 12)
+		highlight.add_theme_color_override("font_color", Color("#fff1a8"))
+		node.add_child(highlight)
+		add_child(node)
 
 func _build_terrain_collisions() -> void:
 	# Łączymy ciągłe przeszkody w każdym rzędzie w jeden CollisionShape2D.

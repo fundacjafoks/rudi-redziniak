@@ -435,6 +435,8 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         npc.set_meta("resident_name", generated_name)
         npc.set_meta("occupation", str(profile.get("occupation", "MIESZKANIEC")))
         npc.set_meta("work_item", str(profile.get("work_item", "PRZEDMIOTY")))
+        npc.set_meta("personality", str(profile.get("personality", "spokojny")))
+        npc.set_meta("community_event", ResidentSocial.get_region_event(str(region_data.get("region_id", "")), Time.get_date_string_from_system()))
         npc.position = world_position
         npc.z_index = 2
         npc.z_as_relative = false
@@ -1225,7 +1227,15 @@ func _talk_to_animal(cid: String) -> void:
             break
     var memory := ResidentSocial.record_rudi_meeting(cid)
     var personality_label := str(profile.get("personality_label", "Spokojny"))
-    var greeting := resident_name + " (" + occupation.to_lower() + ", " + personality_label.to_lower() + "): " + ResidentSocial.get_rudi_dialogue(profile) + " Właśnie " + activity_label + ". "
+    var community_event: Dictionary = {}
+    for npc in get_tree().get_nodes_in_group("animal_npcs"):
+        if str(npc.get_meta("resident_id", "")) == cid:
+            community_event = npc.get_meta("community_event", {})
+            break
+    var event_text := ""
+    if not community_event.is_empty() and int(GameState.game_minute) % 1440 >= 17 * 60 and int(GameState.game_minute) % 1440 < 19 * 60:
+        event_text = " Dziś odbywa się wydarzenie: " + str(community_event.get("name", "spotkanie mieszkańców")) + ". "
+    var greeting := resident_name + " (" + occupation.to_lower() + ", " + personality_label.to_lower() + "): " + ResidentSocial.get_rudi_dialogue(profile) + " Właśnie " + activity_label + ". " + event_text
     var quest := GameState.get_daily_quest(cid)
     if quest.is_empty():
         var story_task := ResidentSocial.get_story_task(profile)

@@ -60,7 +60,6 @@ func _ready() -> void:
     _build_player()
     _build_building_manager()
     _build_resident()
-    _build_animal_friends()
     _ensure_daily_quests()
     _build_apple()
     _build_interface()
@@ -228,6 +227,7 @@ func _build_world() -> void:
     world_chunk_manager = WORLD_CHUNK_MANAGER.new()
     world_chunk_manager.name = "WorldChunkManager"
     add_child(world_chunk_manager)
+    world_chunk_manager.region_attached.connect(_on_world_region_attached)
     world_chunk_manager.initialize(current_region, resident_pool)
 
     var title := Label.new()
@@ -368,13 +368,14 @@ func _get_character_size_factor(character_id: String) -> float:
     return float(species_factors.get(character_id, 1.0))
 
 
-func _build_animal_friends() -> void:
+func _on_world_region_attached(region_renderer: Node2D, region_data: Dictionary, coordinate: Vector2i) -> void:
+    _build_animal_friends(region_data, region_renderer, coordinate)
+
+func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coordinate: Vector2i) -> void:
     # Każdy mieszkaniec korzysta ze wspólnej sceny szkieletowej Godot 4.
     # Dane tożsamości i zadań pozostają powiązane z unikalnym resident_id.
-    animal_positions.clear()
-    animal_profiles.clear()
     var used_names: Array[String] = []
-    for resident_data in current_region.get("residents", []):
+    for resident_data in region_data.get("residents", []):
         var resident_id := str(resident_data.get("resident_id", ""))
         var character_id := str(resident_data.get("character_id", ""))
         if resident_id.is_empty() or character_id.is_empty():
@@ -394,7 +395,6 @@ func _build_animal_friends() -> void:
         if cell.size() < 2:
             continue
         var world_position := Vector2((int(cell[0]) + 0.5) * 64.0, (int(cell[1]) + 0.5) * 64.0)
-        animal_positions[resident_id] = world_position
 
         var npc := Area2D.new()
         npc.name = "Mieszkaniec_" + resident_id.replace(":", "_")
@@ -406,7 +406,8 @@ func _build_animal_friends() -> void:
         npc.set_meta("work_item", str(profile.get("work_item", "PRZEDMIOTY")))
         npc.position = world_position
         npc.z_index = 2
-        add_child(npc)
+        region_renderer.add_child(npc)
+        animal_positions[resident_id] = npc.global_position
 
         # Najpierw próbujemy załadować pełny rig z warstw PNG i animacjami.
         var rig_path := "res://assets/characters/%s/animations/rig/%s_rig.tscn" % [character_id, character_id]
@@ -1177,6 +1178,7 @@ func _talk_to_animal(cid: String) -> void:
     var greeting := resident_name + " (" + occupation.to_lower() + "): "
     var quest := GameState.get_daily_quest(cid)
     if quest.is_empty():
+        _show_message(greeting + "Miło cię poznać! Rozgość się w naszej okolicy.")
         return
     var status := str(quest.get("status", "available"))
     if status == "completed":

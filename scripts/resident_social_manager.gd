@@ -1,0 +1,95 @@
+extends Node
+## Trwała pamięć mieszkańców, relacje, rozmowy i lokalne wydarzenia.
+
+const PERSONALITIES := {
+	"spokojny": {"label": "Spokojny", "style": "mówi łagodnie i bez pośpiechu", "greetings": ["Dobrze, że jesteś. Miło na chwilę przystanąć.", "Lubię takie spokojne spotkania."]},
+	"pracowity": {"label": "Pracowity", "style": "chętnie opowiada o swojej pracy", "greetings": ["Właśnie planuję kolejne zadanie. Może mi pomożesz?", "Zawsze znajdzie się coś ciekawego do zrobienia."]},
+	"towarzyski": {"label": "Towarzyski", "style": "łatwo nawiązuje rozmowę", "greetings": ["Rudi! Świetnie, że jesteś. Co u ciebie słychać?", "Chodź, opowiem ci, co słychać u sąsiadów!"]},
+	"ciekawski": {"label": "Ciekawski", "style": "zadaje pytania i interesuje się światem", "greetings": ["Widziałeś coś ciekawego podczas wędrówki?", "Zastanawiam się, co kryje się za następnym wzgórzem."]}
+}
+const PERSONALITY_KEYS := ["spokojny", "pracowity", "towarzyski", "ciekawski"]
+const EVENT_NAMES := ["Sąsiedzki piknik", "Wspólne porządki", "Targ wymiany", "Spacer odkrywców"]
+
+func ensure_resident(profile: Dictionary, seed_value: int) -> Dictionary:
+	var resident_id := str(profile.get("resident_id", ""))
+	if resident_id.is_empty():
+		return profile
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(seed_value)
+	var personality := str(memory.get("personality", PERSONALITY_KEYS[rng.randi_range(0, PERSONALITY_KEYS.size() - 1)]))
+	memory["personality"] = personality
+	memory["meetings"] = int(memory.get("meetings", 0))
+	memory["friendship"] = int(memory.get("friendship", 0))
+	memory["last_met_day"] = str(memory.get("last_met_day", ""))
+	memory["npc_friends"] = memory.get("npc_friends", {})
+	memory["story_task"] = memory.get("story_task", {})
+	GameState.resident_memories[resident_id] = memory
+	profile["personality"] = personality
+	profile["personality_label"] = str(PERSONALITIES.get(personality, PERSONALITIES["spokojny"]).get("label", "Spokojny"))
+	profile["friendship"] = int(memory["friendship"])
+	return profile
+
+func record_rudi_meeting(resident_id: String) -> Dictionary:
+	if resident_id.is_empty():
+		return {}
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var today := Time.get_date_string_from_system()
+	if str(memory.get("last_met_day", "")) != today:
+		memory["meetings"] = int(memory.get("meetings", 0)) + 1
+		memory["friendship"] = mini(100, int(memory.get("friendship", 0)) + 2)
+		memory["last_met_day"] = today
+	GameState.resident_memories[resident_id] = memory
+	GameState.save_game()
+	return memory
+
+func get_rudi_dialogue(profile: Dictionary) -> String:
+	var resident_id := str(profile.get("resident_id", ""))
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+	var personality := str(memory.get("personality", profile.get("personality", "spokojny")))
+	var data: Dictionary = PERSONALITIES.get(personality, PERSONALITIES["spokojny"])
+	var greetings: Array = data.get("greetings", ["Witaj!"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash("%s:%s:%d" % [resident_id, Time.get_date_string_from_system(), int(memory.get("meetings", 0))]))
+	var greeting := str(greetings[rng.randi_range(0, greetings.size() - 1)])
+	var friendship := int(memory.get("friendship", 0))
+	if friendship >= 30:
+		greeting = "Przyjacielu, " + greeting.to_lower()
+	elif int(memory.get("meetings", 0)) > 1:
+		greeting = "Miło znów cię widzieć! " + greeting
+	return greeting
+
+func record_npc_conversation(first_id: String, second_id: String) -> void:
+	if first_id.is_empty() or second_id.is_empty() or first_id == second_id:
+		return
+	_update_npc_friendship(first_id, second_id)
+	_update_npc_friendship(second_id, first_id)
+
+func _update_npc_friendship(owner_id: String, friend_id: String) -> void:
+	var memory: Dictionary = GameState.resident_memories.get(owner_id, {}).duplicate(true)
+	var friends: Dictionary = memory.get("npc_friends", {}).duplicate(true)
+	friends[friend_id] = mini(100, int(friends.get(friend_id, 0)) + 1)
+	memory["npc_friends"] = friends
+	GameState.resident_memories[owner_id] = memory
+
+func get_region_event(region_id: String, day_key: String) -> Dictionary:
+	if region_id.is_empty():
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash("resident-event:%s:%s" % [region_id, day_key]))
+	return {"id": "%s:%s" % [region_id, day_key], "name": EVENT_NAMES[rng.randi_range(0, EVENT_NAMES.size() - 1)], "time": "17:00–19:00", "description": "Mieszkańcy spotykają się, by wspólnie spędzić czas i pomóc sąsiadom."}
+
+func get_story_task(profile: Dictionary) -> Dictionary:
+	var resident_id := str(profile.get("resident_id", ""))
+	if resident_id.is_empty():
+		return {}
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var task: Dictionary = memory.get("story_task", {})
+	if task.is_empty():
+		var job := str(profile.get("occupation", "mieszkaniec")).to_lower()
+		var item := str(profile.get("work_item", "potrzebnych materiałów")).to_lower()
+		task = {"id": "story_" + resident_id, "title": "Pomóż " + str(profile.get("name", "mieszkańcowi")), "description": "Jako " + job + " potrzebuję " + item + ". Pomóż mi zdobyć potrzebne zapasy i poznaj moją historię.", "status": "available", "resident_id": resident_id, "kind": "profession_story"}
+		memory["story_task"] = task
+		GameState.resident_memories[resident_id] = memory
+		GameState.save_game()
+	return task.duplicate(true)

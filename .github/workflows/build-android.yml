@@ -87,6 +87,13 @@ jobs:
             exit 1
           fi
 
+      - name: Smoke-test new Lisek rig and animations
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/lisek_rig_smoke_test.gd 2>&1 | tee lisek-rig-test.log
+          grep -q "LISEK_RIG_SMOKE_TEST_OK" lisek-rig-test.log
+
       - name: Create Android debug keystore for Godot validation
         run: |
           set -euo pipefail

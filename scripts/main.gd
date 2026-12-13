@@ -899,18 +899,20 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.offset_right = offset.x + button_size.x
     button.offset_bottom = offset.y + button_size.y
     button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
-    button.modulate = Color(1, 1, 1, 0.88)
+    button.modulate = Color(1, 1, 1, 0.5)
     parent.add_child(button)
 
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     button.button_down.connect(func() -> void:
+        button.modulate.a = 0.9
         if action in ["interact", "run", "jump"]:
             Input.action_press(action)
         elif is_instance_valid(player):
             player.set_touch_action(action, true)
     )
     button.button_up.connect(func() -> void:
+        button.modulate.a = 0.5
         if action in ["interact", "run", "jump"]:
             Input.action_release(action)
         elif is_instance_valid(player):

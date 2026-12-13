@@ -139,7 +139,7 @@ func _is_buildable_tile(tile_x: int, tile_y: int) -> bool:
 	for renderer in world_manager.loaded_renderers.values():
 		if not is_instance_valid(renderer):
 			continue
-		var local := world_point - renderer.position
+		var local: Vector2 = world_point - renderer.position
 		var region: Dictionary = renderer.region_data
 		var terrain: Array = region.get("terrain",[])
 		var x := floori(local.x/TILE)

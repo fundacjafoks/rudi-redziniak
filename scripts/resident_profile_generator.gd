@@ -36,7 +36,7 @@ static func generate_profile(character_id: String, seed_value: int, used_names: 
 	var choices: Array = PROFESSIONS.get(species, [["MIESZKANIEC", "PRZEDMIOTY"]])
 	var occupation: Array = choices[rng.randi_range(0, choices.size() - 1)]
 	var personality_keys := ["spokojny", "pracowity", "towarzyski", "ciekawski"]
-	var personality := personality_keys[rng.randi_range(0, personality_keys.size() - 1)]
+	var personality: String = str(personality_keys[rng.randi_range(0, personality_keys.size() - 1)])
 	return {
 		"name": name,
 		"personality": personality,

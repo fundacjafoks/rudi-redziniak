@@ -32,6 +32,17 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 					if ty >= 0 and ty < terrain.size() and tx >= 0 and tx < terrain[ty].size():
 						terrain[ty][tx] = "building"
 		region["terrain"] = terrain
+		var remaining_resources: Array = []
+		for resource in region.get("resources", []):
+			var resource_cell: Array = resource.get("cell", [])
+			if resource_cell.size() < 2:
+				continue
+			var ry := int(resource_cell[1])
+			var rx := int(resource_cell[0])
+			if ry >= 0 and ry < terrain.size() and rx >= 0 and rx < terrain[ry].size() and str(terrain[ry][rx]) == "building":
+				continue
+			remaining_resources.append(resource)
+		region["resources"] = remaining_resources
 
 	var residents: Array = region.get("residents", []).duplicate(true)
 	var homes: Array = []

@@ -62,8 +62,10 @@ func _generate_and_attach(coordinate: Vector2i) -> void:
 
 func _attach_region(coordinate: Vector2i, region: Dictionary) -> void:
     region = WorldGenerator.ensure_region_residents(region, resident_pool)
+    var previous_settlement_version := int(region.get("settlement_version", 0))
     region = SETTLEMENT_GENERATOR.ensure_region(region)
-    GameState.save_region(str(region.get("region_id", "")), region)
+    if int(region.get("settlement_version", 0)) != previous_settlement_version:
+        GameState.save_region(str(region.get("region_id", "")), region)
     var key := _chunk_key(coordinate)
     if loaded_renderers.has(key):
         return

@@ -3,17 +3,17 @@ extends RefCounted
 ## Identyfikatory są stabilne i niezależne od nazw wyświetlanych.
 
 const CATEGORIES := {
-	"food": {"name": "Żywność", "icon": "🍎"},
-	"drinks": {"name": "Napoje", "icon": "💧"},
-	"clothing": {"name": "Ubrania", "icon": "👕"},
-	"tools": {"name": "Narzędzia", "icon": "🛠️"},
-	"materials": {"name": "Surowce", "icon": "🪵"},
-	"plants": {"name": "Rośliny i zioła", "icon": "🌿"},
-	"furniture": {"name": "Przedmioty użytkowe", "icon": "🪑"},
-	"treasures": {"name": "Skarby i kolekcje", "icon": "💎"},
-	"books": {"name": "Dokumenty i książki", "icon": "📚"},
-	"toys": {"name": "Zabawki i rozrywka", "icon": "🧸"},
-	"other": {"name": "Pozostałe", "icon": "✨"}
+	"food": {"name": "Żywność", "icon": "res://assets/ui/icons/food.svg"},
+	"drinks": {"name": "Napoje", "icon": "res://assets/ui/icons/drinks.svg"},
+	"clothing": {"name": "Ubrania", "icon": "res://assets/ui/icons/clothing.svg"},
+	"tools": {"name": "Narzędzia", "icon": "res://assets/ui/icons/tools.svg"},
+	"materials": {"name": "Surowce", "icon": "res://assets/ui/icons/materials.svg"},
+	"plants": {"name": "Rośliny i zioła", "icon": "res://assets/ui/icons/plants.svg"},
+	"furniture": {"name": "Przedmioty użytkowe", "icon": "res://assets/ui/icons/furniture.svg"},
+	"treasures": {"name": "Skarby i kolekcje", "icon": "res://assets/ui/icons/treasures.svg"},
+	"books": {"name": "Dokumenty i książki", "icon": "res://assets/ui/icons/books.svg"},
+	"toys": {"name": "Zabawki i rozrywka", "icon": "res://assets/ui/icons/toys.svg"},
+	"other": {"name": "Pozostałe", "icon": "res://assets/ui/icons/other.svg"}
 }
 
 const ITEMS := {

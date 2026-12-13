@@ -1015,6 +1015,12 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     if action == "build":
+        button.button_down.connect(func() -> void:
+            button.modulate.a = 0.9
+        )
+        button.button_up.connect(func() -> void:
+            button.modulate.a = 0.5
+        )
         button.pressed.connect(_toggle_crafting)
         return
     button.button_down.connect(func() -> void:
@@ -1307,6 +1313,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
         inventory_panel.hide()
     elif is_instance_valid(item_book_panel) and item_book_panel.visible:
         item_book_panel.hide()
+    elif is_instance_valid(crafting_panel) and crafting_panel.visible:
+        crafting_panel.hide()
     else:
         return
     get_viewport().set_input_as_handled()

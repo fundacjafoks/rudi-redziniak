@@ -940,7 +940,10 @@ func _refresh_item_book() -> void:
         var count := _count_discovered_in_category(str(category_id), discovered)
         var category_data: Dictionary = ITEM_CATALOG.get_category(str(category_id))
         var category_button := Button.new()
-        category_button.text = "%s %s  ·  %d" % [str(category_data.get("icon", "")), str(category_data.get("name", "")), count]
+        category_button.text = "%s  ·  %d" % [str(category_data.get("name", "")), count]
+        var category_icon: Variant = category_data.get("icon", null)
+        if category_icon is Texture2D:
+            category_button.icon = category_icon
         category_button.pressed.connect(_select_item_book_category.bind(str(category_id)))
         category_row.add_child(category_button)
 

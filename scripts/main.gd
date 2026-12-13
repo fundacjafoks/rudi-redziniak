@@ -224,6 +224,8 @@ func _build_world() -> void:
         add_child(error_label)
         return
 
+    current_region = WorldGenerator.ensure_region_residents(current_region, resident_pool)
+
     world_chunk_manager = WORLD_CHUNK_MANAGER.new()
     world_chunk_manager.name = "WorldChunkManager"
     add_child(world_chunk_manager)

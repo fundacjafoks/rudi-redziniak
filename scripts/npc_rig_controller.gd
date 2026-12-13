@@ -6,7 +6,7 @@ extends Node2D
 @export var pause_min: float = 1.2
 @export var pause_max: float = 3.0
 
-const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water"]
+const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water", "building"]
 
 var _animation_player: AnimationPlayer
 var _active_motion := ""

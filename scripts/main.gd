@@ -807,7 +807,7 @@ func _refresh_inventory() -> void:
                 item_row.add_child(equip_button)
                 var repair_button := Button.new()
                 repair_button.text = "Napraw"
-                repair_button.disabled = GameState.get_tool_durability(tool_id) >= GameState.get_tool_max_durability(tool_id)
+                repair_button.disabled = not _can_repair_tool(tool_id)
                 repair_button.pressed.connect(_repair_inventory_tool.bind(tool_id))
                 item_row.add_child(repair_button)
             else:
@@ -854,11 +854,23 @@ func _equip_inventory_tool(tool_id: String) -> void:
         _show_message("Rudi wyposażył: " + _item_display_name(tool_id) + ".")
     _refresh_inventory()
 
+func _can_repair_tool(tool_id: String) -> bool:
+    if not GameState.is_tool_item(tool_id):
+        return false
+    if GameState.get_tool_durability(tool_id) >= GameState.get_tool_max_durability(tool_id):
+        return false
+    var item_data: Dictionary = ITEM_CATALOG.get_item(tool_id)
+    var repair_cost: Dictionary = item_data.get("repair_cost", {"wood": 1, "stone": 1})
+    for material_id in repair_cost.keys():
+        if not GameState.has_item(str(material_id), int(repair_cost[material_id])):
+            return false
+    return true
+
 func _repair_inventory_tool(tool_id: String) -> void:
     if GameState.repair_tool(tool_id):
-        _show_message("Narzędzie naprawione. Trwałość: 60/60.")
+        _show_message("Narzędzie naprawione. Trwałość: %d/%d." % [GameState.get_tool_durability(tool_id), GameState.get_tool_max_durability(tool_id)])
     else:
-        _show_message("Do naprawy potrzeba 1 drewna i 1 kamienia.")
+        _show_message("Brakuje materiałów potrzebnych do naprawy.")
     _refresh_inventory()
 
 func _use_inventory_item(item_id: String) -> void:

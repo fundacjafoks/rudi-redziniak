@@ -18,6 +18,10 @@ const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
 
 var rudi_reference_height: float = 82.0
 var player: CharacterBody2D
+var player_camera: Camera2D
+const CAMERA_ZOOM_MIN := 0.85
+const CAMERA_ZOOM_MAX := 2.4
+const CAMERA_ZOOM_STEP := 0.15
 var resident: Area2D
 var apple: Area2D
 var message_label: Label
@@ -299,11 +303,12 @@ func _build_player() -> void:
     collision.shape = shape
     player.add_child(collision)
 
-    var camera := Camera2D.new()
-    camera.zoom = Vector2(1.5, 1.5)
-    camera.position_smoothing_enabled = true
-    camera.position_smoothing_speed = 5.0
-    player.add_child(camera)
+    player_camera = Camera2D.new()
+    player_camera.name = "PlayerCamera"
+    player_camera.zoom = Vector2(1.5, 1.5)
+    player_camera.position_smoothing_enabled = true
+    player_camera.position_smoothing_speed = 5.0
+    player.add_child(player_camera)
 
 func _build_resident() -> void:
     resident = Area2D.new()
@@ -1137,6 +1142,62 @@ func _build_touch_controls(layer: CanvasLayer) -> void:
     _add_touch_button(controls, "SKOK", Vector2(-132, -155), Vector2(112, 58), "jump")
     _add_touch_button(controls, "AKCJA", Vector2(-132, -85), Vector2(112, 58), "interact", true)
     _add_touch_button(controls, "BUDUJ", Vector2(-132, -15), Vector2(112, 58), "build", true)
+
+    # Przyciski zoomu są po prawej stronie, pod przyciskiem menu.
+    _add_zoom_button(controls, "+", Vector2(-62, -178), true)
+    _add_zoom_button(controls, "−", Vector2(-62, -126), false)
+
+func _add_zoom_button(parent: Control, caption: String, offset: Vector2, zoom_in: bool) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.tooltip_text = "Przybliż widok" if zoom_in else "Oddal widok"
+    button.focus_mode = Control.FOCUS_NONE
+    button.custom_minimum_size = Vector2(48, 44)
+    button.anchor_left = 1.0
+    button.anchor_right = 1.0
+    button.anchor_top = 1.0
+    button.anchor_bottom = 1.0
+    button.offset_left = offset.x
+    button.offset_top = offset.y
+    button.offset_right = offset.x + 48
+    button.offset_bottom = offset.y + 44
+    button.add_theme_font_size_override("font_size", 25)
+    button.modulate = Color(1, 1, 1, 0.58)
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.focus_mode = Control.FOCUS_NONE
+    button.pressed.connect(_zoom_camera_in if zoom_in else _zoom_camera_out)
+    parent.add_child(button)
+
+func _set_camera_zoom(value: float) -> void:
+    if not is_instance_valid(player_camera):
+        return
+    var zoom_value := clampf(value, CAMERA_ZOOM_MIN, CAMERA_ZOOM_MAX)
+    player_camera.zoom = Vector2(zoom_value, zoom_value)
+
+func _zoom_camera_in() -> void:
+    if is_instance_valid(player_camera):
+        _set_camera_zoom(player_camera.zoom.x + CAMERA_ZOOM_STEP)
+
+func _zoom_camera_out() -> void:
+    if is_instance_valid(player_camera):
+        _set_camera_zoom(player_camera.zoom.x - CAMERA_ZOOM_STEP)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton and event.pressed:
+        var mouse_event := event as InputEventMouseButton
+        if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            _zoom_camera_in()
+            get_viewport().set_input_as_handled()
+        elif mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            _zoom_camera_out()
+            get_viewport().set_input_as_handled()
+    elif event is InputEventMagnifyGesture:
+        var magnify_event := event as InputEventMagnifyGesture
+        if magnify_event.factor > 1.0:
+            _set_camera_zoom(player_camera.zoom.x * magnify_event.factor)
+        elif magnify_event.factor < 1.0:
+            _set_camera_zoom(player_camera.zoom.x * magnify_event.factor)
+        get_viewport().set_input_as_handled()
 
 
 func _add_touch_button(parent: Control, caption: String, offset: Vector2, button_size: Vector2, action: String, is_action_button := false) -> void:

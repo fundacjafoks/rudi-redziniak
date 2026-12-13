@@ -1,0 +1,189 @@
+extends Node2D
+## System stawiania sześciu budynków 2D. Siatka świata: 64 px.
+## Budynki i ich pozycje są zapisywane w GameState.
+
+const TILE := 64.0
+const DEFINITIONS := {
+	"cottage_kit": {"name":"Mała chatka","size":Vector2i(3,3),"color":Color("#b87945"),"roof":Color("#87452f"),"kind":"cottage"},
+	"shed_kit": {"name":"Szopa","size":Vector2i(2,3),"color":Color("#a9794d"),"roof":Color("#66513b"),"kind":"shed"},
+	"workshop_kit": {"name":"Warsztat","size":Vector2i(3,3),"color":Color("#9a704b"),"roof":Color("#526d48"),"kind":"workshop"},
+	"barn_kit": {"name":"Stodoła","size":Vector2i(4,3),"color":Color("#b85d45"),"roof":Color("#843e35"),"kind":"barn"},
+	"coop_kit": {"name":"Kurnik","size":Vector2i(2,2),"color":Color("#d3b477"),"roof":Color("#a85a43"),"kind":"coop"},
+	"well_kit": {"name":"Studnia","size":Vector2i(1,1),"color":Color("#9aa2a0"),"roof":Color("#647b83"),"kind":"well"}
+}
+
+var world_manager: Node2D
+var player: CharacterBody2D
+var menu_layer: CanvasLayer
+var selected_kit := ""
+var preview_position := Vector2.ZERO
+var preview_valid := false
+var occupied: Dictionary = {}
+var placed_nodes: Array[Node2D] = []
+
+func initialize(manager: Node2D, player_node: CharacterBody2D) -> void:
+	world_manager = manager
+	player = player_node
+	for entry in GameState.placed_buildings:
+		_spawn_building(str(entry.get("kit","")), Vector2(entry.get("position",Vector2.ZERO)), false)
+
+func _process(_delta: float) -> void:
+	if selected_kit.is_empty():
+		return
+	preview_position = _snap_position(get_global_mouse_position(), selected_kit)
+	preview_valid = _can_place(selected_kit, preview_position)
+	queue_redraw()
+
+func _input(event: InputEvent) -> void:
+	if selected_kit.is_empty():
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		cancel_placement()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_try_place()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			cancel_placement()
+	elif event is InputEventScreenTouch and event.pressed:
+		_try_place()
+
+func open_menu() -> void:
+	if menu_layer != null and is_instance_valid(menu_layer):
+		menu_layer.queue_free()
+	menu_layer = CanvasLayer.new()
+	add_child(menu_layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0,0,0,0.42)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(420, 390)
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "BUDOWANIE — WYBIERZ ZESTAW"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size",19)
+	column.add_child(heading)
+	var hint := Label.new()
+	hint.text = "Wybierz gotowy zestaw z plecaka. Potem wskaż wolne miejsce na mapie."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(hint)
+	for kit in DEFINITIONS:
+		var data: Dictionary = DEFINITIONS[kit]
+		var count := int(GameState.get_inventory_items().get(kit,0))
+		var button := Button.new()
+		button.text = "%s  (%d)  •  %d×%d pól" % [data.name,count,data.size.x,data.size.y]
+		button.disabled = count < 1
+		button.pressed.connect(_select_kit.bind(kit))
+		column.add_child(button)
+	var close := Button.new()
+	close.text = "Zamknij"
+	close.pressed.connect(_close_menu)
+	column.add_child(close)
+
+func _close_menu() -> void:
+	if is_instance_valid(menu_layer):
+		menu_layer.queue_free()
+	menu_layer = null
+
+func _select_kit(kit: String) -> void:
+	_close_menu()
+	selected_kit = kit
+	preview_position = _snap_position(player.global_position + Vector2(96,0), kit)
+	preview_valid = _can_place(kit, preview_position)
+	get_viewport().set_input_as_handled()
+
+func cancel_placement() -> void:
+	selected_kit = ""
+	queue_redraw()
+
+func _snap_position(point: Vector2, kit: String) -> Vector2:
+	var size: Vector2i = DEFINITIONS[kit].size
+	var cell := Vector2i(floori(point.x / TILE), floori(point.y / TILE))
+	return Vector2(cell.x * TILE, cell.y * TILE)
+
+func _can_place(kit: String, top_left: Vector2) -> bool:
+	if not DEFINITIONS.has(kit):
+		return false
+	var size: Vector2i = DEFINITIONS[kit].size
+	var start := Vector2i(floori(top_left.x / TILE), floori(top_left.y / TILE))
+	for y in range(size.y):
+		for x in range(size.x):
+			var key := "%d,%d" % [start.x+x,start.y+y]
+			if occupied.has(key) or not _is_buildable_tile(start.x+x,start.y+y):
+				return false
+	return true
+
+func _is_buildable_tile(tile_x: int, tile_y: int) -> bool:
+	var world_point := Vector2(tile_x*TILE+TILE*0.5,tile_y*TILE+TILE*0.5)
+	if world_manager == null:
+		return false
+	for renderer in world_manager.loaded_renderers.values():
+		if not is_instance_valid(renderer):
+			continue
+		var local := world_point - renderer.position
+		var region: Dictionary = renderer.region_data
+		var terrain: Array = region.get("terrain",[])
+		var x := floori(local.x/TILE)
+		var y := floori(local.y/TILE)
+		if y >= 0 and y < terrain.size() and x >= 0 and x < terrain[y].size():
+			return str(terrain[y][x]) in ["grass","flower"]
+	return false
+
+func _try_place() -> void:
+	if not preview_valid:
+		return
+	var kit := selected_kit
+	if not GameState.has_item(kit,1):
+		_show_hint("Brakuje zestawu budowlanego w plecaku.")
+		cancel_placement()
+		return
+	if not GameState.remove_item(kit,1):
+		return
+	_spawn_building(kit,preview_position,true)
+	_show_hint("Postawiono: "+str(DEFINITIONS[kit].name)+".")
+	cancel_placement()
+
+func _spawn_building(kit: String, top_left: Vector2, save_it: bool) -> void:
+	if not DEFINITIONS.has(kit):
+		return
+	var data: Dictionary = DEFINITIONS[kit]
+	var size: Vector2i = data.size
+	var node := Node2D.new()
+	node.name = str(data.name).replace(" ","")
+	node.position = top_left
+	node.set_script(load("res://scripts/placed_building.gd"))
+	node.configure(data)
+	add_child(node)
+	placed_nodes.append(node)
+	var start := Vector2i(floori(top_left.x/TILE),floori(top_left.y/TILE))
+	for y in range(size.y):
+		for x in range(size.x):
+			occupied["%d,%d" % [start.x+x,start.y+y]] = true
+	if save_it:
+		GameState.placed_buildings.append({"kit":kit,"position":[top_left.x,top_left.y]})
+		GameState.save_game()
+
+func _show_hint(message: String) -> void:
+	var label := Label.new()
+	label.text = message
+	label.position = Vector2(24,118)
+	label.add_theme_font_size_override("font_size",16)
+	label.add_theme_color_override("font_color",Color("#fff4d6"))
+	label.z_index = 100
+	add_child(label)
+	var timer := get_tree().create_timer(2.5)
+	timer.timeout.connect(label.queue_free)
+
+func _draw() -> void:
+	if selected_kit.is_empty():
+		return
+	var size: Vector2i = DEFINITIONS[selected_kit].size
+	var color := Color(0.2,0.9,0.25,0.35) if preview_valid else Color(0.95,0.15,0.12,0.4)
+	draw_rect(Rect2(preview_position,Vector2(size.x*TILE,size.y*TILE)),color,true)
+	draw_rect(Rect2(preview_position,Vector2(size.x*TILE,size.y*TILE)),Color.WHITE, false, 3.0)

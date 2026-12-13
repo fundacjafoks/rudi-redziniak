@@ -8,6 +8,7 @@ const CHARACTER_SIZE_MANAGER = preload("res://scripts/character_size_manager.gd"
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
+const WORLD_CHUNK_MANAGER = preload("res://scripts/world_chunk_manager.gd")
 const RESIDENT_PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
@@ -33,6 +34,7 @@ var touch_controls_enabled := false
 var animal_positions: Dictionary = {}
 var animal_profiles: Dictionary = {}
 var current_region: Dictionary = {}
+var world_chunk_manager: Node2D
 var map_panel: PanelContainer
 var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
@@ -72,6 +74,8 @@ func _ready() -> void:
         _show_message("Witaj w Rędzinach! Myszka Tedi jest teraz Twoim towarzyszem. Podejdź do niej i naciśnij E lub AKCJA.")
 
 func _process(_delta: float) -> void:
+    if is_instance_valid(world_chunk_manager) and is_instance_valid(player):
+        world_chunk_manager.update_player_position(player.global_position)
     if Input.is_key_pressed(KEY_ESCAPE) and not _escape_key_latched:
         _escape_key_latched = true
         if _pause_menu_open:
@@ -217,11 +221,10 @@ func _build_world() -> void:
         add_child(error_label)
         return
 
-    var world_renderer = WORLD_RENDERER.new()
-    world_renderer.name = "GeneratedWorld"
-    world_renderer.z_index = -100
-    world_renderer.setup(current_region)
-    add_child(world_renderer)
+    world_chunk_manager = WORLD_CHUNK_MANAGER.new()
+    world_chunk_manager.name = "WorldChunkManager"
+    add_child(world_chunk_manager)
+    world_chunk_manager.initialize(current_region, resident_pool)
 
     var title := Label.new()
     title.text = "RĘDZINY – ŚWIAT RUDIEGO"

@@ -59,12 +59,15 @@ func open_menu() -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0,0,0,0.42)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_layer.add_child(shade)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_PASS
 	menu_layer.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(420, 390)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
@@ -91,9 +94,14 @@ func open_menu() -> void:
 	column.add_child(close)
 
 func _close_menu() -> void:
-	if is_instance_valid(menu_layer):
-		menu_layer.queue_free()
+	# Ukryj okno natychmiast, aby zamknięcie działało również na ekranie dotykowym.
+	# Samo zwolnienie węzła pozostawiamy na koniec klatki.
+	var layer_to_close := menu_layer
 	menu_layer = null
+	if is_instance_valid(layer_to_close):
+		layer_to_close.hide()
+		layer_to_close.queue_free()
+	get_viewport().set_input_as_handled()
 
 func _select_kit(kit: String) -> void:
 	_close_menu()

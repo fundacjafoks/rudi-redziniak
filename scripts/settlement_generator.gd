@@ -89,6 +89,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 					resident["work_building_id"] = ""
 					resident["workplace"] = "wędrowiec"
 					resident["travel_radius"] = 5
+					resident["travel_mode"] = "roam_region"
 
 			if str(resident.get("resident_type", "settler")) == "settler" and not workplaces.is_empty():
 				var work: Dictionary = workplaces[index % workplaces.size()]

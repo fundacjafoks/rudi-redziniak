@@ -447,7 +447,7 @@ func _get_player_region_coordinate() -> Vector2i:
 func _active_traveler_count() -> int:
     var count := 0
     for npc in get_tree().get_nodes_in_group("animal_npcs"):
-        if bool(npc.get_meta("is_traveler", false)) and is_instance_valid(npc):
+        if is_instance_valid(npc) and not npc.is_queued_for_deletion() and bool(npc.get_meta("is_traveler", false)):
             count += 1
     return count
 

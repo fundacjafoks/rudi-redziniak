@@ -30,6 +30,12 @@ const ITEMS := {
 	"wood": {"name": "Drewno", "category": "materials", "description": "Podstawowy surowiec do budowania i rzemiosła."},
 	"plank": {"name": "Deska", "category": "materials", "description": "Przetworzone drewno wykorzystywane do budowy."},
 	"house_kit": {"name": "Dom — zestaw konstrukcyjny", "category": "furniture", "description": "Zestaw materiałów przygotowany do późniejszego wzniesienia domu."},
+		"cottage_kit": {"name": "Zestaw: mała chatka", "category": "furniture", "description": "Materiały do postawienia małej chatki."},
+		"shed_kit": {"name": "Zestaw: szopa", "category": "furniture", "description": "Materiały do postawienia szopy."},
+		"workshop_kit": {"name": "Zestaw: warsztat", "category": "furniture", "description": "Materiały do postawienia warsztatu."},
+		"barn_kit": {"name": "Zestaw: stodoła", "category": "furniture", "description": "Materiały do postawienia stodoły."},
+		"coop_kit": {"name": "Zestaw: kurnik", "category": "furniture", "description": "Materiały do postawienia kurnika."},
+		"well_kit": {"name": "Zestaw: studnia", "category": "furniture", "description": "Materiały do postawienia studni."},
 	"stone": {"name": "Kamień", "category": "materials", "description": "Surowiec przydatny w budowie i wytwarzaniu."},
 	"herb": {"name": "Zioła", "category": "plants", "description": "Rośliny, które można wykorzystać w różnych przepisach."}
 }

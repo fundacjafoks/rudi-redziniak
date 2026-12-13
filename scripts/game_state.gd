@@ -15,6 +15,7 @@ var tedi_quest: Dictionary = {}
 var tedi_quests_completed: int = 0
 var tedi_last_template_id: String = ""
 var world_regions: Dictionary = {}
+var placed_buildings: Array[Dictionary] = []
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
@@ -261,6 +262,7 @@ func save_game() -> bool:
         "tedi_quests_completed": tedi_quests_completed,
         "tedi_last_template_id": tedi_last_template_id,
         "world_regions": world_regions,
+        "placed_buildings": placed_buildings,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
         "game_minute": game_minute,
@@ -294,6 +296,10 @@ func load_game() -> bool:
     tedi_quests_completed = int(parsed.get("tedi_quests_completed", 0))
     tedi_last_template_id = str(parsed.get("tedi_last_template_id", ""))
     world_regions = parsed.get("world_regions", {})
+    placed_buildings.clear()
+    for building in parsed.get("placed_buildings", []):
+        if typeof(building) == TYPE_DICTIONARY:
+            placed_buildings.append(building)
     inventory = parsed.get("inventory", {})
     discovered_item_ids.clear()
     for discovered_id in parsed.get("discovered_item_ids", []):
@@ -325,6 +331,7 @@ func reset_demo() -> void:
     tedi_quests_completed = 0
     tedi_last_template_id = ""
     world_regions.clear()
+    placed_buildings.clear()
     inventory.clear()
     discovered_item_ids.clear()
     _sync_real_clock()

@@ -20,7 +20,7 @@ var rudi_reference_height: float = 82.0
 var player: CharacterBody2D
 var player_camera: Camera2D
 const CAMERA_ZOOM_MIN := 0.85
-const CAMERA_ZOOM_MAX := 2.4
+const CAMERA_ZOOM_MAX := 4.0
 const CAMERA_ZOOM_STEP := 0.15
 var resident: Area2D
 var apple: Area2D

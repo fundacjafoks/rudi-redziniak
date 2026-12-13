@@ -7,6 +7,7 @@ signal region_detaching(region_renderer: Node2D)
 ## wyłącznie węzły renderujące, nie zapis świata.
 
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
+const SETTLEMENT_GENERATOR = preload("res://scripts/settlement_generator.gd")
 const TILE_SIZE := 64.0
 const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
@@ -61,6 +62,8 @@ func _generate_and_attach(coordinate: Vector2i) -> void:
 
 func _attach_region(coordinate: Vector2i, region: Dictionary) -> void:
     region = WorldGenerator.ensure_region_residents(region, resident_pool)
+    region = SETTLEMENT_GENERATOR.ensure_region(region)
+    GameState.save_region(str(region.get("region_id", "")), region)
     var key := _chunk_key(coordinate)
     if loaded_renderers.has(key):
         return

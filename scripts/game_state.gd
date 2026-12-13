@@ -11,6 +11,7 @@ const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 var player_name: String = "Rudi Rędziniak"
 var apples: int = 0
 var daily_quests: Dictionary = {}
+var resident_memories: Dictionary = {}
 var daily_quest_date: String = ""
 var tedi_quest: Dictionary = {}
 var tedi_quests_completed: int = 0
@@ -320,6 +321,7 @@ func save_game() -> bool:
         "player_name": player_name,
         "apples": apples,
         "daily_quests": daily_quests,
+        "resident_memories": resident_memories,
         "daily_quest_date": daily_quest_date,
         "tedi_quest": tedi_quest,
         "tedi_quests_completed": tedi_quests_completed,
@@ -356,6 +358,7 @@ func load_game() -> bool:
     player_name = str(parsed.get("player_name", "Rudi Rędziniak"))
     apples = int(parsed.get("apples", 0))
     daily_quests = parsed.get("daily_quests", {})
+    resident_memories = parsed.get("resident_memories", {})
     daily_quest_date = str(parsed.get("daily_quest_date", ""))
     tedi_quest = parsed.get("tedi_quest", {})
     tedi_quests_completed = int(parsed.get("tedi_quests_completed", 0))
@@ -398,6 +401,7 @@ func reset_demo() -> void:
     player_name = "Rudi Rędziniak"
     apples = 0
     daily_quests.clear()
+    resident_memories.clear()
     daily_quest_date = ""
     tedi_quest.clear()
     tedi_quests_completed = 0

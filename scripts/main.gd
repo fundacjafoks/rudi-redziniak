@@ -43,7 +43,6 @@ var inventory_panel: PanelContainer
 var crafting_panel: PanelContainer
 var item_book_panel: PanelContainer
 var item_book_category := "all"
-var _item_icon_cache: Dictionary = {}
 var pause_menu_overlay: ColorRect
 var pause_menu_panel: PanelContainer
 var pause_menu_message: Label
@@ -823,19 +822,15 @@ func _refresh_inventory() -> void:
 
 func _create_item_icon(item_id: String, icon_size: Vector2 = Vector2(48, 48)) -> Control:
     var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
-    var icon_path := str(item_data.get("icon", ""))
-    if icon_path != "" and ResourceLoader.exists(icon_path):
-        if not _item_icon_cache.has(icon_path):
-            _item_icon_cache[icon_path] = load(icon_path)
-        var texture := _item_icon_cache[icon_path] as Texture2D
-        if texture != null:
-            var texture_rect := TextureRect.new()
-            texture_rect.texture = texture
-            texture_rect.custom_minimum_size = icon_size
-            texture_rect.size = icon_size
-            texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-            texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-            return texture_rect
+    var texture := item_data.get("icon") as Texture2D
+    if texture != null:
+        var texture_rect := TextureRect.new()
+        texture_rect.texture = texture
+        texture_rect.custom_minimum_size = icon_size
+        texture_rect.size = icon_size
+        texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        return texture_rect
     var fallback := Label.new()
     var category := str(item_data.get("category", "other"))
     fallback.text = str(ITEM_CATALOG.get_category(category).get("icon", "✨"))

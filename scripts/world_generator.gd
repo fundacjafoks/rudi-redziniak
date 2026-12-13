@@ -134,20 +134,76 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
 func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictionary:
     if region.is_empty() or not region.has("terrain"):
         return region
-    var residents: Array = region.get("residents", []).duplicate(true)
-    if not residents.is_empty() or resident_pool.is_empty():
+    if resident_pool.is_empty():
         return region
 
+    var residents: Array = region.get("residents", []).duplicate(true)
     var region_id := str(region.get("region_id", ""))
+
+    # W regionie startowym mieszkańcy muszą być widoczni od razu po rozpoczęciu gry.
+    # Zachowujemy istniejące profile i identyfikatory, korygując wyłącznie ich
+    # pozycje startowe. Dzięki temu stare zapisy nie wymagają resetowania.
+    if region_id == "redziny_start":
+        var starter_cells: Array[Vector2i] = [Vector2i(6, 4), Vector2i(5, 6)]
+        var pool: Array = resident_pool.duplicate()
+        pool.sort()
+        var used_character_ids: Array[String] = []
+        var used_names: Array[String] = []
+        for resident_data in residents:
+            used_character_ids.append(str(resident_data.get("character_id", "")))
+            used_names.append(str(resident_data.get("name", "")))
+
+        var changed := false
+        for index in range(mini(MAX_RESIDENTS_PER_REGION, starter_cells.size())):
+            var cell: Vector2i = starter_cells[index]
+            if index < residents.size():
+                var existing: Dictionary = residents[index]
+                if existing.get("cell", []) != [cell.x, cell.y]:
+                    existing["cell"] = [cell.x, cell.y]
+                    existing.erase("position")
+                    residents[index] = existing
+                    changed = true
+                continue
+
+            var selected_id := ""
+            for candidate_id in pool:
+                if str(candidate_id) not in used_character_ids:
+                    selected_id = str(candidate_id)
+                    break
+            if selected_id.is_empty():
+                break
+
+            var seed_value := absi(hash("rudi-starter:" + region_id + ":" + selected_id))
+            var name := NAME_GENERATOR.generate_name(selected_id, seed_value, used_names)
+            residents.append({
+                "character_id": selected_id,
+                "resident_id": region_id + ":" + selected_id + ":starter:" + str(index),
+                "name": name,
+                "cell": [cell.x, cell.y],
+                "workplace": "stragan" if index == 0 else "warsztat",
+                "resident_seed": seed_value
+            })
+            used_character_ids.append(selected_id)
+            used_names.append(name)
+            changed = true
+
+        if changed:
+            region["residents"] = residents
+            GameState.save_region(region_id, region)
+        return region
+
+    if not residents.is_empty():
+        return region
+
     var rng := RandomNumberGenerator.new()
     rng.seed = absi(hash("rudi-residents:" + region_id))
     var pool: Array = resident_pool.duplicate()
     pool.shuffle()
     var terrain: Array = region.get("terrain", [])
-    var used_names: Array[String] = []
+    var generated_names: Array[String] = []
     var desired_count := mini(rng.randi_range(1, MAX_RESIDENTS_PER_REGION), pool.size())
 
-    for i in range(desired_count):
+    for index in range(desired_count):
         var position := Vector2i.ZERO
         var found_position := false
         for attempt in range(100):
@@ -163,22 +219,21 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
         if not found_position:
             continue
 
-        var character_id := str(pool[i])
-        var resident_name := NAME_GENERATOR.generate_name(character_id, rng.randi(), used_names)
-        used_names.append(resident_name)
+        var character_id := str(pool[index])
+        var resident_name := NAME_GENERATOR.generate_name(character_id, rng.randi(), generated_names)
+        generated_names.append(resident_name)
         residents.append({
             "character_id": character_id,
-            "resident_id": region_id + ":" + character_id + ":wild:" + str(i),
+            "resident_id": region_id + ":" + character_id + ":wild:" + str(index),
             "name": resident_name,
             "cell": [position.x, position.y],
             "workplace": _pick_workplace(rng),
             "resident_seed": rng.randi()
         })
 
-    if residents.is_empty():
-        return region
-    region["residents"] = residents
-    GameState.save_region(region_id, region)
+    if not residents.is_empty():
+        region["residents"] = residents
+        GameState.save_region(region_id, region)
     return region
 
 func _pick_workplace(rng: RandomNumberGenerator) -> String:

@@ -155,6 +155,14 @@ func _try_socialize() -> void:
         nearest.set_meta("social_partner_id", first_id)
         _npc_root.set_meta("social_activity", "rozmowa")
         nearest.set_meta("social_activity", "rozmowa")
+        var exchange: Dictionary = ResidentSocial.get_npc_exchange(
+            str(_npc_root.get_meta("resident_name", "Mieszkaniec")),
+            str(nearest.get_meta("resident_name", "Mieszkaniec")),
+            str(_npc_root.get_meta("personality", "spokojny")),
+            str(nearest.get_meta("personality", "spokojny"))
+        )
+        _npc_root.set_meta("social_dialogue", exchange.get("first", "Witaj!"))
+        nearest.set_meta("social_dialogue", exchange.get("second", "Dzień dobry!"))
         ResidentSocial.record_npc_conversation(first_id, second_id)
         _wait_remaining = randf_range(7.0, 13.0)
         play_motion("idle")

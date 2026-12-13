@@ -1,0 +1,146 @@
+{
+ "bones": {
+  "hip": {
+   "parent": null,
+   "pivot": [
+    520.0,
+    695.0
+   ]
+  },
+  "torso": {
+   "parent": "hip",
+   "pivot": [
+    520.0,
+    680.0
+   ]
+  },
+  "neck": {
+   "parent": "torso",
+   "pivot": [
+    512.5,
+    412.0
+   ]
+  },
+  "head": {
+   "parent": "neck",
+   "pivot": [
+    512.5,
+    385.0
+   ]
+  },
+  "tail": {
+   "parent": "hip",
+   "pivot": [
+    419.0,
+    734.0
+   ]
+  },
+  "left_upper_arm": {
+   "parent": "torso",
+   "pivot": [
+    383.5,
+    432.0
+   ]
+  },
+  "left_forearm": {
+   "parent": "left_upper_arm",
+   "pivot": [
+    364.0,
+    585.0
+   ]
+  },
+  "left_hand": {
+   "parent": "left_forearm",
+   "pivot": [
+    364.0,
+    680.0
+   ]
+  },
+  "right_upper_arm": {
+   "parent": "torso",
+   "pivot": [
+    650.0,
+    432.0
+   ]
+  },
+  "right_forearm": {
+   "parent": "right_upper_arm",
+   "pivot": [
+    677.0,
+    585.0
+   ]
+  },
+  "right_hand": {
+   "parent": "right_forearm",
+   "pivot": [
+    680.5,
+    680.0
+   ]
+  },
+  "left_upper_leg": {
+   "parent": "hip",
+   "pivot": [
+    439.5,
+    710.0
+   ]
+  },
+  "left_lower_leg": {
+   "parent": "left_upper_leg",
+   "pivot": [
+    460.0,
+    800.0
+   ]
+  },
+  "left_foot": {
+   "parent": "left_lower_leg",
+   "pivot": [
+    441.0,
+    905.0
+   ]
+  },
+  "right_upper_leg": {
+   "parent": "hip",
+   "pivot": [
+    565.5,
+    710.0
+   ]
+  },
+  "right_lower_leg": {
+   "parent": "right_upper_leg",
+   "pivot": [
+    576.5,
+    800.0
+   ]
+  },
+  "right_foot": {
+   "parent": "right_lower_leg",
+   "pivot": [
+    587.5,
+    905.0
+   ]
+  }
+ },
+ "z": {
+  "tail": 0,
+  "right_foot": 1,
+  "right_lower_leg": 2,
+  "right_upper_leg": 3,
+  "left_foot": 4,
+  "left_lower_leg": 5,
+  "left_upper_leg": 6,
+  "right_hand": 7,
+  "right_forearm": 8,
+  "right_upper_arm": 9,
+  "left_hand": 10,
+  "left_forearm": 11,
+  "left_upper_arm": 12,
+  "head": 13,
+  "neck": 14,
+  "torso": 15
+ },
+ "scale": 1.0,
+ "canvas": [
+  1024,
+  1024
+ ]
+}

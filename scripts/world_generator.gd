@@ -6,7 +6,7 @@ const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
 const MAX_RESIDENTS_PER_REGION := 2
 const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
-const REGION_VERSION := 4
+const REGION_VERSION := 5
 
 func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary:
     if region_id.is_empty():

@@ -425,6 +425,7 @@ func _on_player_chunk_changed(coordinate: Vector2i) -> void:
                     break
             animal_positions.erase(resident_id)
             animal_profiles.erase(resident_id)
+            npc.remove_from_group("animal_npcs")
             npc.queue_free()
         if changed:
             region["residents"] = residents

@@ -1207,7 +1207,22 @@ func _talk_to_animal(cid: String) -> void:
     var profile: Dictionary = animal_profiles.get(cid, {})
     var resident_name := str(profile.get("name", "Mieszkaniec"))
     var occupation := str(profile.get("occupation", "mieszkaniec"))
-    var greeting := resident_name + " (" + occupation.to_lower() + "): "
+    var activity_label := "odpoczywam"
+    for npc in get_tree().get_nodes_in_group("animal_npcs"):
+        if str(npc.get_meta("resident_id", "")) == cid:
+            match str(npc.get_meta("daily_activity", "morning")):
+                "work":
+                    activity_label = "jestem w pracy"
+                "break":
+                    activity_label = "mam przerwę"
+                "social":
+                    activity_label = "spotykam się z sąsiadami"
+                "morning":
+                    activity_label = "zaczynam dzień"
+                _:
+                    activity_label = "odpoczywam"
+            break
+    var greeting := resident_name + " (" + occupation.to_lower() + "): Właśnie " + activity_label + ". "
     var quest := GameState.get_daily_quest(cid)
     if quest.is_empty():
         _show_message(greeting + "Miło cię poznać! Rozgość się w naszej okolicy.")

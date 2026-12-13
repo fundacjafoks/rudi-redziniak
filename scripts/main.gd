@@ -880,7 +880,9 @@ func _build_touch_controls(layer: CanvasLayer) -> void:
     _add_touch_button(controls, "↓", Vector2(82, -75), Vector2(62, 62), "move_down")
     _add_touch_button(controls, "←", Vector2(16, -140), Vector2(62, 62), "move_left")
     _add_touch_button(controls, "→", Vector2(148, -140), Vector2(62, 62), "move_right")
-    _add_touch_button(controls, "AKCJA", Vector2(-132, -125), Vector2(112, 82), "interact", true)
+    _add_touch_button(controls, "BIEG", Vector2(-132, -225), Vector2(112, 58), "run")
+    _add_touch_button(controls, "SKOK", Vector2(-132, -155), Vector2(112, 58), "jump")
+    _add_touch_button(controls, "AKCJA", Vector2(-132, -85), Vector2(112, 58), "interact", true)
 
 
 func _add_touch_button(parent: Control, caption: String, offset: Vector2, button_size: Vector2, action: String, is_action_button := false) -> void:

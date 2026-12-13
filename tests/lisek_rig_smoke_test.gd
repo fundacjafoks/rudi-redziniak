@@ -1,29 +1,32 @@
 extends SceneTree
 
 const FOX_SCENE := "res://assets/characters/lisek/lisek_player.tscn"
+const MAIN_SCENE := "res://scenes/main.tscn"
 const FOX_CONTROLLER := "res://scripts/lisek_rig_controller.gd"
 const EXPECTED_ANIMATIONS := ["idle", "walk", "run", "jump", "land"]
 
 func _initialize() -> void:
 	call_deferred("_run_test")
 
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
+
 func _run_test() -> void:
+	# Najpierw sprawdź samodzielną scenę postaci i jej animacje.
 	var packed := load(FOX_SCENE) as PackedScene
 	if packed == null:
-		push_error("Nie można wczytać sceny Liska: " + FOX_SCENE)
-		quit(1)
+		_fail("Nie można wczytać sceny Liska: " + FOX_SCENE)
 		return
 
 	var player := packed.instantiate() as CharacterBody2D
 	if player == null:
-		push_error("Scena Liska nie tworzy CharacterBody2D.")
-		quit(1)
+		_fail("Scena Liska nie tworzy CharacterBody2D.")
 		return
 
 	var rig := player.get_node_or_null("Visual") as Node2D
 	if rig == null:
-		push_error("Brak węzła Visual z nowym rigem Liska.")
-		quit(1)
+		_fail("Brak węzła Visual z nowym rigem Liska.")
 		return
 
 	rig.set_script(load(FOX_CONTROLLER))
@@ -32,17 +35,65 @@ func _run_test() -> void:
 
 	var animation_player := rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if animation_player == null:
-		push_error("Nowy rig nie zawiera AnimationPlayer.")
-		quit(1)
+		_fail("Nowy rig nie zawiera AnimationPlayer.")
 		return
 
 	for animation_name in EXPECTED_ANIMATIONS:
 		if not animation_player.has_animation(animation_name):
-			push_error("Brak animacji Liska: " + animation_name)
-			quit(1)
+			_fail("Brak animacji Liska: " + animation_name)
 			return
 		animation_player.play(animation_name)
 		await create_timer(0.08).timeout
 
-	print("LISEK_RIG_SMOKE_TEST_OK: idle, walk, run, jump, land")
+	player.queue_free()
+	await process_frame
+
+	# Najważniejsze: uruchom rzeczywistą scenę gry i sprawdź,
+	# czy główny bohater korzysta z nowego rigu, a nie starego PNG.
+	var main_packed := load(MAIN_SCENE) as PackedScene
+	if main_packed == null:
+		_fail("Nie można wczytać głównej sceny gry: " + MAIN_SCENE)
+		return
+
+	var game := main_packed.instantiate() as Node2D
+	if game == null:
+		_fail("Główna scena gry nie tworzy Node2D.")
+		return
+	root.add_child(game)
+	await process_frame
+	await process_frame
+
+	var main_player := game.get_node_or_null("Rudi") as CharacterBody2D
+	if main_player == null:
+		_fail("Główna scena nie utworzyła gracza Rudi.")
+		return
+
+	var main_rig := main_player.get_node_or_null("RudiRig") as Node2D
+	if main_rig == null:
+		_fail("Główny Rudi nadal nie używa nowego rigu Liska.")
+		return
+
+	if not str(main_rig.scene_file_path).ends_with("lisek_rig.tscn"):
+		_fail("Główny Rudi korzysta z niewłaściwej sceny rigu: " + main_rig.scene_file_path)
+		return
+
+	if main_rig.get_node_or_null("Skeleton2D") == null:
+		_fail("Nowy rig w głównej grze nie zawiera szkieletu 2D.")
+		return
+
+	var main_animation_player := main_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if main_animation_player == null:
+		_fail("Główny rig nie zawiera AnimationPlayer.")
+		return
+
+	for animation_name in EXPECTED_ANIMATIONS:
+		if not main_animation_player.has_animation(animation_name):
+			_fail("W głównej grze brakuje animacji: " + animation_name)
+			return
+
+	if main_player.get_node_or_null("LisekGrafika") != null:
+		_fail("W głównej grze uruchomił się stary fallback PNG zamiast rigu.")
+		return
+
+	print("LISEK_RIG_SMOKE_TEST_OK: samodzielny rig, główna scena gry, Skeleton2D, idle, walk, run, jump, land")
 	quit(0)

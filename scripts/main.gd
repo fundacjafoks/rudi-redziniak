@@ -1217,8 +1217,8 @@ func _layout_touch_controls() -> void:
             Vector2(-action_right_margin - action_width, -bottom_offset),
             Vector2(action_width, action_height))
 
-    _set_zoom_button_rect(zoom_buttons.get("in"), 72.0 * scale_factor, scale_factor)
-    _set_zoom_button_rect(zoom_buttons.get("out"), 124.0 * scale_factor, scale_factor)
+    _set_zoom_button_rect(zoom_buttons.get("in"), 72.0, scale_factor)
+    _set_zoom_button_rect(zoom_buttons.get("out"), 124.0, scale_factor)
 
 func _set_touch_button_rect(button: Variant, anchor_right: bool, offset: Vector2, button_size: Vector2) -> void:
     if not is_instance_valid(button) or not button is Control:

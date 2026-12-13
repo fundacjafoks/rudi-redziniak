@@ -6,7 +6,7 @@ const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
 const MAX_RESIDENTS_PER_REGION := 2
 const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
-const REGION_VERSION := 4
+const REGION_VERSION := 3
 
 func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary:
     if region_id.is_empty():
@@ -128,6 +128,56 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         "visited": true,
         "generated_at": Time.get_datetime_string_from_system()
     }
+    GameState.save_region(region_id, region)
+    return region
+
+func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictionary:
+    if region.is_empty() or not region.has("terrain"):
+        return region
+    var residents: Array = region.get("residents", []).duplicate(true)
+    if not residents.is_empty() or resident_pool.is_empty():
+        return region
+
+    var region_id := str(region.get("region_id", ""))
+    var rng := RandomNumberGenerator.new()
+    rng.seed = absi(hash("rudi-residents:" + region_id))
+    var pool: Array = resident_pool.duplicate()
+    pool.shuffle()
+    var terrain: Array = region.get("terrain", [])
+    var used_names: Array[String] = []
+    var desired_count := mini(rng.randi_range(1, MAX_RESIDENTS_PER_REGION), pool.size())
+
+    for i in range(desired_count):
+        var position := Vector2i.ZERO
+        var found_position := false
+        for attempt in range(100):
+            var y := rng.randi_range(0, terrain.size() - 1)
+            var row: Array = terrain[y]
+            var x := rng.randi_range(0, row.size() - 1)
+            var candidate_terrain := str(row[x])
+            if candidate_terrain in ["water", "river", "rock", "mountain", "forest"]:
+                continue
+            position = Vector2i(x, y)
+            found_position = true
+            break
+        if not found_position:
+            continue
+
+        var character_id := str(pool[i])
+        var resident_name := NAME_GENERATOR.generate_name(character_id, rng.randi(), used_names)
+        used_names.append(resident_name)
+        residents.append({
+            "character_id": character_id,
+            "resident_id": region_id + ":" + character_id + ":wild:" + str(i),
+            "name": resident_name,
+            "cell": [position.x, position.y],
+            "workplace": _pick_workplace(rng),
+            "resident_seed": rng.randi()
+        })
+
+    if residents.is_empty():
+        return region
+    region["residents"] = residents
     GameState.save_region(region_id, region)
     return region
 

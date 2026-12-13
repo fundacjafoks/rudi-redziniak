@@ -1,14 +1,27 @@
 # Postacie pociete na czesci (szkielet Godot 4)
 
-Dla kazdej postaci: `<postac>/<postac>_baza.png` (oryginal, 1024x1024), `<postac>/animations/rig/<postac>_rig.tscn`
-(Skeleton2D + Bone2D, animacje `idle` i `walk`, punkt (0,0) pod stopami), `tekstury/` (czesci PNG), `czesci.json` (pozycje) i `kosci.json`.
+21 postaci: bobr, borsuk, rys, szop, wydra, zajac, chomik, mysz, pig_cetkowany, pig_sweter, sarna, sowa, wilk, dzik, kret,
+niedzwiedz, pig_kardigan, pig_ogrodniczki, wiewiorka, zyrafa, lisek.
 
-Czesci: head, neck, torso, left/right_upper_arm, forearm, hand, left/right_upper_leg, lower_leg, foot, tail (jesli jest).
-`left_*` = lewa strona postaci. Czesci maja ukryte zakladki pod sasiadem (nie widac ich w pozie spoczynkowej).
+Dla kazdej postaci:
+- `<postac>/<postac>_baza.png`                      oryginal 1024x1024
+- `<postac>/animations/rig/<postac>_rig.tscn`       Skeleton2D + Bone2D, animacje idle, walk, run, jump, land (punkt 0,0 pod stopami)
+- `<postac>/animations/rig/tekstury/*.png`          czesci, `czesci.json` (pozycje), `kosci.json` (kosci)
+- `<postac>/<postac>_player.tscn`                   CharacterBody2D + kolizja (prostokat dopasowany do wysokosci) + kamera
 
-Ograniczenia (cieto automatycznie po prostych liniach, bez dorysowywania): przy duzych wychyleniach moga byc widoczne
-ciete krawedzie; uszy/oczy/usta nie sa osobnymi czesciami; ubranie jest zlane z cialem; ogon wiewiorki jest tylko czesciowo wydzielony.
-Linie ciec sa w `tools/postacie/tnij_postac.py` (slownik `C`: neck, sh, el, wr, hand, hip, knee, ank, tl, tr, gap, tail).
+Wspolne:
+- `assets/characters/player.gd`        sterowanie i przelaczanie animacji (idle/walk/run/jump/land)
+- `assets/characters/input_setup.gd`   dodaje akcje move_left, move_right, jump, run (A/D, strzalki, spacja/W, Shift)
+- `assets/ui/touch/`                   polprzezroczyste przyciski dotykowe (touch_controls.tscn), alfa 0.6, na telefonie pokazuja sie same
+- `scenes/demo_postacie.tscn`          scena testowa: podloga + przycisk "nastepna postac" (uruchom F6)
 
-Odtwarzanie: `python3 tools/postacie/tnij_postac.py assets/characters && python3 tools/postacie/buduj_rig.py assets/characters`
-(wymaga pillow, numpy, opencv; w kazdym folderze postaci ma lezec `<postac>_baza.png`).
+Uzycie w grze: dodaj `<postac>_player.tscn` do sceny, a obok `assets/ui/touch/touch_controls.tscn`.
+Test na PC: Project Settings > Input Devices > Pointing > Emulate Touch From Mouse.
+Rozmiar: skala wezla Visual w `*_player.tscn` (domyslnie 0.25); kolizja: CollisionShape2D.
+
+## Ograniczenia
+- Ciete automatycznie po prostych liniach, bez dorysowywania: przy duzych wychyleniach widac ciete krawedzie.
+- Uszy, oczy, usta nie sa osobnymi czesciami; ubranie jest zlane z cialem.
+- Grafiki sa z przodu, wiec walk/run to "marsz z przodu", nie ruch z profilu.
+- Animacja jump/land nie przesuwa postaci: wysokosc skoku daje fizyka w player.gd.
+- Sceny i animacje nie byly uruchamiane w Godocie (sprawdzone tylko podgladem klatek).

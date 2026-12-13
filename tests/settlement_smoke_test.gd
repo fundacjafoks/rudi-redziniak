@@ -1,0 +1,98 @@
+extends SceneTree
+
+const SETTLEMENT_GENERATOR = preload("res://scripts/settlement_generator.gd")
+const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
+
+func _run_test() -> void:
+	var terrain: Array = []
+	for y in range(16):
+		var row: Array = []
+		for x in range(24):
+			row.append("grass")
+		terrain.append(row)
+	for x in range(24):
+		terrain[8][x] = "road"
+	for y in range(16):
+		if y != 8:
+			terrain[y][12] = "path"
+
+	var region := {
+		"region_id": "redziny_start",
+		"terrain": terrain,
+		"residents": [
+			{"resident_id": "redziny_start:wilk:0", "character_id": "wilk", "name": "Witek", "cell": [5, 5], "resident_seed": 101},
+			{"resident_id": "redziny_start:sarna:1", "character_id": "sarna", "name": "Sarna", "cell": [6, 6], "resident_seed": 202}
+		],
+		"resources": [],
+		"buildings": []
+	}
+
+	var generated: Dictionary = SETTLEMENT_GENERATOR.ensure_region(region)
+	var buildings: Array = generated.get("buildings", [])
+	if buildings.size() < 4:
+		_fail("Osada startowa nie wygenerowała oczekiwanej liczby budynków.")
+		return
+
+	var has_house := false
+	var has_workplace := false
+	for building in buildings:
+		if str(building.get("type", "")) == "house":
+			has_house = true
+		if str(building.get("type", "")) in ["workshop", "shop", "farm", "inn"]:
+			has_workplace = true
+	if not has_house or not has_workplace:
+		_fail("Osada musi zawierać domy i co najmniej jedno miejsce pracy.")
+		return
+
+	var residents: Array = generated.get("residents", [])
+	if residents.size() != 2:
+		_fail("Generator zmienił liczbę mieszkańców.")
+		return
+	if str(residents[0].get("resident_type", "")) != "settler":
+		_fail("Pierwszy mieszkaniec osady powinien być osadnikiem.")
+		return
+	if str(residents[1].get("resident_type", "")) != "traveler":
+		_fail("Drugi mieszkaniec osady powinien być wędrowcem.")
+		return
+	if not residents[0].has("home_cell") or not residents[0].has("work_cell"):
+		_fail("Osadnik nie otrzymał domu i miejsca pracy.")
+		return
+	if not str(residents[1].get("home_building_id", "")).is_empty():
+		_fail("Wędrowiec nie może mieć przypisanego stałego domu.")
+		return
+
+	var building_count := buildings.size()
+	var stable_ids: Array[String] = []
+	for building in buildings:
+		stable_ids.append(str(building.get("building_id", "")))
+	var repeated: Dictionary = SETTLEMENT_GENERATOR.ensure_region(generated)
+	if repeated.get("buildings", []).size() != building_count:
+		_fail("Ponowne wczytanie regionu wygenerowało dodatkowe budynki.")
+		return
+	for i in range(building_count):
+		if str(repeated["buildings"][i].get("building_id", "")) != stable_ids[i]:
+			_fail("Identyfikatory budynków nie są trwałe między wczytaniami.")
+			return
+
+	var renderer := WORLD_RENDERER.new()
+	renderer.setup(generated)
+	root.add_child(renderer)
+	await process_frame
+	var rendered_buildings := 0
+	for child in renderer.get_children():
+		if child.name.begins_with("Building_"):
+			rendered_buildings += 1
+	if rendered_buildings != building_count:
+		_fail("Renderer nie wyświetlił wszystkich wygenerowanych budynków.")
+		return
+	renderer.queue_free()
+
+	print("SETTLEMENT_SMOKE_TEST_OK: budynki, domy, miejsca pracy, osadnik, wędrowiec, trwałość i renderowanie")
+	quit(0)

@@ -415,6 +415,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         profile["resident_id"] = resident_id
         profile["character_id"] = character_id
         profile["workplace"] = str(resident_data.get("workplace", ""))
+        profile = ResidentSocial.ensure_resident(profile, profile_seed)
         animal_profiles[resident_id] = profile
         used_names.append(generated_name)
 
@@ -1222,14 +1223,21 @@ func _talk_to_animal(cid: String) -> void:
                 _:
                     activity_label = "odpoczywam"
             break
-    var greeting := resident_name + " (" + occupation.to_lower() + "): Właśnie " + activity_label + ". "
+    var memory := ResidentSocial.record_rudi_meeting(cid)
+    var personality_label := str(profile.get("personality_label", "Spokojny"))
+    var greeting := resident_name + " (" + occupation.to_lower() + ", " + personality_label.to_lower() + "): " + ResidentSocial.get_rudi_dialogue(profile) + " Właśnie " + activity_label + ". "
     var quest := GameState.get_daily_quest(cid)
     if quest.is_empty():
-        _show_message(greeting + "Miło cię poznać! Rozgość się w naszej okolicy.")
+        var story_task := ResidentSocial.get_story_task(profile)
+        _show_message(greeting + "Poznaliśmy się już " + str(memory.get("meetings", 1)) + " razy. " + str(story_task.get("title", "Mam dla ciebie zadanie")) + ": " + str(story_task.get("description", "Poznajmy się lepiej.")))
         return
     var status := str(quest.get("status", "available"))
     if status == "completed":
-        _show_message(greeting + "Dziękuję za dzisiejszą pomoc! Wróć jutro po nowe zadanie.")
+        var friendship := int(memory.get("friendship", 0))
+        var thanks := "Dziękuję za dzisiejszą pomoc! Wróć jutro po nowe zadanie."
+        if friendship >= 30:
+            thanks = "Dobrze mieć takiego przyjaciela! " + thanks
+        _show_message(greeting + thanks)
     elif status == "available":
         GameState.set_daily_quest_status(cid, "started")
         _spawn_daily_pickup(cid)

@@ -72,6 +72,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 			resident["work_building_id"] = ""
 			resident["workplace"] = "wędrowiec"
 			resident["travel_radius"] = 5
+			resident["travel_mode"] = "roam_region"
 		else:
 			if not resident.has("home_building_id") or str(resident.get("home_building_id", "")).is_empty():
 				if home_index < homes.size():
@@ -102,7 +103,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 		region["residents"] = residents
 		changed = true
 	if changed:
-		region["settlement_version"] = 1
+		region["settlement_version"] = int(region.get("settlement_version", 0)) + 1
 	return region
 
 static func _generate_buildings(region_id: String, terrain: Array) -> Array:
@@ -128,6 +129,12 @@ static func _generate_buildings(region_id: String, terrain: Array) -> Array:
 	for y in range(2, mini(terrain.size() - 2, 14)):
 		var row: Array = terrain[y]
 		for x in range(2, mini(row.size() - 2, 22)):
+			# Zabudowa trzyma się istniejących traktów, ale nie zajmuje drogi.
+			if abs(y - 8) > 4 and abs(x - 12) > 4:
+				continue
+			# Początkowa polana pozostaje wolna dla Rudiego i Myszki Tedi.
+			if region_id == "redziny_start" and x <= 8 and y >= 3 and y <= 6:
+				continue
 			candidates.append(Vector2i(x, y))
 	for i in range(candidates.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)

@@ -119,6 +119,8 @@ func _process(_delta: float) -> void:
             _talk_to_animal(target.trim_prefix("animal:"))
         elif target.begins_with("pickup:"):
             _collect_daily_item(target.trim_prefix("pickup:"))
+        elif target.begins_with("resource:"):
+            _collect_world_resource(target.trim_prefix("resource:"))
 
     var target := _nearest_interactable()
     if target == "resident":
@@ -131,6 +133,9 @@ func _process(_delta: float) -> void:
         prompt_label.text = "E / AKCJA – Porozmawiaj z mieszkańcem"
     elif target.begins_with("pickup:"):
         prompt_label.text = "E / AKCJA – Podnieś przedmiot zadania"
+    elif target.begins_with("resource:"):
+        var resource_node := _find_world_resource(target.trim_prefix("resource:"))
+        prompt_label.text = "E / AKCJA – " + str(resource_node.get_meta("prompt", "Zbierz surowiec")) if is_instance_valid(resource_node) else " "
     else:
         prompt_label.text = "Dotknij przycisków ruchu, aby zwiedzać okolicę." if touch_controls_enabled else "WASD / strzałki – poruszanie się"
 
@@ -1213,6 +1218,11 @@ func _nearest_interactable() -> String:
         if pickup_distance < best_distance:
             best_distance = pickup_distance
             best_target = "pickup:" + str(pickup.get_meta("resident_id", ""))
+    for resource_node in get_tree().get_nodes_in_group("world_resources"):
+        var resource_distance := player.global_position.distance_to(resource_node.global_position)
+        if resource_distance < best_distance:
+            best_distance = resource_distance
+            best_target = "resource:" + str(resource_node.get_meta("resource_id", ""))
     return best_target
 
 func _talk_to_animal(cid: String) -> void:
@@ -1318,6 +1328,56 @@ func _collect_daily_item(cid: String) -> void:
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()
+
+func _find_world_resource(resource_id: String) -> Node2D:
+    for resource_node in get_tree().get_nodes_in_group("world_resources"):
+        if str(resource_node.get_meta("resource_id", "")) == resource_id:
+            return resource_node as Node2D
+    return null
+
+func _collect_world_resource(resource_id: String) -> void:
+    var node := _find_world_resource(resource_id)
+    if not is_instance_valid(node):
+        return
+    var required_tool := str(node.get_meta("required_tool", ""))
+    if not required_tool.is_empty():
+        if GameState.equipped_tool != required_tool:
+            _show_message("Do tej pracy potrzebujesz wyposażonego narzędzia: " + _item_display_name(required_tool) + ".")
+            return
+        if GameState.get_tool_durability(required_tool) <= 0:
+            _show_message("Narzędzie jest zużyte. Napraw je w plecaku.")
+            return
+    var item_id := str(node.get_meta("item_id", ""))
+    var amount := int(node.get_meta("amount", 1))
+    if item_id.is_empty() or not GameState.can_add_item(item_id, amount):
+        _show_message("Brak miejsca w plecaku. Zrób miejsce przed zbiorem.")
+        return
+    if not required_tool.is_empty() and not GameState.consume_tool_use(required_tool):
+        _show_message("Nie udało się użyć narzędzia. Sprawdź jego stan.")
+        return
+    if not GameState.add_item(item_id, amount):
+        _show_message("Nie udało się dodać surowca do plecaka.")
+        return
+
+    var region_id := str(node.get_meta("region_id", ""))
+    var region := GameState.get_region(region_id)
+    var resources: Array = region.get("resources", [])
+    for index in range(resources.size()):
+        if str(resources[index].get("id", "")) == resource_id:
+            resources[index]["collected"] = true
+            break
+    region["resources"] = resources
+    GameState.save_region(region_id, region)
+    var renderer := node.get_parent()
+    if is_instance_valid(renderer):
+        renderer.set("region_data", region)
+
+    NeedsManager.record_activity("gather:" + item_id)
+    node.queue_free()
+    _show_message("Zebrano: " + _item_display_name(item_id) + " × " + str(amount) + ".")
+    _refresh_status()
+    if is_instance_valid(inventory_panel) and inventory_panel.visible:
+        _refresh_inventory()
 
 func _legacy_nearest_interactable() -> String:
     if not is_instance_valid(player):

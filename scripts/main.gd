@@ -657,6 +657,12 @@ func _refresh_crafting() -> void:
     column.add_child(intro)
     var recipes := [
         {"id": "plank", "name": "Deska", "description": "Podstawowy materiał do budowy.", "ingredients": {"wood": 2}, "output": 1},
+        {"id": "axe", "name": "Siekiera", "description": "Do pozyskiwania drewna. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 2}, "output": 1},
+        {"id": "pickaxe", "name": "Kilof", "description": "Do wydobywania kamienia. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 3}, "output": 1},
+        {"id": "hoe", "name": "Motyka", "description": "Do przygotowywania ziemi pod uprawy. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 1}, "output": 1},
+        {"id": "sickle", "name": "Sierp", "description": "Do ścinania traw i zbóż. Trwałość: 60 użyć.", "ingredients": {"wood": 1, "stone": 2}, "output": 1},
+        {"id": "fishing_rod", "name": "Wędka", "description": "Do łowienia ryb. Trwałość: 60 użyć.", "ingredients": {"wood": 3, "herb": 1}, "output": 1},
+        {"id": "hammer", "name": "Młotek", "description": "Do napraw i prac konstrukcyjnych. Trwałość: 60 użyć.", "ingredients": {"wood": 2, "stone": 2}, "output": 1},
         {"id": "cottage_kit", "name": "Mała chatka", "description": "Przytulny dom dla Rudiego. Zajmuje 3×3 pola.", "ingredients": {"plank": 24, "stone": 12}, "output": 1},
         {"id": "shed_kit", "name": "Szopa", "description": "Niewielki budynek gospodarczy. Zajmuje 2×3 pola.", "ingredients": {"plank": 12, "stone": 6}, "output": 1},
         {"id": "workshop_kit", "name": "Warsztat", "description": "Miejsce do pracy i rzemiosła. Zajmuje 3×3 pola.", "ingredients": {"plank": 20, "stone": 10}, "output": 1},
@@ -778,13 +784,32 @@ func _refresh_inventory() -> void:
         for item_id in item_ids:
             var item_row := HBoxContainer.new()
             var item_label := Label.new()
-            item_label.text = "%s     × %d" % [_item_display_name(str(item_id)), int(items[item_id])]
+            var tool_id := str(item_id)
+            var item_label := Label.new()
+            var label_text := "%s     × %d" % [_item_display_name(tool_id), int(items[item_id])]
+            if GameState.is_tool_item(tool_id):
+                label_text += "   •   trwałość %d/60" % GameState.get_tool_durability(tool_id)
+                if GameState.equipped_tool == tool_id:
+                    label_text += "   •   W RĘKU"
+            item_label.text = label_text
             item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
             item_row.add_child(item_label)
-            var use_button := Button.new()
-            use_button.text = "Użyj 1"
-            use_button.pressed.connect(_use_inventory_item.bind(str(item_id)))
-            item_row.add_child(use_button)
+            if GameState.is_tool_item(tool_id):
+                var equip_button := Button.new()
+                equip_button.text = "Wyposaż" if GameState.equipped_tool != tool_id else "Wyposażono"
+                equip_button.disabled = GameState.equipped_tool == tool_id or GameState.get_tool_durability(tool_id) <= 0
+                equip_button.pressed.connect(_equip_inventory_tool.bind(tool_id))
+                item_row.add_child(equip_button)
+                var repair_button := Button.new()
+                repair_button.text = "Napraw"
+                repair_button.disabled = GameState.get_tool_durability(tool_id) >= 60 or not GameState.has_item("wood") or not GameState.has_item("stone")
+                repair_button.pressed.connect(_repair_inventory_tool.bind(tool_id))
+                item_row.add_child(repair_button)
+            else:
+                var use_button := Button.new()
+                use_button.text = "Użyj 1"
+                use_button.pressed.connect(_use_inventory_item.bind(tool_id))
+                item_row.add_child(use_button)
             list.add_child(item_row)
     var close_button := Button.new()
     close_button.text = "Zamknij"
@@ -792,8 +817,20 @@ func _refresh_inventory() -> void:
     column.add_child(close_button)
 
 func _item_display_name(item_id: String) -> String:
-    var names := {"apple": "Jabłko", "berries": "Jagody", "mushroom": "Grzyb", "wood": "Drewno", "stone": "Kamień", "herb": "Zioła", "plank": "Deska", "house_kit": "Dom — zestaw konstrukcyjny", "cottage_kit": "Zestaw: mała chatka", "shed_kit": "Zestaw: szopa", "workshop_kit": "Zestaw: warsztat", "barn_kit": "Zestaw: stodoła", "coop_kit": "Zestaw: kurnik", "well_kit": "Zestaw: studnia"}
-    return str(names.get(item_id, item_id.replace("_", " ").capitalize()))
+    var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+    return str(item_data.get("name", item_id.replace("_", " ").capitalize()))
+
+func _equip_inventory_tool(tool_id: String) -> void:
+    if GameState.equip_tool(tool_id):
+        _show_message("Rudi wyposażył: " + _item_display_name(tool_id) + ".")
+    _refresh_inventory()
+
+func _repair_inventory_tool(tool_id: String) -> void:
+    if GameState.repair_tool(tool_id):
+        _show_message("Narzędzie naprawione. Trwałość: 60/60.")
+    else:
+        _show_message("Do naprawy potrzeba 1 drewna i 1 kamienia.")
+    _refresh_inventory()
 
 func _use_inventory_item(item_id: String) -> void:
     if GameState.remove_item(item_id, 1):

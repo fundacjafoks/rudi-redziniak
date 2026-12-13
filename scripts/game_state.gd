@@ -250,7 +250,7 @@ func add_item(item_id: String, amount: int = 1) -> bool:
     if item_id.is_empty() or amount <= 0:
         return false
     var current := int(inventory.get(item_id, 0))
-    if is_tool_item(item_id) and current > 0:
+    if is_tool_item(item_id) and (current > 0 or amount != 1):
         return false
     if current == 0 and inventory.size() >= INVENTORY_SLOT_LIMIT:
         return false
@@ -258,7 +258,7 @@ func add_item(item_id: String, amount: int = 1) -> bool:
         return false
     inventory[item_id] = current + amount
     if is_tool_item(item_id):
-        tool_durability[item_id] = 60
+        tool_durability[item_id] = get_tool_max_durability(item_id)
     if item_id not in discovered_item_ids:
         discovered_item_ids.append(item_id)
     if item_id == "apple":

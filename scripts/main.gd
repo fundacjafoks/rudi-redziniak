@@ -36,6 +36,9 @@ var prompt_label: Label
 var save_button: Button
 var reset_button: Button
 var touch_controls_enabled := false
+var touch_controls_root: Control
+var touch_buttons: Dictionary = {}
+var zoom_buttons: Dictionary = {}
 var animal_positions: Dictionary = {}
 var animal_profiles: Dictionary = {}
 var current_region: Dictionary = {}
@@ -575,21 +578,46 @@ func _build_interface() -> void:
     status_label = Label.new()
 
     message_label = Label.new()
-    message_label.position = Vector2(20, 18)
-    message_label.size = Vector2(720, 48)
+    message_label.position = Vector2(18, 14)
+    message_label.size = Vector2(440, 54)
     message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    message_label.add_theme_font_size_override("font_size", 17)
+    message_label.add_theme_font_size_override("font_size", 15)
+    message_label.add_theme_color_override("font_color", Color("#ffffff"))
+    message_label.add_theme_color_override("font_shadow_color", Color("#26351f"))
+    message_label.add_theme_constant_override("shadow_offset_x", 1)
+    message_label.add_theme_constant_override("shadow_offset_y", 1)
+    message_label.add_theme_color_override("font_outline_color", Color("#26351f"))
+    message_label.add_theme_constant_override("outline_size", 3)
     layer.add_child(message_label)
 
     prompt_label = Label.new()
-    prompt_label.position = Vector2(20, 70)
-    prompt_label.size = Vector2(720, 28)
+    prompt_label.position = Vector2(240, 470)
+    prompt_label.size = Vector2(480, 38)
+    prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     prompt_label.add_theme_font_size_override("font_size", 14)
+    prompt_label.add_theme_color_override("font_color", Color("#ffffff"))
+    prompt_label.add_theme_color_override("font_outline_color", Color("#26351f"))
+    prompt_label.add_theme_constant_override("outline_size", 3)
     layer.add_child(prompt_label)
 
     _build_touch_controls(layer)
     _build_journal_and_map(layer)
     _build_pause_menu(layer)
+    get_viewport().size_changed.connect(_layout_hud)
+    _layout_hud()
+
+func _layout_hud() -> void:
+    var view_size := get_viewport().get_visible_rect().size
+    if is_instance_valid(message_label):
+        var message_width := clampf(view_size.x * 0.48, 240.0, 520.0)
+        message_label.position = Vector2(18.0, 14.0)
+        message_label.size = Vector2(message_width, 58.0)
+    if is_instance_valid(prompt_label):
+        var prompt_width := clampf(view_size.x * 0.46, 220.0, 500.0)
+        prompt_label.size = Vector2(prompt_width, 40.0)
+        prompt_label.position = Vector2((view_size.x - prompt_width) * 0.5, view_size.y - 54.0)
 
 func _make_need_bar(parent: HBoxContainer, caption: String, maximum: float, width: float) -> ProgressBar:
     var group := VBoxContainer.new()
@@ -1127,46 +1155,113 @@ func _build_touch_controls(layer: CanvasLayer) -> void:
         return
 
     touch_controls_enabled = true
-    var controls := Control.new()
-    controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    controls.mouse_filter = Control.MOUSE_FILTER_PASS
-    layer.add_child(controls)
+    touch_controls_root = Control.new()
+    touch_controls_root.name = "TouchControls"
+    touch_controls_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    touch_controls_root.mouse_filter = Control.MOUSE_FILTER_PASS
+    layer.add_child(touch_controls_root)
 
-    # Krzyżak kierunkowy jak w klasycznym padzie: cztery równe pola,
-    # z lewo/prawo po bokach osi góra/dół.
-    _add_touch_button(controls, "W", Vector2(86, -218), Vector2(64, 64), "move_up")
-    _add_touch_button(controls, "S", Vector2(86, -82), Vector2(64, 64), "move_down")
-    _add_touch_button(controls, "A", Vector2(18, -150), Vector2(64, 64), "move_left")
-    _add_touch_button(controls, "D", Vector2(154, -150), Vector2(64, 64), "move_right")
-    _add_touch_button(controls, "BIEG", Vector2(-132, -225), Vector2(112, 58), "run")
-    _add_touch_button(controls, "SKOK", Vector2(-132, -155), Vector2(112, 58), "jump")
-    _add_touch_button(controls, "AKCJA", Vector2(-132, -85), Vector2(112, 58), "interact", true)
-    _add_touch_button(controls, "BUDUJ", Vector2(-132, -15), Vector2(112, 58), "build", true)
+    # Lewa strefa: krzyżak kierunkowy. Pozycje i rozmiary
+    # są wyliczane ponownie po każdej zmianie rozdzielczości.
+    _add_touch_button(touch_controls_root, "W", Vector2.ZERO, Vector2(64, 64), "move_up")
+    _add_touch_button(touch_controls_root, "S", Vector2.ZERO, Vector2(64, 64), "move_down")
+    _add_touch_button(touch_controls_root, "A", Vector2.ZERO, Vector2(64, 64), "move_left")
+    _add_touch_button(touch_controls_root, "D", Vector2.ZERO, Vector2(64, 64), "move_right")
 
-    # Przyciski zoomu są po prawej stronie, pod przyciskiem menu.
-    _add_zoom_button(controls, "+", Vector2(-62, -178), true)
-    _add_zoom_button(controls, "−", Vector2(-62, -126), false)
+    # Prawa strefa: cztery niezależne przyciski akcji w jednej kolumnie.
+    _add_touch_button(touch_controls_root, "BIEG", Vector2.ZERO, Vector2(108, 50), "run")
+    _add_touch_button(touch_controls_root, "SKOK", Vector2.ZERO, Vector2(108, 50), "jump")
+    _add_touch_button(touch_controls_root, "AKCJA", Vector2.ZERO, Vector2(108, 50), "interact", true)
+    _add_touch_button(touch_controls_root, "BUDUJ", Vector2.ZERO, Vector2(108, 50), "build", true)
 
-func _add_zoom_button(parent: Control, caption: String, offset: Vector2, zoom_in: bool) -> void:
+    # Zoom ma własną strefę u góry po prawej, bez kolizji z akcjami.
+    zoom_buttons["in"] = _add_zoom_button(touch_controls_root, "+", true)
+    zoom_buttons["out"] = _add_zoom_button(touch_controls_root, "−", false)
+    get_viewport().size_changed.connect(_layout_touch_controls)
+    _layout_touch_controls()
+
+func _layout_touch_controls() -> void:
+    if not is_instance_valid(touch_controls_root):
+        return
+    var view_size := get_viewport().get_visible_rect().size
+    var scale_factor := clampf(minf(view_size.y / 540.0, view_size.x / 900.0), 0.62, 1.0)
+    var direction_size := Vector2(58.0, 58.0) * scale_factor
+    var direction_gap := 8.0 * scale_factor
+    var left_margin := 18.0 * scale_factor
+    var bottom_margin := 18.0 * scale_factor
+    var center_x := left_margin + direction_size.x + direction_gap
+
+    _set_touch_button_rect(touch_buttons.get("move_up"), false,
+        Vector2(center_x, -(bottom_margin + direction_size.y * 3.0 + direction_gap * 2.0)),
+        direction_size)
+    _set_touch_button_rect(touch_buttons.get("move_down"), false,
+        Vector2(center_x, -(bottom_margin + direction_size.y)),
+        direction_size)
+    _set_touch_button_rect(touch_buttons.get("move_left"), false,
+        Vector2(left_margin, -(bottom_margin + direction_size.y * 2.0 + direction_gap)),
+        direction_size)
+    _set_touch_button_rect(touch_buttons.get("move_right"), false,
+        Vector2(left_margin + (direction_size.x + direction_gap) * 2.0, -(bottom_margin + direction_size.y * 2.0 + direction_gap)),
+        direction_size)
+
+    var action_width := 108.0 * scale_factor
+    var action_height := 50.0 * scale_factor
+    var action_gap := 10.0 * scale_factor
+    var action_right_margin := 18.0 * scale_factor
+    var action_bottom := 18.0 * scale_factor
+    var action_names := ["run", "jump", "interact", "build"]
+    for index in range(action_names.size()):
+        var action_name: String = action_names[index]
+        var bottom_offset := action_bottom + action_height + float(3 - index) * (action_height + action_gap)
+        _set_touch_button_rect(touch_buttons.get(action_name), true,
+            Vector2(-action_right_margin - action_width, -bottom_offset),
+            Vector2(action_width, action_height))
+
+    _set_zoom_button_rect(zoom_buttons.get("in"), 72.0 * scale_factor, scale_factor)
+    _set_zoom_button_rect(zoom_buttons.get("out"), 124.0 * scale_factor, scale_factor)
+
+func _set_touch_button_rect(button: Variant, anchor_right: bool, offset: Vector2, button_size: Vector2) -> void:
+    if not is_instance_valid(button) or not button is Control:
+        return
+    var control := button as Control
+    control.anchor_left = 1.0 if anchor_right else 0.0
+    control.anchor_right = control.anchor_left
+    control.anchor_top = 1.0
+    control.anchor_bottom = 1.0
+    control.offset_left = offset.x
+    control.offset_top = offset.y
+    control.offset_right = offset.x + button_size.x
+    control.offset_bottom = offset.y + button_size.y
+    control.custom_minimum_size = button_size
+
+func _add_zoom_button(parent: Control, caption: String, zoom_in: bool) -> Button:
     var button := Button.new()
     button.text = caption
     button.tooltip_text = "Przybliż widok" if zoom_in else "Oddal widok"
     button.focus_mode = Control.FOCUS_NONE
-    button.custom_minimum_size = Vector2(48, 44)
-    button.anchor_left = 1.0
-    button.anchor_right = 1.0
-    button.anchor_top = 1.0
-    button.anchor_bottom = 1.0
-    button.offset_left = offset.x
-    button.offset_top = offset.y
-    button.offset_right = offset.x + 48
-    button.offset_bottom = offset.y + 44
-    button.add_theme_font_size_override("font_size", 25)
+    button.custom_minimum_size = Vector2(44, 44)
+    button.add_theme_font_size_override("font_size", 24)
     button.modulate = Color(1, 1, 1, 0.58)
     button.mouse_filter = Control.MOUSE_FILTER_STOP
-    button.focus_mode = Control.FOCUS_NONE
     button.pressed.connect(_zoom_camera_in if zoom_in else _zoom_camera_out)
     parent.add_child(button)
+    return button
+
+func _set_zoom_button_rect(button: Variant, top_offset: float, scale_factor: float) -> void:
+    if not is_instance_valid(button) or not button is Control:
+        return
+    var control := button as Control
+    var size := 44.0 * scale_factor
+    var right_margin := 18.0 * scale_factor
+    control.anchor_left = 1.0
+    control.anchor_right = 1.0
+    control.anchor_top = 0.0
+    control.anchor_bottom = 0.0
+    control.offset_left = -right_margin - size
+    control.offset_right = -right_margin
+    control.offset_top = top_offset
+    control.offset_bottom = top_offset + size
+    control.custom_minimum_size = Vector2(size, size)
 
 func _set_camera_zoom(value: float) -> void:
     if not is_instance_valid(player_camera):
@@ -1205,17 +1300,10 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.text = caption
     button.focus_mode = Control.FOCUS_NONE
     button.custom_minimum_size = button_size
-    button.anchor_left = 0.0 if offset.x >= 0.0 else 1.0
-    button.anchor_right = button.anchor_left
-    button.anchor_top = 1.0
-    button.anchor_bottom = 1.0
-    button.offset_left = offset.x
-    button.offset_top = offset.y
-    button.offset_right = offset.x + button_size.x
-    button.offset_bottom = offset.y + button_size.y
     button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
     button.modulate = Color(1, 1, 1, 0.5)
     parent.add_child(button)
+    touch_buttons[action] = button
 
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS

@@ -230,6 +230,7 @@ func _build_world() -> void:
     world_chunk_manager.name = "WorldChunkManager"
     add_child(world_chunk_manager)
     world_chunk_manager.region_attached.connect(_on_world_region_attached)
+    world_chunk_manager.region_detaching.connect(_on_world_region_detaching)
     world_chunk_manager.initialize(current_region, resident_pool)
 
     var title := Label.new()
@@ -373,6 +374,27 @@ func _get_character_size_factor(character_id: String) -> float:
 func _on_world_region_attached(region_renderer: Node2D, region_data: Dictionary, coordinate: Vector2i) -> void:
     _build_animal_friends(region_data, region_renderer, coordinate)
 
+func _on_world_region_detaching(region_renderer: Node2D) -> void:
+    if not is_instance_valid(region_renderer):
+        return
+    var region: Dictionary = region_renderer.region_data.duplicate(true)
+    var residents: Array = region.get("residents", [])
+    var changed := false
+    for npc in region_renderer.get_children():
+        if not npc.is_in_group("animal_npcs"):
+            continue
+        var resident_id := str(npc.get_meta("resident_id", ""))
+        if resident_id.is_empty():
+            continue
+        for resident_data in residents:
+            if str(resident_data.get("resident_id", "")) == resident_id:
+                resident_data["position"] = [npc.position.x, npc.position.y]
+                changed = true
+                break
+    if changed:
+        region["residents"] = residents
+        GameState.save_region(str(region.get("region_id", "")), region)
+
 func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coordinate: Vector2i) -> void:
     # Każdy mieszkaniec korzysta ze wspólnej sceny szkieletowej Godot 4.
     # Dane tożsamości i zadań pozostają powiązane z unikalnym resident_id.
@@ -397,6 +419,9 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         if cell.size() < 2:
             continue
         var world_position := Vector2((int(cell[0]) + 0.5) * 64.0, (int(cell[1]) + 0.5) * 64.0)
+        var saved_position: Array = resident_data.get("position", [])
+        if saved_position.size() >= 2:
+            world_position = Vector2(float(saved_position[0]), float(saved_position[1]))
 
         var npc := Area2D.new()
         npc.name = "Mieszkaniec_" + resident_id.replace(":", "_")

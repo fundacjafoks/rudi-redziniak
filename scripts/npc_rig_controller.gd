@@ -65,7 +65,8 @@ func _build_navigation_grid() -> void:
     if _terrain.is_empty():
         return
     var height := _terrain.size()
-    var width := (_terrain[0] as Array).size()
+    var first_row: Array = _terrain[0]
+    var width := first_row.size()
     if width <= 0 or height <= 0:
         return
 

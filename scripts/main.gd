@@ -2,6 +2,8 @@ extends Node2D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const TEDI_COMPANION_CONTROLLER = preload("res://scripts/tedi_companion_controller.gd")
+const MYSZ_RIG_SCENE = preload("res://assets/characters/mysz/animations/rig/mysz_rig.tscn")
+const TEDI_RIG_CONTROLLER = preload("res://scripts/tedi_rig_controller.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
@@ -286,24 +288,28 @@ func _build_resident() -> void:
     resident.z_index = 2
     add_child(resident)
 
-    var tedi_texture := CHARACTER_CATALOG.find_texture("myszka_tedi")
-    if tedi_texture != null:
-        var tedi_sprite := Sprite2D.new()
-        tedi_sprite.name = "MyszkaTediGrafika"
-        tedi_sprite.texture = tedi_texture
-        tedi_sprite.set_script(load("res://scripts/character_visual.gd"))
-        var source_height := maxf(tedi_texture.get_size().y, 1.0)
-        tedi_sprite.scale = Vector2.ONE * (92.0 / source_height)
-        tedi_sprite.z_index = 1
-        resident.add_child(tedi_sprite)
+    # Tedi korzysta z nowego riga warstwowego z animacjami idle/walk.
+    var tedi_rig := MYSZ_RIG_SCENE.instantiate() as Node2D
+    if tedi_rig != null:
+        tedi_rig.name = "MyszkaTediRig"
+        tedi_rig.set_script(TEDI_RIG_CONTROLLER)
+        tedi_rig.scale = Vector2(0.08, 0.08)
+        tedi_rig.z_index = 1
+        resident.add_child(tedi_rig)
     else:
-        var figure := Polygon2D.new()
-        figure.polygon = PackedVector2Array([
-            Vector2(-13, -12), Vector2(13, -12), Vector2(15, 10),
-            Vector2(0, 17), Vector2(-15, 10)
-        ])
-        figure.color = Color("#e8c18a")
-        resident.add_child(figure)
+        # Awaryjna grafika bazowa, gdyby scena riga nie mogła zostać utworzona.
+        var tedi_texture := CHARACTER_CATALOG.find_texture("myszka_tedi")
+        if tedi_texture != null:
+            var tedi_sprite := Sprite2D.new()
+            tedi_sprite.name = "MyszkaTediGrafika"
+            tedi_sprite.texture = tedi_texture
+            tedi_sprite.set_script(load("res://scripts/character_visual.gd"))
+            var source_height := maxf(tedi_texture.get_size().y, 1.0)
+            tedi_sprite.scale = Vector2.ONE * (92.0 / source_height)
+            tedi_sprite.z_index = 1
+            resident.add_child(tedi_sprite)
+        else:
+            push_warning("Nie udało się wczytać riga ani grafiki bazowej Myszki Tedi.")
 
     # Czytelna etykieta nad postacią, aby Tedię łatwo było odnaleźć na mapie.
     var name_tag := Label.new()

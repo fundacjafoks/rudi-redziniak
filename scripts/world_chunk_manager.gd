@@ -1,5 +1,7 @@
 extends Node2D
 ## Zarządza kaflami świata ładowanymi wokół Rudiego.
+
+signal region_attached(region_renderer: Node2D, region_data: Dictionary, coordinate: Vector2i)
 ## Dane regionów pozostają w GameState; poza aktywnym obszarem usuwane są
 ## wyłącznie węzły renderujące, nie zapis świata.
 
@@ -66,6 +68,7 @@ func _attach_region(coordinate: Vector2i, region: Dictionary) -> void:
     renderer.setup(region)
     add_child(renderer)
     loaded_renderers[key] = renderer
+    region_attached.emit(renderer, region, coordinate)
 
 func _world_to_chunk(world_position: Vector2) -> Vector2i:
     return Vector2i(

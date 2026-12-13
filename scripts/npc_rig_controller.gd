@@ -1,5 +1,5 @@
 extends Node2D
-## Wspólny kontroler animacji i patrolowania NPC po przechodnim terenie.
+## Wspólny kontroler ruchu, animacji i rytmu dnia wszystkich mieszkańców.
 
 @export var patrol_radius_cells: float = 2.0
 @export var move_speed: float = 24.0
@@ -14,31 +14,50 @@ var _npc_root: Node2D
 var _terrain: Array = []
 var _tile_size := 64.0
 var _home_cell := Vector2i.ZERO
+var _home_position := Vector2.ZERO
+var _work_position := Vector2.ZERO
 var _path: Array[Vector2] = []
 var _wait_remaining := 0.0
 var _grid: AStarGrid2D
+var _routine_key := ""
+var _routine_refresh := 0.0
+var _rng := RandomNumberGenerator.new()
+var _resident_id := ""
+var _workplace := "warsztat"
 
 func configure_patrol(terrain: Array, tile_size: float, spawn_position: Vector2) -> void:
     _terrain = terrain
     _tile_size = maxf(tile_size, 1.0)
+    _home_position = spawn_position
     _home_cell = Vector2i(floori(spawn_position.x / _tile_size), floori(spawn_position.y / _tile_size))
     _build_navigation_grid()
+
+func configure_daily_routine(workplace: String, resident_id: String, seed_value: int, work_position: Vector2) -> void:
+    _workplace = workplace
+    _resident_id = resident_id
+    _work_position = work_position
+    _rng.seed = absi(seed_value)
 
 func _ready() -> void:
     _animation_player = get_node_or_null("AnimationPlayer") as AnimationPlayer
     _npc_root = get_parent() as Node2D
     play_motion("idle")
-    _choose_next_target()
+    _update_daily_routine(true)
 
 func _process(delta: float) -> void:
     if _npc_root == null or not is_instance_valid(_npc_root):
         return
 
+    _routine_refresh += delta
+    if _routine_refresh >= 10.0:
+        _routine_refresh = 0.0
+        _update_daily_routine(false)
+
     if _wait_remaining > 0.0:
         _wait_remaining = maxf(0.0, _wait_remaining - delta)
         play_motion("idle")
         if _wait_remaining <= 0.0 and _path.is_empty():
-            _choose_next_target()
+            _continue_routine()
         return
 
     if _path.is_empty():
@@ -46,20 +65,120 @@ func _process(delta: float) -> void:
         _wait_remaining = randf_range(pause_min, pause_max)
         return
 
-    var target := _path[0]
-    var offset := target - _npc_root.position
+    var target: Vector2 = _path[0]
+    var offset: Vector2 = target - _npc_root.position
     if offset.length() <= 3.0:
         _npc_root.position = target
         _path.pop_front()
         if _path.is_empty():
             play_motion("idle")
-            _wait_remaining = randf_range(pause_min, pause_max)
+            _wait_remaining = _routine_pause()
         return
 
-    var direction := offset.normalized()
+    var direction: Vector2 = offset.normalized()
     _npc_root.position += direction * minf(move_speed * delta, offset.length())
     set_facing(direction.x)
     play_motion("walk")
+
+func _update_daily_routine(force: bool) -> void:
+    var minute_of_day := int(GameState.game_minute) % 1440
+    var next_routine := "rest"
+    if minute_of_day >= 6 * 60 and minute_of_day < 8 * 60:
+        next_routine = "morning"
+    elif minute_of_day >= 8 * 60 and minute_of_day < 12 * 60:
+        next_routine = "work"
+    elif minute_of_day >= 12 * 60 and minute_of_day < 14 * 60:
+        next_routine = "break"
+    elif minute_of_day >= 14 * 60 and minute_of_day < 17 * 60:
+        next_routine = "work"
+    elif minute_of_day >= 17 * 60 and minute_of_day < 21 * 60:
+        next_routine = "social"
+
+    if not force and next_routine == _routine_key:
+        return
+    _routine_key = next_routine
+    _path.clear()
+    _wait_remaining = 0.0
+    _continue_routine()
+
+func _continue_routine() -> void:
+    if _npc_root == null or not is_instance_valid(_npc_root):
+        return
+    match _routine_key:
+        "work":
+            _set_path_to_world_position(_work_position)
+        "rest":
+            _set_path_to_world_position(_home_position)
+        "social":
+            _try_socialize()
+        "break", "morning":
+            _choose_next_target()
+        _:
+            _choose_next_target()
+
+func _routine_pause() -> float:
+    match _routine_key:
+        "work":
+            return randf_range(8.0, 18.0)
+        "rest":
+            return randf_range(18.0, 35.0)
+        "break":
+            return randf_range(5.0, 12.0)
+        "social":
+            return randf_range(5.0, 10.0)
+        _:
+            return randf_range(pause_min, pause_max)
+
+func _try_socialize() -> void:
+    if _npc_root == null:
+        return
+    var nearest: Node2D = null
+    var nearest_distance := 140.0
+    for candidate in get_tree().get_nodes_in_group("animal_npcs"):
+        if candidate == _npc_root or not candidate is Node2D:
+            continue
+        if candidate.get_parent() != _npc_root.get_parent():
+            continue
+        var distance := _npc_root.global_position.distance_to(candidate.global_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = candidate as Node2D
+    if nearest != null:
+        var direction := nearest.global_position.x - _npc_root.global_position.x
+        set_facing(direction)
+        _path.clear()
+        _wait_remaining = randf_range(5.0, 10.0)
+        play_motion("idle")
+    else:
+        _choose_next_target()
+
+func _set_path_to_world_position(world_position: Vector2) -> void:
+    _path.clear()
+    if _grid == null or _npc_root == null:
+        return
+    var current_cell := Vector2i(
+        floori(_npc_root.position.x / _tile_size),
+        floori(_npc_root.position.y / _tile_size)
+    )
+    var target_cell := Vector2i(
+        floori(world_position.x / _tile_size),
+        floori(world_position.y / _tile_size)
+    )
+    if not _grid.region.has_point(current_cell) or not _grid.region.has_point(target_cell):
+        _choose_next_target()
+        return
+    _grid.set_point_solid(current_cell, false)
+    _grid.set_point_solid(target_cell, false)
+    var ids := _grid.get_id_path(current_cell, target_cell)
+    if ids.size() < 2:
+        _choose_next_target()
+        return
+    for i in range(1, ids.size()):
+        var id: Vector2i = ids[i]
+        _path.append(Vector2(
+            (float(id.x) + 0.5) * _tile_size,
+            (float(id.y) + 0.5) * _tile_size
+        ))
 
 func _build_navigation_grid() -> void:
     if _terrain.is_empty():

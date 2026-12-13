@@ -95,5 +95,18 @@ func _run_test() -> void:
 		_fail("W głównej grze uruchomił się stary fallback PNG zamiast rigu.")
 		return
 
-	print("LISEK_RIG_SMOKE_TEST_OK: samodzielny rig, główna scena gry, Skeleton2D, idle, walk, run, jump, land")
+	# Budżet wydajności: wędrowcy są aktywni wyłącznie w regionie Rudiego.
+	var active_travelers := 0
+	for npc in game.get_tree().get_nodes_in_group("animal_npcs"):
+		if not bool(npc.get_meta("is_traveler", false)):
+			continue
+		active_travelers += 1
+		if npc.get_parent().name != "Region_0_0":
+			_fail("Wędrowiec z odległego regionu został niepotrzebnie aktywowany.")
+			return
+	if active_travelers > 2:
+		_fail("Przekroczono limit dwóch aktywnych wędrowców.")
+		return
+
+	print("LISEK_RIG_SMOKE_TEST_OK: rig, animacje i limit aktywnych wędrowców")
 	quit(0)

@@ -62,7 +62,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 			if region_id == "redziny_start":
 				is_traveler = index > 0
 			else:
-				var roll := int(hash(region_id + ":traveler:" + str(resident.get("resident_id", index)))) % 100
+				var roll := posmod(int(hash(region_id + ":traveler:" + str(resident.get("resident_id", index)))), 100)
 				is_traveler = homes.is_empty() or roll < 24
 			resident["resident_type"] = "traveler" if is_traveler else "settler"
 			changed = true

@@ -1114,10 +1114,10 @@ func _build_touch_controls(layer: CanvasLayer) -> void:
 
     # Krzyżak kierunkowy jak w klasycznym padzie: cztery równe pola,
     # z lewo/prawo po bokach osi góra/dół.
-    _add_touch_button(controls, "↑", Vector2(86, -218), Vector2(64, 64), "move_up")
-    _add_touch_button(controls, "↓", Vector2(86, -82), Vector2(64, 64), "move_down")
-    _add_touch_button(controls, "←", Vector2(18, -150), Vector2(64, 64), "move_left")
-    _add_touch_button(controls, "→", Vector2(154, -150), Vector2(64, 64), "move_right")
+    _add_touch_button(controls, "W", Vector2(86, -218), Vector2(64, 64), "move_up")
+    _add_touch_button(controls, "S", Vector2(86, -82), Vector2(64, 64), "move_down")
+    _add_touch_button(controls, "A", Vector2(18, -150), Vector2(64, 64), "move_left")
+    _add_touch_button(controls, "D", Vector2(154, -150), Vector2(64, 64), "move_right")
     _add_touch_button(controls, "BIEG", Vector2(-132, -225), Vector2(112, 58), "run")
     _add_touch_button(controls, "SKOK", Vector2(-132, -155), Vector2(112, 58), "jump")
     _add_touch_button(controls, "AKCJA", Vector2(-132, -85), Vector2(112, 58), "interact", true)

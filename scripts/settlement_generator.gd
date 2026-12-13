@@ -79,6 +79,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 					var home: Dictionary = homes[home_index]
 					resident["home_building_id"] = str(home.get("building_id", ""))
 					resident["home_cell"] = _get_access_cell(home, terrain)
+					resident.erase("position")
 					home_index += 1
 				else:
 					# Bez wolnego domu postać staje się wędrowcem, a nie bezdomnym osadnikiem.

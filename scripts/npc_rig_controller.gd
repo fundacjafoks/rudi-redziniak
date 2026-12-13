@@ -97,6 +97,8 @@ func _update_daily_routine(force: bool) -> void:
     if not force and next_routine == _routine_key:
         return
     _routine_key = next_routine
+    if _npc_root != null and is_instance_valid(_npc_root):
+        _npc_root.set_meta("daily_activity", _routine_key)
     _path.clear()
     _wait_remaining = 0.0
     _continue_routine()
@@ -166,6 +168,10 @@ func _set_path_to_world_position(world_position: Vector2) -> void:
     )
     if not _grid.region.has_point(current_cell) or not _grid.region.has_point(target_cell):
         _choose_next_target()
+        return
+    if current_cell == target_cell:
+        _wait_remaining = _routine_pause()
+        play_motion("idle")
         return
     _grid.set_point_solid(current_cell, false)
     _grid.set_point_solid(target_cell, false)

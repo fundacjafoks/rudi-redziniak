@@ -164,7 +164,13 @@ func _generate_resources(region_id: String, terrain: Array) -> Array:
     ]
     for definition in definitions:
         var pool: Array = candidates.get(str(definition["terrain"]), []).duplicate()
-        pool.shuffle()
+        # Własne tasowanie używa lokalnego seeda regionu, więc zasoby
+        # odtwarzają się identycznie na każdym urządzeniu.
+        for shuffle_index in range(pool.size() - 1, 0, -1):
+            var swap_index := rng.randi_range(0, shuffle_index)
+            var swap_value: Variant = pool[shuffle_index]
+            pool[shuffle_index] = pool[swap_index]
+            pool[swap_index] = swap_value
         var placed := 0
         for cell in pool:
             if placed >= int(definition["count"]):

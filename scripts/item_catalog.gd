@@ -3,17 +3,17 @@ extends RefCounted
 ## Identyfikatory są stabilne i niezależne od nazw wyświetlanych.
 
 const CATEGORIES := {
-	"food": {"name": "Żywność", "icon": "🍎"},
-	"drinks": {"name": "Napoje", "icon": "💧"},
-	"clothing": {"name": "Ubrania", "icon": "🧥"},
-	"tools": {"name": "Narzędzia", "icon": "🛠"},
-	"materials": {"name": "Surowce", "icon": "🪵"},
-	"plants": {"name": "Rośliny i zioła", "icon": "🌿"},
-	"furniture": {"name": "Przedmioty użytkowe", "icon": "📦"},
-	"treasures": {"name": "Skarby i kolekcje", "icon": "💎"},
-	"books": {"name": "Dokumenty i książki", "icon": "📖"},
-	"toys": {"name": "Zabawki i rozrywka", "icon": "🧸"},
-	"other": {"name": "Pozostałe", "icon": "✨"}
+	"food": {"name": "Żywność", "icon": "FOOD"},
+	"drinks": {"name": "Napoje", "icon": "H2O"},
+	"clothing": {"name": "Ubrania", "icon": "UBR"},
+	"tools": {"name": "Narzędzia", "icon": "NAR"},
+	"materials": {"name": "Surowce", "icon": "SUR"},
+	"plants": {"name": "Rośliny i zioła", "icon": "ZIO"},
+	"furniture": {"name": "Przedmioty użytkowe", "icon": "DOM"},
+	"treasures": {"name": "Skarby i kolekcje", "icon": "SKR"},
+	"books": {"name": "Dokumenty i książki", "icon": "KS"},
+	"toys": {"name": "Zabawki i rozrywka", "icon": "ZAB"},
+	"other": {"name": "Pozostałe", "icon": "INNE"}
 }
 
 const ITEMS := {
@@ -37,12 +37,12 @@ const ITEMS := {
 		"coop_kit": {"name": "Zestaw: kurnik", "category": "furniture", "description": "Materiały do postawienia kurnika."},
 		"well_kit": {"name": "Zestaw: studnia", "category": "furniture", "description": "Materiały do postawienia studni."},
 	"stone": {"name": "Kamień", "category": "materials", "description": "Surowiec przydatny w budowie i wytwarzaniu."},
-	"axe": {"name": "Siekiera", "category": "tools", "description": "Podstawowe narzędzie Rudiego do ścinania drzew i rozłupywania drewna. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "🪓", "tool": true, "tool_family": "woodcutting", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 2}, "stackable": false},
-	"pickaxe": {"name": "Kilof", "category": "tools", "description": "Służy do rozbijania skał i wydobywania kamienia. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "⛏️", "tool": true, "tool_family": "mining", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 3}, "stackable": false},
-	"hoe": {"name": "Motyka", "category": "tools", "description": "Spulchnia ziemię i przygotowuje grządki pod uprawy. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "🪴", "tool": true, "tool_family": "farming", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 1}, "stackable": false},
-	"sickle": {"name": "Sierp", "category": "tools", "description": "Do ścinania traw, zbóż i zbierania wybranych roślin. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "🌾", "tool": true, "tool_family": "harvesting", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 1, "stone": 2}, "stackable": false},
-	"fishing_rod": {"name": "Wędka", "category": "tools", "description": "Pozwala łowić ryby w wyznaczonych łowiskach. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "🎣", "tool": true, "tool_family": "fishing", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 3, "herb": 1}, "stackable": false},
-	"hammer": {"name": "Młotek", "category": "tools", "description": "Narzędzie do naprawiania, montażu i prac konstrukcyjnych. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "🔨", "tool": true, "tool_family": "construction", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 2}, "stackable": false},
+	"axe": {"name": "Siekiera", "category": "tools", "description": "Podstawowe narzędzie Rudiego do ścinania drzew i rozłupywania drewna. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "SI", "tool": true, "tool_family": "woodcutting", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 2}, "stackable": false},
+	"pickaxe": {"name": "Kilof", "category": "tools", "description": "Służy do rozbijania skał i wydobywania kamienia. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "KI", "tool": true, "tool_family": "mining", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 3}, "stackable": false},
+	"hoe": {"name": "Motyka", "category": "tools", "description": "Spulchnia ziemię i przygotowuje grządki pod uprawy. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "MO", "tool": true, "tool_family": "farming", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 1}, "stackable": false},
+	"sickle": {"name": "Sierp", "category": "tools", "description": "Do ścinania traw, zbóż i zbierania wybranych roślin. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "SE", "tool": true, "tool_family": "harvesting", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 1, "stone": 2}, "stackable": false},
+	"fishing_rod": {"name": "Wędka", "category": "tools", "description": "Pozwala łowić ryby w wyznaczonych łowiskach. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "WE", "tool": true, "tool_family": "fishing", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 3, "herb": 1}, "stackable": false},
+	"hammer": {"name": "Młotek", "category": "tools", "description": "Narzędzie do naprawiania, montażu i prac konstrukcyjnych. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": "ML", "tool": true, "tool_family": "construction", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 2}, "stackable": false},
 	"herb": {"name": "Zioła", "category": "plants", "description": "Rośliny, które można wykorzystać w różnych przepisach."}
 }
 

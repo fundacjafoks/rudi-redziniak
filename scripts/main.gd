@@ -8,6 +8,7 @@ const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const RESIDENT_PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
+const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
 
 var player: CharacterBody2D
@@ -329,8 +330,8 @@ func _build_resident() -> void:
 
 
 func _build_animal_friends() -> void:
-    # Na mapie pojawiają się wyłącznie mieszkańcy wylosowani dla regionu.
-    # Ich resident_id jest unikalny, nawet gdy dwa zwierzęta są tego samego gatunku.
+    # Każdy mieszkaniec korzysta ze wspólnej sceny szkieletowej Godot 4.
+    # Dane tożsamości i zadań pozostają powiązane z unikalnym resident_id.
     animal_positions.clear()
     animal_profiles.clear()
     var used_names: Array[String] = []
@@ -338,10 +339,6 @@ func _build_animal_friends() -> void:
         var resident_id := str(resident_data.get("resident_id", ""))
         var character_id := str(resident_data.get("character_id", ""))
         if resident_id.is_empty() or character_id.is_empty():
-            continue
-        var texture := CHARACTER_CATALOG.find_texture(character_id)
-        if texture == null:
-            push_warning("Brak grafiki mieszkańca: " + character_id)
             continue
 
         var profile_seed := int(resident_data.get("resident_seed", hash(resident_id)))
@@ -372,13 +369,32 @@ func _build_animal_friends() -> void:
         npc.z_index = 2
         add_child(npc)
 
-        var sprite := Sprite2D.new()
-        sprite.name = "Grafika_" + character_id
-        sprite.texture = texture
-        sprite.set_script(load("res://scripts/character_visual.gd"))
-        var source_height := maxf(texture.get_size().y, 1.0)
-        sprite.scale = Vector2.ONE * (58.0 / source_height)
-        npc.add_child(sprite)
+        # Najpierw próbujemy załadować pełny rig z warstw PNG i animacjami.
+        var rig_path := "res://assets/characters/%s/animations/rig/%s_rig.tscn" % [character_id, character_id]
+        var rig_scene := load(rig_path) as PackedScene
+        var rig_instance: Node2D
+        if rig_scene != null:
+            rig_instance = rig_scene.instantiate() as Node2D
+        if rig_instance != null:
+            rig_instance.name = "Rig_" + character_id
+            rig_instance.set_script(NPC_RIG_CONTROLLER)
+            # Wszystkie bazowe grafiki mają wspólne płótno 1024 px.
+            rig_instance.scale = Vector2.ONE * (58.0 / 1024.0)
+            npc.add_child(rig_instance)
+        else:
+            # Awaryjny wariant chroni grę, jeśli któregoś riga brakuje.
+            var texture := CHARACTER_CATALOG.find_texture(character_id)
+            if texture == null:
+                push_warning("Brak riga i grafiki mieszkańca: " + character_id)
+            else:
+                push_warning("Brak sceny riga: " + rig_path + ". Używam grafiki bazowej.")
+                var sprite := Sprite2D.new()
+                sprite.name = "Grafika_" + character_id
+                sprite.texture = texture
+                sprite.set_script(load("res://scripts/character_visual.gd"))
+                var source_height := maxf(texture.get_size().y, 1.0)
+                sprite.scale = Vector2.ONE * (58.0 / source_height)
+                npc.add_child(sprite)
 
         var name_tag := Label.new()
         name_tag.text = generated_name.to_upper()

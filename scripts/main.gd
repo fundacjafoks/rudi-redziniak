@@ -783,7 +783,6 @@ func _refresh_inventory() -> void:
         item_ids.sort()
         for item_id in item_ids:
             var item_row := HBoxContainer.new()
-            var item_label := Label.new()
             var tool_id := str(item_id)
             var item_label := Label.new()
             var label_text := "%s     × %d" % [_item_display_name(tool_id), int(items[item_id])]

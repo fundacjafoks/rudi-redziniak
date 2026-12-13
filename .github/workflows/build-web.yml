@@ -69,6 +69,13 @@ jobs:
           "$GODOT_BIN" --headless --path . --script res://tests/lisek_rig_smoke_test.gd 2>&1 | tee lisek-rig-test.log
           grep -q "LISEK_RIG_SMOKE_TEST_OK" lisek-rig-test.log
 
+      - name: Smoke-test settlement generation and travelers
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/settlement_smoke_test.gd 2>&1 | tee settlement-test.log
+          grep -q "SETTLEMENT_SMOKE_TEST_OK" settlement-test.log
+
       - name: Export Web build and fail on script errors
         shell: bash
         run: |

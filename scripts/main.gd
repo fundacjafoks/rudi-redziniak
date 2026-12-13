@@ -299,9 +299,9 @@ func _build_resident() -> void:
         tedi_rig.name = "MyszkaTediRig"
         tedi_rig.set_script(TEDI_RIG_CONTROLLER)
         tedi_rig.z_index = 1
-        resident.add_child(tedi_rig)
-        # Mysz jest naturalnie mniejsza od Rudiego; zachowujemy wspólną skalę odniesienia.
+        # Skalowanie przed dodaniem uruchamia kontroler już z prawidłową skalą bazową.
         CHARACTER_SIZE_MANAGER.fit_to_height(tedi_rig, rudi_reference_height, 0.58)
+        resident.add_child(tedi_rig)
     else:
         # Awaryjna grafika bazowa, gdyby scena riga nie mogła zostać utworzona.
         var tedi_texture := CHARACTER_CATALOG.find_texture("myszka_tedi")
@@ -311,8 +311,8 @@ func _build_resident() -> void:
             tedi_sprite.texture = tedi_texture
             tedi_sprite.set_script(load("res://scripts/character_visual.gd"))
             tedi_sprite.z_index = 1
-            resident.add_child(tedi_sprite)
             CHARACTER_SIZE_MANAGER.fit_sprite_to_height(tedi_sprite, rudi_reference_height, 0.58)
+            resident.add_child(tedi_sprite)
         else:
             push_warning("Nie udało się wczytać riga ani grafiki bazowej Myszki Tedi.")
 
@@ -404,9 +404,9 @@ func _build_animal_friends() -> void:
         if rig_instance != null:
             rig_instance.name = "Rig_" + character_id
             rig_instance.set_script(NPC_RIG_CONTROLLER)
-            npc.add_child(rig_instance)
             var species_factor := _get_character_size_factor(character_id)
             CHARACTER_SIZE_MANAGER.fit_to_height(rig_instance, rudi_reference_height, species_factor)
+            npc.add_child(rig_instance)
         else:
             # Awaryjny wariant chroni grę, jeśli któregoś riga brakuje.
             var texture := CHARACTER_CATALOG.find_texture(character_id)
@@ -418,8 +418,8 @@ func _build_animal_friends() -> void:
                 sprite.name = "Grafika_" + character_id
                 sprite.texture = texture
                 sprite.set_script(load("res://scripts/character_visual.gd"))
-                npc.add_child(sprite)
                 CHARACTER_SIZE_MANAGER.fit_sprite_to_height(sprite, rudi_reference_height, _get_character_size_factor(character_id))
+                npc.add_child(sprite)
 
         var name_tag := Label.new()
         name_tag.text = generated_name.to_upper()

@@ -20,9 +20,6 @@ func _run_test() -> void:
 		quit(1)
 		return
 
-	root.add_child(player)
-	await process_frame
-
 	var rig := player.get_node_or_null("Visual") as Node2D
 	if rig == null:
 		push_error("Brak węzła Visual z nowym rigem Liska.")
@@ -30,6 +27,7 @@ func _run_test() -> void:
 		return
 
 	rig.set_script(load(FOX_CONTROLLER))
+	root.add_child(player)
 	await process_frame
 
 	var animation_player := rig.get_node_or_null("AnimationPlayer") as AnimationPlayer

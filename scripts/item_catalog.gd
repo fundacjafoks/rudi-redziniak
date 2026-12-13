@@ -37,6 +37,12 @@ const ITEMS := {
 		"coop_kit": {"name": "Zestaw: kurnik", "category": "furniture", "description": "Materiały do postawienia kurnika."},
 		"well_kit": {"name": "Zestaw: studnia", "category": "furniture", "description": "Materiały do postawienia studni."},
 	"stone": {"name": "Kamień", "category": "materials", "description": "Surowiec przydatny w budowie i wytwarzaniu."},
+	"axe": {"name": "Siekiera", "category": "tools", "description": "Podstawowe narzędzie do ścinania drzew i rozłupywania drewna.", "tool": true, "tier": 1, "durability": 60},
+	"pickaxe": {"name": "Kilof", "category": "tools", "description": "Narzędzie do rozbijania skał i wydobywania kamienia.", "tool": true, "tier": 1, "durability": 60},
+	"hoe": {"name": "Motyka", "category": "tools", "description": "Narzędzie do spulchniania ziemi i przygotowywania grządek.", "tool": true, "tier": 1, "durability": 60},
+	"sickle": {"name": "Sierp", "category": "tools", "description": "Narzędzie do ścinania traw, zbóż i zbierania roślin.", "tool": true, "tier": 1, "durability": 60},
+	"fishing_rod": {"name": "Wędka", "category": "tools", "description": "Narzędzie do łowienia ryb w odpowiednich miejscach.", "tool": true, "tier": 1, "durability": 60},
+	"hammer": {"name": "Młotek", "category": "tools", "description": "Narzędzie do naprawiania i prac konstrukcyjnych.", "tool": true, "tier": 1, "durability": 60},
 	"herb": {"name": "Zioła", "category": "plants", "description": "Rośliny, które można wykorzystać w różnych przepisach."}
 }
 

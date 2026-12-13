@@ -432,7 +432,10 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         animal_profiles[resident_id] = profile
         used_names.append(generated_name)
 
+        var resident_type := str(resident_data.get("resident_type", "settler"))
         var cell: Array = resident_data.get("cell", [1, 1])
+        if resident_type == "settler":
+            cell = resident_data.get("home_cell", cell)
         if cell.size() < 2:
             continue
         var world_position := Vector2((int(cell[0]) + 0.5) * 64.0, (int(cell[1]) + 0.5) * 64.0)
@@ -449,6 +452,8 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         npc.set_meta("occupation", str(profile.get("occupation", "MIESZKANIEC")))
         npc.set_meta("work_item", str(profile.get("work_item", "PRZEDMIOTY")))
         npc.set_meta("personality", str(profile.get("personality", "spokojny")))
+        npc.set_meta("resident_type", resident_type)
+        npc.set_meta("is_traveler", resident_type == "traveler")
         npc.set_meta("community_event", ResidentSocial.get_region_event(str(region_data.get("region_id", "")), Time.get_date_string_from_system()))
         npc.position = world_position
         npc.z_index = 2
@@ -467,8 +472,13 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
             rig_instance.set_script(NPC_RIG_CONTROLLER)
             var species_factor := _get_character_size_factor(character_id)
             CHARACTER_SIZE_MANAGER.fit_to_height(rig_instance, rudi_reference_height, species_factor)
+            rig_instance.set("patrol_radius_cells", 5.0 if resident_type == "traveler" else 2.0)
             rig_instance.call("configure_patrol", region_data.get("terrain", []), 64.0, world_position)
-            rig_instance.call("configure_daily_routine", str(profile.get("workplace", "warsztat")), resident_id, profile_seed, world_position + Vector2(12, 9))
+            var work_cell: Array = resident_data.get("work_cell", [])
+            var work_position := world_position + Vector2(12, 9)
+            if resident_type == "settler" and work_cell.size() >= 2:
+                work_position = Vector2((int(work_cell[0]) + 0.5) * 64.0, (int(work_cell[1]) + 0.5) * 64.0)
+            rig_instance.call("configure_daily_routine", str(profile.get("workplace", "warsztat")), resident_id, profile_seed, work_position, resident_type)
             npc.add_child(rig_instance)
         else:
             # Awaryjny wariant chroni grę, jeśli któregoś riga brakuje.
@@ -497,7 +507,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
 
         var work_item := str(profile.get("work_item", "PRZEDMIOTY"))
         var role_tag := Label.new()
-        role_tag.text = str(profile.get("occupation", "MIESZKANIEC"))
+        role_tag.text = "WĘDROWIEC" if resident_type == "traveler" else str(profile.get("occupation", "MIESZKANIEC"))
         role_tag.position = Vector2(-72, -49)
         role_tag.size = Vector2(144, 18)
         role_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -506,7 +516,6 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         role_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
         role_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(role_tag)
-        _add_animal_workshop(region_renderer, world_position, work_item, int(profile_seed % 1000))
         var npc_collision := CollisionShape2D.new()
         var npc_circle := CircleShape2D.new()
         npc_circle.radius = 24.0

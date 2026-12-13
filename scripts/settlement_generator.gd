@@ -99,7 +99,7 @@ static func _generate_buildings(region_id: String, terrain: Array) -> Array:
 	rng.seed = absi(hash("rudi-settlement:" + region_id))
 	var target_count := 0
 	if region_id == "redziny_start":
-		target_count = 5
+		target_count = 6
 	elif rng.randf() < 0.42:
 		target_count = rng.randi_range(2, 3)
 	if target_count == 0:
@@ -107,9 +107,9 @@ static func _generate_buildings(region_id: String, terrain: Array) -> Array:
 
 	var definitions := [
 		{"type": "house", "name": "Dom mieszkańca", "size": [2, 2]},
-		{"type": "house", "name": "Dom mieszkańca", "size": [2, 2]},
 		{"type": "workshop", "name": "Warsztat", "size": [3, 2]},
 		{"type": "shop", "name": "Sklepik", "size": [2, 2]},
+		{"type": "house", "name": "Dom mieszkańca", "size": [2, 2]},
 		{"type": "farm", "name": "Gospodarstwo", "size": [3, 2]},
 		{"type": "inn", "name": "Karczma", "size": [3, 2]}
 	]

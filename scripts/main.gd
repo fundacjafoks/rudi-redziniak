@@ -1236,9 +1236,10 @@ func _talk_to_animal(cid: String) -> void:
     if not community_event.is_empty() and int(GameState.game_minute) % 1440 >= 17 * 60 and int(GameState.game_minute) % 1440 < 19 * 60:
         event_text = " Dziś odbywa się wydarzenie: " + str(community_event.get("name", "spotkanie mieszkańców")) + ". "
     var greeting := resident_name + " (" + occupation.to_lower() + ", " + personality_label.to_lower() + "): " + ResidentSocial.get_rudi_dialogue(profile) + " Właśnie " + activity_label + ". " + event_text
+    var story_task: Dictionary = ResidentSocial.get_story_task(profile)
+    var story_hint := " Moja osobista prośba: " + str(story_task.get("description", "Poznajmy się lepiej."))
     var quest := GameState.get_daily_quest(cid)
     if quest.is_empty():
-        var story_task := ResidentSocial.get_story_task(profile)
         _show_message(greeting + "Poznaliśmy się już " + str(memory.get("meetings", 1)) + " razy. " + str(story_task.get("title", "Mam dla ciebie zadanie")) + ": " + str(story_task.get("description", "Poznajmy się lepiej.")))
         return
     var status := str(quest.get("status", "available"))
@@ -1255,7 +1256,7 @@ func _talk_to_animal(cid: String) -> void:
         mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
         if not mission_text.contains("Jako "):
             mission_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + mission_text
-        _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text)
+        _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text + story_hint)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
         _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
@@ -1265,7 +1266,7 @@ func _talk_to_animal(cid: String) -> void:
         followup_text = followup_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
         if not followup_text.contains("Jako "):
             followup_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + followup_text
-        _show_message(greeting + followup_text + " Przedmiot czeka przy moim stanowisku.")
+        _show_message(greeting + followup_text + " Przedmiot czeka przy moim stanowisku." + story_hint)
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()

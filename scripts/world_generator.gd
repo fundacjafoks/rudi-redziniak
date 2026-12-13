@@ -13,14 +13,16 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         return {}
     if GameState.has_region(region_id):
         var saved_region: Dictionary = GameState.get_region(region_id)
-        if int(saved_region.get("region_version", 0)) >= REGION_VERSION:
+        var saved_version := int(saved_region.get("region_version", 0))
+        if saved_version >= REGION_VERSION:
             return saved_region
-        # Migracja bez regenerowania terenu ani resetowania postępów gracza.
-        if not saved_region.has("resources"):
-            saved_region["resources"] = _generate_resources(region_id, saved_region.get("terrain", []))
-        saved_region["region_version"] = REGION_VERSION
-        GameState.save_region(region_id, saved_region)
-        return saved_region
+        if saved_version >= 3:
+            # Migracja bez regenerowania terenu ani resetowania postępów gracza.
+            if not saved_region.has("resources"):
+                saved_region["resources"] = _generate_resources(region_id, saved_region.get("terrain", []))
+            saved_region["region_version"] = REGION_VERSION
+            GameState.save_region(region_id, saved_region)
+            return saved_region
 
     var rng := RandomNumberGenerator.new()
     rng.seed = absi(hash("rudi-world:" + region_id))

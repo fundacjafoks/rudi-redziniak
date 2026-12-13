@@ -664,6 +664,7 @@ func _refresh_crafting() -> void:
         {"id": "coop_kit", "name": "Kurnik", "description": "Mały budynek dla kur. Zajmuje 2×2 pola.", "ingredients": {"plank": 10, "stone": 4}, "output": 1},
         {"id": "well_kit", "name": "Studnia", "description": "Źródło wody dla osady. Zajmuje 1×1 pole.", "ingredients": {"plank": 4, "stone": 8}, "output": 1}
     ]
+    recipes.append_array(ITEM_CATALOG.get_tool_recipes())
     var scroll := ScrollContainer.new()
     scroll.custom_minimum_size = Vector2(480, 300)
     column.add_child(scroll)
@@ -777,23 +778,95 @@ func _refresh_inventory() -> void:
         item_ids.sort()
         for item_id in item_ids:
             var item_row := HBoxContainer.new()
+            var tool_id := str(item_id)
+            var item_data: Dictionary = ITEM_CATALOG.get_item(tool_id)
+            item_row.add_child(_create_item_icon(tool_id, Vector2(44, 44)))
+            var item_text := VBoxContainer.new()
+            item_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            item_row.add_child(item_text)
+            var label_text := "%s     × %d" % [_item_display_name(tool_id), int(items[item_id])]
+            if GameState.is_tool_item(tool_id):
+                label_text += "   •   trwałość %d/%d" % [GameState.get_tool_durability(tool_id), GameState.get_tool_max_durability(tool_id)]
+                if GameState.equipped_tool == tool_id:
+                    label_text += "   •   W RĘKU"
             var item_label := Label.new()
-            item_label.text = "%s     × %d" % [_item_display_name(str(item_id)), int(items[item_id])]
-            item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-            item_row.add_child(item_label)
-            var use_button := Button.new()
-            use_button.text = "Użyj 1"
-            use_button.pressed.connect(_use_inventory_item.bind(str(item_id)))
-            item_row.add_child(use_button)
+            item_label.text = label_text
+            item_text.add_child(item_label)
+            var item_description := Label.new()
+            item_description.text = str(item_data.get("description", ""))
+            item_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            item_description.add_theme_font_size_override("font_size", 11)
+            item_description.add_theme_color_override("font_color", Color("#6f685e"))
+            item_text.add_child(item_description)
+            if GameState.is_tool_item(tool_id):
+                var equip_button := Button.new()
+                equip_button.text = "Wyposaż" if GameState.equipped_tool != tool_id else "Wyposażono"
+                equip_button.disabled = GameState.equipped_tool == tool_id or GameState.get_tool_durability(tool_id) <= 0
+                equip_button.pressed.connect(_equip_inventory_tool.bind(tool_id))
+                item_row.add_child(equip_button)
+                var repair_button := Button.new()
+                repair_button.text = "Napraw"
+                repair_button.disabled = not _can_repair_tool(tool_id)
+                repair_button.pressed.connect(_repair_inventory_tool.bind(tool_id))
+                item_row.add_child(repair_button)
+            else:
+                var use_button := Button.new()
+                use_button.text = "Użyj 1"
+                use_button.pressed.connect(_use_inventory_item.bind(tool_id))
+                item_row.add_child(use_button)
             list.add_child(item_row)
     var close_button := Button.new()
     close_button.text = "Zamknij"
     close_button.pressed.connect(_toggle_inventory)
     column.add_child(close_button)
 
+func _create_item_icon(item_id: String, icon_size: Vector2 = Vector2(48, 48)) -> Control:
+    var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+    var texture := item_data.get("icon") as Texture2D
+    if texture != null:
+        var texture_rect := TextureRect.new()
+        texture_rect.texture = texture
+        texture_rect.custom_minimum_size = icon_size
+        texture_rect.size = icon_size
+        texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        return texture_rect
+    var fallback := Label.new()
+    var category := str(item_data.get("category", "other"))
+    fallback.text = str(ITEM_CATALOG.get_category(category).get("icon", "✨"))
+    fallback.custom_minimum_size = icon_size
+    fallback.add_theme_font_size_override("font_size", int(icon_size.y * 0.62))
+    fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    return fallback
+
 func _item_display_name(item_id: String) -> String:
-    var names := {"apple": "Jabłko", "berries": "Jagody", "mushroom": "Grzyb", "wood": "Drewno", "stone": "Kamień", "herb": "Zioła", "plank": "Deska", "house_kit": "Dom — zestaw konstrukcyjny", "cottage_kit": "Zestaw: mała chatka", "shed_kit": "Zestaw: szopa", "workshop_kit": "Zestaw: warsztat", "barn_kit": "Zestaw: stodoła", "coop_kit": "Zestaw: kurnik", "well_kit": "Zestaw: studnia"}
-    return str(names.get(item_id, item_id.replace("_", " ").capitalize()))
+    var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+    return str(item_data.get("name", item_id.replace("_", " ").capitalize()))
+
+func _equip_inventory_tool(tool_id: String) -> void:
+    if GameState.equip_tool(tool_id):
+        _show_message("Rudi wyposażył: " + _item_display_name(tool_id) + ".")
+    _refresh_inventory()
+
+func _can_repair_tool(tool_id: String) -> bool:
+    if not GameState.is_tool_item(tool_id):
+        return false
+    if GameState.get_tool_durability(tool_id) >= GameState.get_tool_max_durability(tool_id):
+        return false
+    var item_data: Dictionary = ITEM_CATALOG.get_item(tool_id)
+    var repair_cost: Dictionary = item_data.get("repair_cost", {"wood": 1, "stone": 1})
+    for material_id in repair_cost.keys():
+        if not GameState.has_item(str(material_id), int(repair_cost[material_id])):
+            return false
+    return true
+
+func _repair_inventory_tool(tool_id: String) -> void:
+    if GameState.repair_tool(tool_id):
+        _show_message("Narzędzie naprawione. Trwałość: %d/%d." % [GameState.get_tool_durability(tool_id), GameState.get_tool_max_durability(tool_id)])
+    else:
+        _show_message("Brakuje materiałów potrzebnych do naprawy.")
+    _refresh_inventory()
 
 func _use_inventory_item(item_id: String) -> void:
     if GameState.remove_item(item_id, 1):
@@ -861,10 +934,7 @@ func _refresh_item_book() -> void:
             var entry := PanelContainer.new()
             var entry_row := HBoxContainer.new()
             entry.add_child(entry_row)
-            var item_icon := Label.new()
-            item_icon.text = str(ITEM_CATALOG.get_category(str(item_data.get("category", "other"))).get("icon", "✨"))
-            item_icon.add_theme_font_size_override("font_size", 24)
-            entry_row.add_child(item_icon)
+            entry_row.add_child(_create_item_icon(item_id, Vector2(56, 56)))
             var text_column := VBoxContainer.new()
             text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
             entry_row.add_child(text_column)

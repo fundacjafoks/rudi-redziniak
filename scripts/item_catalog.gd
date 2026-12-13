@@ -37,6 +37,12 @@ const ITEMS := {
 		"coop_kit": {"name": "Zestaw: kurnik", "category": "furniture", "description": "Materiały do postawienia kurnika."},
 		"well_kit": {"name": "Zestaw: studnia", "category": "furniture", "description": "Materiały do postawienia studni."},
 	"stone": {"name": "Kamień", "category": "materials", "description": "Surowiec przydatny w budowie i wytwarzaniu."},
+	"axe": {"name": "Siekiera", "category": "tools", "description": "Podstawowe narzędzie Rudiego do ścinania drzew i rozłupywania drewna. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": preload("res://assets/items/tools/axe.svg"), "tool": true, "tool_family": "woodcutting", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 2}, "stackable": false},
+	"pickaxe": {"name": "Kilof", "category": "tools", "description": "Służy do rozbijania skał i wydobywania kamienia. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": preload("res://assets/items/tools/pickaxe.svg"), "tool": true, "tool_family": "mining", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 3}, "stackable": false},
+	"hoe": {"name": "Motyka", "category": "tools", "description": "Spulchnia ziemię i przygotowuje grządki pod uprawy. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": preload("res://assets/items/tools/hoe.svg"), "tool": true, "tool_family": "farming", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 1}, "stackable": false},
+	"sickle": {"name": "Sierp", "category": "tools", "description": "Do ścinania traw, zbóż i zbierania wybranych roślin. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": preload("res://assets/items/tools/sickle.svg"), "tool": true, "tool_family": "harvesting", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 1, "stone": 2}, "stackable": false},
+	"fishing_rod": {"name": "Wędka", "category": "tools", "description": "Pozwala łowić ryby w wyznaczonych łowiskach. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": preload("res://assets/items/tools/fishing_rod.svg"), "tool": true, "tool_family": "fishing", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 3, "herb": 1}, "stackable": false},
+	"hammer": {"name": "Młotek", "category": "tools", "description": "Narzędzie do naprawiania, montażu i prac konstrukcyjnych. Wymaga wyposażenia. Trwałość: 60 użyć.", "icon": preload("res://assets/items/tools/hammer.svg"), "tool": true, "tool_family": "construction", "tier": 1, "tier_name": "Podstawowe", "durability": 60, "repair_cost": {"wood": 1, "stone": 1}, "recipe": {"wood": 2, "stone": 2}, "stackable": false},
 	"herb": {"name": "Zioła", "category": "plants", "description": "Rośliny, które można wykorzystać w różnych przepisach."}
 }
 
@@ -49,3 +55,27 @@ static func get_item(item_id: String) -> Dictionary:
 
 static func get_category(category_id: String) -> Dictionary:
 	return CATEGORIES.get(category_id, CATEGORIES["other"]).duplicate(true)
+
+static func get_tool_ids() -> Array[String]:
+	var result: Array[String] = []
+	for item_id in ITEMS.keys():
+		if bool(ITEMS[item_id].get("tool", false)):
+			result.append(str(item_id))
+	result.sort()
+	return result
+
+static func get_tool_recipes() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item_id in get_tool_ids():
+		var item_data: Dictionary = ITEMS[item_id]
+		var recipe: Dictionary = item_data.get("recipe", {})
+		if recipe.is_empty():
+			continue
+		result.append({
+			"id": str(item_id),
+			"name": str(item_data.get("name", item_id)),
+			"description": str(item_data.get("description", "")),
+			"ingredients": recipe.duplicate(true),
+			"output": 1
+		})
+	return result

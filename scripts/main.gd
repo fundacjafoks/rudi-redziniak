@@ -4,6 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const TEDI_COMPANION_CONTROLLER = preload("res://scripts/tedi_companion_controller.gd")
 const MYSZ_RIG_SCENE = preload("res://assets/characters/mysz/animations/rig/mysz_rig.tscn")
 const TEDI_RIG_CONTROLLER = preload("res://scripts/tedi_rig_controller.gd")
+const CHARACTER_SIZE_MANAGER = preload("res://scripts/character_size_manager.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
@@ -13,6 +14,7 @@ const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
 
+var rudi_reference_height: float = 82.0
 var player: CharacterBody2D
 var resident: Area2D
 var apple: Area2D
@@ -246,6 +248,9 @@ func _build_player() -> void:
         # je do rozmiaru postaci używanego w świecie gry.
         rig_instance.scale = Vector2(0.08, 0.08)
         player.add_child(rig_instance)
+        var measured_rudi_height := CHARACTER_SIZE_MANAGER.measure_height(rig_instance)
+        if measured_rudi_height > 0.0:
+            rudi_reference_height = measured_rudi_height * 0.08
     else:
         # Awaryjnie użyj grafiki bazowej, gdyby scena riga nie dała się utworzyć.
         var fox_texture := CHARACTER_CATALOG.find_texture("lisek")
@@ -293,9 +298,10 @@ func _build_resident() -> void:
     if tedi_rig != null:
         tedi_rig.name = "MyszkaTediRig"
         tedi_rig.set_script(TEDI_RIG_CONTROLLER)
-        tedi_rig.scale = Vector2(0.08, 0.08)
         tedi_rig.z_index = 1
         resident.add_child(tedi_rig)
+        # Mysz jest naturalnie mniejsza od Rudiego; zachowujemy wspólną skalę odniesienia.
+        CHARACTER_SIZE_MANAGER.fit_to_height(tedi_rig, rudi_reference_height, 0.58)
     else:
         # Awaryjna grafika bazowa, gdyby scena riga nie mogła zostać utworzona.
         var tedi_texture := CHARACTER_CATALOG.find_texture("myszka_tedi")
@@ -304,10 +310,9 @@ func _build_resident() -> void:
             tedi_sprite.name = "MyszkaTediGrafika"
             tedi_sprite.texture = tedi_texture
             tedi_sprite.set_script(load("res://scripts/character_visual.gd"))
-            var source_height := maxf(tedi_texture.get_size().y, 1.0)
-            tedi_sprite.scale = Vector2.ONE * (92.0 / source_height)
             tedi_sprite.z_index = 1
             resident.add_child(tedi_sprite)
+            CHARACTER_SIZE_MANAGER.fit_sprite_to_height(tedi_sprite, rudi_reference_height, 0.58)
         else:
             push_warning("Nie udało się wczytać riga ani grafiki bazowej Myszki Tedi.")
 
@@ -333,6 +338,21 @@ func _build_resident() -> void:
     interaction_circle.radius = 24.0
     interaction_shape.shape = interaction_circle
     resident.add_child(interaction_shape)
+
+
+func _get_character_size_factor(character_id: String) -> float:
+    # Współczynniki określają proporcje gatunku względem wzrostu Rudiego.
+    var species_factors := {
+        "mysz": 0.58,
+        "myszka_tedi": 0.58,
+        "chomik": 0.62,
+        "zajac": 0.92,
+        "sarna": 1.08,
+        "wilk": 1.12,
+        "niedzwiedz": 1.35,
+        "zyrafa": 1.55
+    }
+    return float(species_factors.get(character_id, 1.0))
 
 
 func _build_animal_friends() -> void:
@@ -384,9 +404,9 @@ func _build_animal_friends() -> void:
         if rig_instance != null:
             rig_instance.name = "Rig_" + character_id
             rig_instance.set_script(NPC_RIG_CONTROLLER)
-            # Wszystkie bazowe grafiki mają wspólne płótno 1024 px.
-            rig_instance.scale = Vector2.ONE * (58.0 / 1024.0)
             npc.add_child(rig_instance)
+            var species_factor := _get_character_size_factor(character_id)
+            CHARACTER_SIZE_MANAGER.fit_to_height(rig_instance, rudi_reference_height, species_factor)
         else:
             # Awaryjny wariant chroni grę, jeśli któregoś riga brakuje.
             var texture := CHARACTER_CATALOG.find_texture(character_id)
@@ -398,9 +418,8 @@ func _build_animal_friends() -> void:
                 sprite.name = "Grafika_" + character_id
                 sprite.texture = texture
                 sprite.set_script(load("res://scripts/character_visual.gd"))
-                var source_height := maxf(texture.get_size().y, 1.0)
-                sprite.scale = Vector2.ONE * (58.0 / source_height)
                 npc.add_child(sprite)
+                CHARACTER_SIZE_MANAGER.fit_sprite_to_height(sprite, rudi_reference_height, _get_character_size_factor(character_id))
 
         var name_tag := Label.new()
         name_tag.text = generated_name.to_upper()

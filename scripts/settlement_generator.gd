@@ -14,7 +14,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 	var terrain: Array = region.get("terrain", []).duplicate(true)
 
 	if not bool(region.get("settlement_generated", false)):
-		buildings = _generate_buildings(region_id, terrain)
+		buildings = _generate_buildings(region_id, terrain, region.get("residents", []))
 		region["buildings"] = buildings
 		region["settlement_generated"] = true
 		changed = true
@@ -78,9 +78,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 				if home_index < homes.size():
 					var home: Dictionary = homes[home_index]
 					resident["home_building_id"] = str(home.get("building_id", ""))
-					var home_cell: Array = home.get("cell", [1, 1])
-					var home_size: Array = home.get("size", [2, 2])
-					resident["home_cell"] = [int(home_cell[0]) + (int(home_size[0]) - 1) / 2, int(home_cell[1]) + (int(home_size[1]) - 1) / 2]
+					resident["home_cell"] = _get_access_cell(home, terrain)
 					home_index += 1
 				else:
 					# Bez wolnego domu postać staje się wędrowcem, a nie bezdomnym osadnikiem.
@@ -94,9 +92,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 			if str(resident.get("resident_type", "settler")) == "settler" and not workplaces.is_empty():
 				var work: Dictionary = workplaces[index % workplaces.size()]
 				resident["work_building_id"] = str(work.get("building_id", ""))
-				var work_cell: Array = work.get("cell", [1, 1])
-				var work_size: Array = work.get("size", [2, 2])
-				resident["work_cell"] = [int(work_cell[0]) + (int(work_size[0]) - 1) / 2, int(work_cell[1]) + (int(work_size[1]) - 1) / 2]
+				resident["work_cell"] = _get_access_cell(work, terrain)
 				resident["workplace"] = str(work.get("type", "warsztat"))
 		residents[index] = resident
 
@@ -107,7 +103,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 		region["settlement_version"] = int(region.get("settlement_version", 0)) + 1
 	return region
 
-static func _generate_buildings(region_id: String, terrain: Array) -> Array:
+static func _generate_buildings(region_id: String, terrain: Array, residents: Array) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(hash("rudi-settlement:" + region_id))
 	var target_count := 0
@@ -126,6 +122,11 @@ static func _generate_buildings(region_id: String, terrain: Array) -> Array:
 		{"type": "farm", "name": "Gospodarstwo", "size": [3, 2]},
 		{"type": "inn", "name": "Karczma", "size": [3, 2]}
 	]
+	var reserved_cells: Array[Vector2i] = []
+	for resident in residents:
+		var resident_cell: Array = resident.get("cell", [])
+		if resident_cell.size() >= 2:
+			reserved_cells.append(Vector2i(int(resident_cell[0]), int(resident_cell[1])))
 	var candidates: Array[Vector2i] = []
 	for y in range(2, mini(terrain.size() - 2, 14)):
 		var row: Array = terrain[y]
@@ -160,6 +161,8 @@ static func _generate_buildings(region_id: String, terrain: Array) -> Array:
 						continue
 					if str(terrain[ty][tx]) not in ["grass", "flower"]:
 						fits = false
+					if reserved_cells.has(Vector2i(tx, ty)):
+						fits = false
 					if occupied.has(Vector2i(tx, ty)):
 						fits = false
 			if not fits:
@@ -181,3 +184,27 @@ static func _generate_buildings(region_id: String, terrain: Array) -> Array:
 		if not placed:
 			continue
 	return result
+
+static func _get_access_cell(building: Dictionary, terrain: Array) -> Array:
+	var cell: Array = building.get("cell", [1, 1])
+	var size: Array = building.get("size", [2, 2])
+	if cell.size() < 2 or size.size() < 2:
+		return [1, 1]
+	var x := int(cell[0])
+	var y := int(cell[1])
+	var width := int(size[0])
+	var height := int(size[1])
+	var candidates: Array[Vector2i] = [
+		Vector2i(x + int(width / 2), y + height),
+		Vector2i(x + width, y + int(height / 2)),
+		Vector2i(x - 1, y + int(height / 2)),
+		Vector2i(x + int(width / 2), y - 1)
+	]
+	for candidate in candidates:
+		if candidate.y < 0 or candidate.y >= terrain.size():
+			continue
+		if candidate.x < 0 or candidate.x >= terrain[candidate.y].size():
+			continue
+		if str(terrain[candidate.y][candidate.x]) not in ["building", "forest", "mountain", "rock", "river", "water"]:
+			return [candidate.x, candidate.y]
+	return [x, y + height]

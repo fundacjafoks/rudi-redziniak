@@ -447,7 +447,6 @@ func _build_animal_friends() -> void:
         role_tag.add_theme_color_override("font_outline_color", Color("#26351f"))
         role_tag.add_theme_constant_override("outline_size", 3)
         npc.add_child(role_tag)
-
         _add_animal_workshop(npc, work_item, int(profile_seed % 1000))
         var npc_collision := CollisionShape2D.new()
         var npc_circle := CircleShape2D.new()
@@ -876,10 +875,12 @@ func _build_touch_controls(layer: CanvasLayer) -> void:
     controls.mouse_filter = Control.MOUSE_FILTER_PASS
     layer.add_child(controls)
 
-    _add_touch_button(controls, "↑", Vector2(82, -205), Vector2(62, 62), "move_up")
-    _add_touch_button(controls, "↓", Vector2(82, -75), Vector2(62, 62), "move_down")
-    _add_touch_button(controls, "←", Vector2(16, -140), Vector2(62, 62), "move_left")
-    _add_touch_button(controls, "→", Vector2(148, -140), Vector2(62, 62), "move_right")
+    # Krzyżak kierunkowy jak w klasycznym padzie: cztery równe pola,
+    # z lewo/prawo po bokach osi góra/dół.
+    _add_touch_button(controls, "↑", Vector2(86, -218), Vector2(64, 64), "move_up")
+    _add_touch_button(controls, "↓", Vector2(86, -82), Vector2(64, 64), "move_down")
+    _add_touch_button(controls, "←", Vector2(18, -150), Vector2(64, 64), "move_left")
+    _add_touch_button(controls, "→", Vector2(154, -150), Vector2(64, 64), "move_right")
     _add_touch_button(controls, "BIEG", Vector2(-132, -225), Vector2(112, 58), "run")
     _add_touch_button(controls, "SKOK", Vector2(-132, -155), Vector2(112, 58), "jump")
     _add_touch_button(controls, "AKCJA", Vector2(-132, -85), Vector2(112, 58), "interact", true)
@@ -897,8 +898,7 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.offset_left = offset.x
     button.offset_top = offset.y
     button.offset_right = offset.x + button_size.x
-    button.offset_bottom = offset.y + button_size.y
-    button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
+    button.offset_bottom = offset.y + button_size.y    button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
     button.modulate = Color(1, 1, 1, 0.5)
     parent.add_child(button)
 

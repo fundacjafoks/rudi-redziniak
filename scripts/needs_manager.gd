@@ -45,7 +45,10 @@ func initialize_after_game_load() -> void:
     var elapsed := GameClock.elapsed_since(last_update_unix)
     if elapsed > 0:
         _advance_elapsed(elapsed, true)
-    last_update_unix = now
+    # Nie przesuwamy punktu rozliczenia podczas wykrytego cofnięcia zegara.
+    # Dzięki temu manipulacja czasem nie resetuje bezpiecznego punktu odniesienia.
+    if GameClock.is_time_trusted():
+        last_update_unix = now
     if elapsed > 0:
         GameState.save_game()
     if elapsed >= 60:
@@ -58,7 +61,8 @@ func _process(delta: float) -> void:
     var elapsed := GameClock.elapsed_since(last_update_unix)
     if elapsed > 0:
         _advance_elapsed(elapsed)
-        last_update_unix = now
+        if GameClock.is_time_trusted():
+            last_update_unix = now
         needs_changed.emit()
     _save_accumulator += delta
     if _save_accumulator >= 30.0:

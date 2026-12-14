@@ -312,6 +312,10 @@ func can_work_in_building(resident_id: String, building_type: String) -> bool:
 func record_profession_work(resident_id: String, work_units: int = 1, source_id: String = "") -> int:
 	if resident_id.is_empty() or work_units <= 0:
 		return get_profession_rank(resident_id)
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+	var reward_ids: Array = memory.get("profession_reward_ids", [])
+	if not source_id.is_empty() and source_id in reward_ids:
+		return get_profession_rank(resident_id)
 	var rank := add_profession_experience(resident_id, work_units * 5, source_id)
 	var profession := get_profession_data(resident_id)
 	var skills: Array = profession.get("skills", [])

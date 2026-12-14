@@ -30,7 +30,7 @@ func _initialize() -> void:
 		return
 	# Sprawdzamy oba przejścia DST dla reguł strefy urządzenia.
 	# Wynik ma być identyczny z natywną konwersją Godota w lokalnej strefie.
-	var dst_samples := [1774745999, 1774746000, 1792899599, 1792899600]
+	var dst_samples := [1774745999, 1774746000, 1792889999, 1792890000]
 	for timestamp in dst_samples:
 		var wrapped: Dictionary = clock.datetime_from_unix(timestamp)
 		var native_local: Dictionary = Time.get_datetime_dict_from_unix_time(timestamp, false)

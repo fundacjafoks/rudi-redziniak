@@ -47,12 +47,32 @@ const ACHIEVEMENTS := {
 
 var statistics_path := SAVE_PATH
 var unlocked_achievements: Array[String] = []
+var legacy_progress_seeded := false
 var totals: Dictionary = {}
 var recent_events: Array[Dictionary] = []
 var _processed_event_ids: Dictionary = {}
 
 func _ready() -> void:
     _load_statistics()
+
+func seed_legacy_progress(resident_memories: Dictionary, world_regions: Dictionary, placed_buildings: Array, tedi_completed: int, friend_missions_completed: int, total_experience: int) -> void:
+    if legacy_progress_seeded:
+        return
+    var known_residents := 0
+    for resident_id in resident_memories:
+        var memory: Dictionary = resident_memories[resident_id]
+        if int(memory.get("meetings", 0)) > 0:
+            known_residents += 1
+    totals["residents_met"] = maxi(get_stat("residents_met"), known_residents)
+    totals["regions_discovered"] = maxi(get_stat("regions_discovered"), world_regions.size())
+    totals["buildings_built"] = maxi(get_stat("buildings_built"), placed_buildings.size())
+    totals["tedi_missions_completed"] = maxi(get_stat("tedi_missions_completed"), tedi_completed)
+    totals["friend_missions_completed"] = maxi(get_stat("friend_missions_completed"), friend_missions_completed)
+    totals["missions_completed"] = maxi(get_stat("missions_completed"), tedi_completed)
+    totals["experience_earned"] = maxi(get_stat("experience_earned"), total_experience)
+    legacy_progress_seeded = true
+    _check_achievements()
+    _save_statistics()
 
 func record_stat(stat_id: String, amount: int = 1, event_id: String = "") -> void:
     if not DEFINITIONS.has(stat_id) or amount <= 0:
@@ -132,6 +152,7 @@ func reset_statistics() -> void:
     recent_events.clear()
     _processed_event_ids.clear()
     unlocked_achievements.clear()
+    legacy_progress_seeded = false
     _save_statistics()
     statistics_changed.emit()
 
@@ -145,7 +166,8 @@ func _save_statistics() -> void:
         "totals": totals,
         "recent_events": recent_events,
         "processed_event_ids": _processed_event_ids.keys(),
-        "unlocked_achievements": unlocked_achievements
+        "unlocked_achievements": unlocked_achievements,
+        "legacy_progress_seeded": legacy_progress_seeded
     }))
 
 func _load_statistics() -> void:
@@ -165,6 +187,7 @@ func _load_statistics() -> void:
     for entry in parsed.get("recent_events", []):
         if typeof(entry) == TYPE_DICTIONARY:
             recent_events.append(entry)
+    legacy_progress_seeded = bool(parsed.get("legacy_progress_seeded", false))
     _processed_event_ids.clear()
     for event_id in parsed.get("processed_event_ids", []):
         _processed_event_ids[str(event_id)] = true

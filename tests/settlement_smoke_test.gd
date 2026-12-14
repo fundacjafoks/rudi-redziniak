@@ -2,6 +2,7 @@ extends SceneTree
 
 const SETTLEMENT_GENERATOR = preload("res://scripts/settlement_generator.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
+const PROGRESSION_CATALOG = preload("res://scripts/character_progression_catalog.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -67,6 +68,20 @@ func _run_test() -> void:
 	if not str(residents[1].get("home_building_id", "")).is_empty():
 		_fail("Wędrowiec nie może mieć przypisanego stałego domu.")
 		return
+	for resident in residents:
+		var profession_id := str(resident.get("profession_id", ""))
+		if profession_id.is_empty():
+			_fail("Mieszkaniec nie otrzymał definicji zawodu.")
+			return
+		if str(resident.get("resident_type", "")) == "settler":
+			var profession := PROGRESSION_CATALOG.profession_definition(profession_id)
+			var assigned := false
+			for building in buildings:
+				if str(building.get("building_id", "")) == str(resident.get("work_building_id", "")):
+					assigned = str(building.get("type", "")) in profession.get("workplaces", [])
+			if not assigned:
+				_fail("Osadnik nie pracuje w budynku zgodnym z zawodem: " + profession_id)
+				return
 
 	var building_count := buildings.size()
 	var stable_ids: Array[String] = []

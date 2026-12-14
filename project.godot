@@ -17,6 +17,7 @@ window/stretch/mode="canvas_items"
 [autoload]
 GameClock="*res://scripts/game_clock.gd"
 GameState="*res://scripts/game_state.gd"
+CharacterProgressionManager="*res://scripts/character_progression_manager.gd"
 QuestManager="*res://scripts/quest_manager.gd"
 WorldGenerator="*res://scripts/world_generator.gd"
 NeedsManager="*res://scripts/needs_manager.gd"

@@ -1763,7 +1763,7 @@ func _handle_animal_quest(cid: String) -> void:
         _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text + story_hint)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
-        CharacterProgressionManager.add_profession_experience(cid, 25, "daily_quest:" + GameState.daily_quest_date + ":" + cid)
+        CharacterProgressionManager.record_profession_work(cid, 5, "daily_quest:" + GameState.daily_quest_date + ":" + cid)
         _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
         _spawn_daily_pickup(cid)

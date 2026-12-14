@@ -718,13 +718,13 @@ func _layout_hud() -> void:
     if is_instance_valid(clock_map_hud):
         var hud_scale := clampf(minf(view_size.x / 900.0, view_size.y / 540.0), 0.72, 1.0)
         clock_map_hud.scale = Vector2(hud_scale, hud_scale)
-        clock_map_hud.position = Vector2(view_size.x - 18.0, 14.0)
+        clock_map_hud.position = Vector2(-125.0, 14.0)
 
 func _build_clock_map_hud(layer: CanvasLayer) -> void:
     clock_map_hud = HBoxContainer.new()
     clock_map_hud.name = "ClockMapHUD"
     clock_map_hud.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    clock_map_hud.position = Vector2(-18.0, 14.0)
+    clock_map_hud.position = Vector2(-125.0, 14.0)
     clock_map_hud.alignment = BoxContainer.ALIGNMENT_END
     clock_map_hud.add_theme_constant_override("separation", 6)
     clock_map_hud.mouse_filter = Control.MOUSE_FILTER_STOP

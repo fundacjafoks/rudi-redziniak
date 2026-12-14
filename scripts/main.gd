@@ -1915,7 +1915,7 @@ func _collect_world_resource(resource_id: String) -> void:
     if item_id == "wood":
         StatsManager.record_stat("wood_collected", amount)
     if required_tool == "axe":
-        StatsManager.record_stat("trees_felled", 1, "tree:" + resource_id)
+        StatsManager.record_stat("trees_felled", 1, "tree:" + region_id + ":" + resource_id)
     node.queue_free()
     _show_message("Zebrano: " + _item_display_name(item_id) + " × " + str(amount) + ".")
     _refresh_status()

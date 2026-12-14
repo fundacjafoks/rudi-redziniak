@@ -118,7 +118,9 @@ func _check_clock_integrity() -> void:
 	if _last_wall_unix > 0 and _last_monotonic_msec > 0:
 		var monotonic_elapsed := maxi(0, int((monotonic_now - _last_monotonic_msec) / 1000))
 		var expected_wall := _last_wall_unix + monotonic_elapsed
-		if wall_now < expected_wall - ROLLBACK_TOLERANCE_SECONDS:
+		if wall_now < expected_wall - ROLLBACK_TOLERANCE_SECONDS or wall_now > expected_wall + ROLLBACK_TOLERANCE_SECONDS:
+			# W trakcie jednej sesji porównujemy zegar ścienny z monotonicznym.
+			# Duży skok w przód lub w tył blokuje rozliczenia dzienne.
 			_set_clock_blocked(true)
 	_last_wall_unix = wall_now
 	_last_monotonic_msec = monotonic_now

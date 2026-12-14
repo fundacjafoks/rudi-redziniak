@@ -42,6 +42,10 @@ func now_unix() -> int:
 	return int(Time.get_unix_time_from_system())
 
 func get_datetime() -> Dictionary:
+	# Przy wykrytym cofnięciu utrzymujemy ostatni zaakceptowany moment gry.
+	# HUD, zmiana dnia i harmonogramy nie cofają się razem z zegarem urządzenia.
+	if _clock_blocked and _high_water_unix > 0:
+		return datetime_from_unix(_high_water_unix)
 	return Time.get_datetime_dict_from_system()
 
 func datetime_from_unix(timestamp: int) -> Dictionary:

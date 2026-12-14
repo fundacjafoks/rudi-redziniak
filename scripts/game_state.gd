@@ -16,6 +16,7 @@ var daily_quest_date: String = ""
 var tedi_quest: Dictionary = {}
 var tedi_quests_completed: int = 0
 var tedi_last_template_id: String = ""
+var tedi_last_quest_period: String = ""
 var world_regions: Dictionary = {}
 var placed_buildings: Array[Dictionary] = []
 const INVENTORY_SLOT_LIMIT := 24
@@ -327,6 +328,7 @@ func save_game() -> bool:
         "tedi_quest": tedi_quest,
         "tedi_quests_completed": tedi_quests_completed,
         "tedi_last_template_id": tedi_last_template_id,
+        "tedi_last_quest_period": tedi_last_quest_period,
         "world_regions": world_regions,
         "placed_buildings": placed_buildings,
         "inventory": inventory,
@@ -364,6 +366,7 @@ func load_game() -> bool:
     tedi_quest = parsed.get("tedi_quest", {})
     tedi_quests_completed = int(parsed.get("tedi_quests_completed", 0))
     tedi_last_template_id = str(parsed.get("tedi_last_template_id", ""))
+    tedi_last_quest_period = str(parsed.get("tedi_last_quest_period", ""))
     world_regions = parsed.get("world_regions", {})
     placed_buildings.clear()
     for building in parsed.get("placed_buildings", []):
@@ -407,6 +410,7 @@ func reset_demo() -> void:
     tedi_quest.clear()
     tedi_quests_completed = 0
     tedi_last_template_id = ""
+    tedi_last_quest_period = ""
     world_regions.clear()
     placed_buildings.clear()
     inventory.clear()

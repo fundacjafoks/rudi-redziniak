@@ -5,6 +5,12 @@ const STATS_SCRIPT = preload("res://scripts/stats_manager.gd")
 func _initialize() -> void:
     var manager = STATS_SCRIPT.new()
     manager.statistics_path = "user://stats_manager_smoke_test.json"
+    manager.seed_legacy_progress({"resident_a": {"meetings": 2}, "resident_b": {"meetings": 0}}, {"region_a": {}, "region_b": {}}, [{"kit": "house"}, {"kit": "workshop"}], 4, 2, 99)
+    if manager.get_stat("residents_met") != 1 or manager.get_stat("regions_discovered") != 2 or manager.get_stat("buildings_built") != 2:
+        push_error("Migracja wcześniejszego postępu nie odtworzyła dostępnych statystyk.")
+        manager.free()
+        quit(1)
+        return
     manager.record_stat("water_drinks", 1, "water-test-1")
     manager.record_stat("water_drinks", 1, "water-test-1")
     manager.record_stat("trees_felled", 3)

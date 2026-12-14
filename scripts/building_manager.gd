@@ -189,6 +189,7 @@ func _spawn_building(kit: String, top_left: Vector2, save_it: bool) -> void:
 			occupied["%d,%d" % [start.x+x,start.y+y]] = true
 	if save_it:
 		GameState.placed_buildings.append({"kit":kit,"position":[top_left.x,top_left.y]})
+		StatsManager.record_stat("buildings_built", 1)
 		GameState.save_game()
 
 func _show_hint(message: String) -> void:

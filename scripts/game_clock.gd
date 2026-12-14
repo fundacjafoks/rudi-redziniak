@@ -71,6 +71,12 @@ func is_time_trusted() -> bool:
 func get_high_water_unix() -> int:
 	return _high_water_unix
 
+func persist_checkpoint() -> void:
+	if _clock_blocked:
+		return
+	_high_water_unix = maxi(_high_water_unix, now_unix())
+	_save_guard()
+
 func elapsed_since(timestamp: int, maximum_seconds: int = 86400) -> int:
 	if timestamp <= 0 or _clock_blocked:
 		return 0

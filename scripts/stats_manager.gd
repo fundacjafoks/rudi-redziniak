@@ -49,7 +49,7 @@ func record_stat(stat_id: String, amount: int = 1, event_id: String = "") -> voi
         "stat_id": stat_id,
         "amount": amount,
         "label": str(definition.get("label", stat_id)),
-        "unix": GameClock.now_unix()
+        "unix": int(Time.get_unix_time_from_system())
     })
     while recent_events.size() > RECENT_LIMIT:
         recent_events.pop_back()
@@ -67,6 +67,7 @@ func record_mission_completed(event_id: String, kind: String = "general") -> voi
         "tedi":
             record_stat("tedi_missions_completed", 1, "mission-tedi:" + event_id)
         "friend":
+            record_stat("tedi_missions_completed", 1, "mission-tedi:" + event_id)
             record_stat("friend_missions_completed", 1, "mission-friend:" + event_id)
 
 func get_stat(stat_id: String) -> int:

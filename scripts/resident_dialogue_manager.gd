@@ -7,9 +7,10 @@ static func get_interaction_options(memory: Dictionary) -> Array:
 	var options: Array = [
 		{"id": "compliment", "label": "Powiedz coś miłego", "category": "Życzliwe", "required": 0},
 		{"id": "ask_hobby", "label": "Zapytaj o zainteresowania", "category": "Przyjazne", "required": 0},
-		{"id": "tell_joke", "label": "Opowiedz żart", "category": "Zabawne", "required": 0},
-		{"id": "encourage", "label": "Dodaj otuchy", "category": "Życzliwe", "required": 10}
+		{"id": "tell_joke", "label": "Opowiedz żart", "category": "Zabawne", "required": 0}
 	]
+	if friendship >= 10:
+		options.append({"id": "encourage", "label": "Dodaj otuchy", "category": "Życzliwe", "required": 10})
 	if friendship >= 15:
 		options.append({"id": "ask_dream", "label": "Zapytaj o marzenia", "category": "Osobiste", "required": 15})
 	if friendship >= 25:

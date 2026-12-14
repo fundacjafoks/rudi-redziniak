@@ -1,0 +1,63 @@
+extends SceneTree
+
+const CATALOG = preload("res://scripts/character_progression_catalog.gd")
+const PROGRESSION_MANAGER = preload("res://scripts/character_progression_manager.gd")
+
+func _initialize() -> void:
+	var classes: Dictionary = CATALOG.CLASS_DEFINITIONS
+	if classes.size() != 3:
+		push_error("System RPG musi zawierać trzy drzewka Rudiego.")
+		quit(1)
+		return
+	for tree_id in ["explorer", "sage", "friend"]:
+		if classes[tree_id].get("nodes", []).size() < 5:
+			push_error("Drzewko ma niekompletną listę zdolności: " + tree_id)
+			quit(1)
+			return
+
+	var manager = PROGRESSION_MANAGER.new()
+	manager.player_progress = {
+		"total_experience": 1300,
+		"claimed_rewards": [],
+		"skill_levels": {"explorer": 0, "sage": 0, "friend": 0},
+		"legacy_spent_points": 0,
+		"skill_experience": {"gathering": 150},
+		"unlocked_abilities": [],
+		"skill_points_spent": 0
+	}
+	if manager.get_character_level() != 4 or manager.get_available_skill_points() != 1:
+		push_error("Nieprawidłowe naliczanie poziomu lub punktów umiejętności.")
+		manager.free()
+		quit(1)
+		return
+	if manager.get_skill_level("rudi", "gathering") != 2:
+		push_error("Doświadczenie umiejętności nie przekłada się na poziom.")
+		manager.free()
+		quit(1)
+		return
+	var explorer_nodes: Array[Dictionary] = manager.get_tree_nodes("explorer")
+	if not bool(explorer_nodes[0].get("available", false)) or bool(explorer_nodes[1].get("available", false)):
+		push_error("Wymagania i zależności w drzewku zdolności nie działają.")
+		manager.free()
+		quit(1)
+		return
+	var rank := CATALOG.profession_rank_for_xp(300)
+	if int(rank.get("rank", 0)) != 3 or str(rank.get("name", "")) != "Fachowiec":
+		push_error("Nieprawidłowy system pięciu stopni zawodowych.")
+		manager.free()
+		quit(1)
+		return
+	if CATALOG.profession_id_for_occupation("STOLARZ") != "carpenter":
+		push_error("Nie działa mapowanie dotychczasowych zawodów na nowe definicje.")
+		manager.free()
+		quit(1)
+		return
+	var workshop_professions: Array[String] = manager.get_professions_for_building("workshop")
+	if not workshop_professions.has("carpenter"):
+		push_error("Zawody nie są powiązane z odpowiednimi budynkami.")
+		manager.free()
+		quit(1)
+		return
+	manager.free()
+	print("CHARACTER_PROGRESSION_SMOKE_TEST_OK")
+	quit(0)

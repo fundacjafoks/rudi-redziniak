@@ -1904,6 +1904,8 @@ func _talk_to_resident() -> void:
         GameState.tedi_last_template_id = str(quest.get("template_id", ""))
         GameState.tedi_quest.clear()
         GameState.tedi_quests_completed += 1
+        CharacterProgressionManager.award_experience(25, "tedi_quest:" + str(GameState.tedi_quests_completed))
+        CharacterProgressionManager.add_skill_experience("rudi", "communication", 5)
         var reward_text := "Zadanie wykonane! Tedi jest bardzo wdzięczna."
         if GameState.can_add_item("apple"):
             GameState.add_item("apple")

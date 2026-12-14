@@ -1477,6 +1477,12 @@ func _talk_to_animal(cid: String) -> void:
     var memory := ResidentSocial.record_rudi_meeting(cid)
     var activity_label := _get_resident_activity(cid)
     var greeting := ResidentSocial.get_rudi_dialogue(profile)
+    var promise_feedback := str(memory.get("promise_feedback", ""))
+    if not promise_feedback.is_empty():
+        greeting += " " + promise_feedback
+        memory.erase("promise_feedback")
+        GameState.resident_memories[cid] = memory
+        GameState.save_game()
     _create_resident_dialogue(str(profile.get("name", "Mieszkaniec")), greeting, activity_label, memory)
 
 func _get_resident_activity(cid: String) -> String:

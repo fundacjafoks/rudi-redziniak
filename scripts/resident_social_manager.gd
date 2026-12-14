@@ -92,6 +92,8 @@ func apply_dialogue_choice(resident_id: String, choice_id: String) -> Dictionary
 		history.pop_front()
 	memory["dialogue_history"] = history
 	memory["last_dialogue_choice"] = choice_id
+	if delta > 0:
+		CharacterProgressionManager.add_skill_experience("rudi", "communication", 5)
 	GameState.resident_memories[resident_id] = memory
 	GameState.save_game()
 	return {"friendship": friendship, "delta": delta, "memory": memory}

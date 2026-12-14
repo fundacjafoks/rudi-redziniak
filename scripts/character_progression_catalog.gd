@@ -2,6 +2,8 @@ extends RefCounted
 ## Dane RPG. Definicje są oddzielone od logiki, aby można je było rozszerzać bez
 ## tworzenia osobnych skryptów dla każdego mieszkańca.
 
+const SKILL_XP_THRESHOLDS := [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000]
+
 const CLASS_DEFINITIONS := {
 	"explorer": {
 		"name": "Odkrywca",

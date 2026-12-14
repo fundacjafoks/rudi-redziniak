@@ -412,6 +412,7 @@ func reset_demo() -> void:
     daily_quest_date = ""
     tedi_quest.clear()
     tedi_quests_completed = 0
+    StatsManager.reset_statistics()
     tedi_friend_quests_completed = 0
     tedi_last_template_id = ""
     tedi_last_quest_period = ""

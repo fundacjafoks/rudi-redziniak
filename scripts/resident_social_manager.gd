@@ -44,6 +44,7 @@ func record_rudi_meeting(resident_id: String) -> Dictionary:
 	if resident_id.is_empty():
 		return {}
 	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	memory = _resolve_visit_promises_on_meeting(resident_id, memory)
 	var today := Time.get_date_string_from_system()
 	if str(memory.get("last_met_day", "")) != today:
 		memory["meetings"] = int(memory.get("meetings", 0)) + 1
@@ -51,6 +52,92 @@ func record_rudi_meeting(resident_id: String) -> Dictionary:
 		memory["last_met_day"] = today
 	GameState.resident_memories[resident_id] = memory
 	GameState.save_game()
+	return memory
+
+
+func apply_dialogue_choice(resident_id: String, choice_id: String) -> Dictionary:
+	if resident_id.is_empty():
+		return {}
+	var effects := {
+		"compliment": 3,
+		"ask_hobby": 2,
+		"tell_joke": 2,
+		"encourage": 4,
+		"share_story": 3,
+		"ask_dream": 3,
+		"ask_family": 2,
+		"share_secret": 4
+	}
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var friendship := int(memory.get("friendship", 0))
+	var delta := int(effects.get(choice_id, 0))
+	friendship = clampi(friendship + delta, 0, 100)
+	memory["friendship"] = friendship
+	var history: Array = memory.get("dialogue_history", []).duplicate(true)
+	history.append({"choice": choice_id, "day": Time.get_date_string_from_system(), "delta": delta})
+	while history.size() > 20:
+		history.pop_front()
+	memory["dialogue_history"] = history
+	memory["last_dialogue_choice"] = choice_id
+	GameState.resident_memories[resident_id] = memory
+	GameState.save_game()
+	return {"friendship": friendship, "delta": delta, "memory": memory}
+
+func make_visit_promise(resident_id: String) -> Dictionary:
+	if resident_id.is_empty():
+		return {"ok": false, "message": "Nie udało się złożyć obietnicy."}
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var promises: Array = memory.get("promises", []).duplicate(true)
+	for promise in promises:
+		if str(promise.get("kind", "")) == "visit_tomorrow" and str(promise.get("status", "")) == "pending":
+			return {"ok": false, "message": "Masz już wobec mnie obietnicę odwiedzin. Pamiętam o niej!"}
+	var now := int(Time.get_unix_time_from_system())
+	promises.append({
+		"id": "visit_%s_%d" % [resident_id, now],
+		"kind": "visit_tomorrow",
+		"text": "Odwiedzić mnie w ciągu następnych 24 godzin.",
+		"created_unix": now,
+		"due_unix": now + 86400,
+		"status": "pending"
+	})
+	memory["promises"] = promises
+	GameState.resident_memories[resident_id] = memory
+	GameState.save_game()
+	return {"ok": true, "message": "Zapamiętam! Czekam na twoją wizytę w ciągu następnych 24 godzin."}
+
+func get_pending_promises(resident_id: String) -> Array:
+	var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+	var pending: Array = []
+	for promise in memory.get("promises", []):
+		if str(promise.get("status", "")) == "pending":
+			pending.append(promise.duplicate(true))
+	return pending
+
+func _resolve_visit_promises_on_meeting(resident_id: String, memory: Dictionary) -> Dictionary:
+	var promises: Array = memory.get("promises", []).duplicate(true)
+	var now := int(Time.get_unix_time_from_system())
+	var changed := false
+	var friendship := int(memory.get("friendship", 0))
+	for index in range(promises.size()):
+		var promise: Dictionary = promises[index]
+		if str(promise.get("kind", "")) != "visit_tomorrow" or str(promise.get("status", "")) != "pending":
+			continue
+		var due := int(promise.get("due_unix", 0))
+		if now < due:
+			continue
+		if now <= due + 86400:
+			promise["status"] = "fulfilled"
+			promise["resolved_unix"] = now
+			friendship = mini(100, friendship + 5)
+		else:
+			promise["status"] = "broken"
+			promise["resolved_unix"] = now
+			friendship = maxi(0, friendship - 5)
+		promises[index] = promise
+		changed = true
+	if changed:
+		memory["promises"] = promises
+		memory["friendship"] = friendship
 	return memory
 
 func get_rudi_dialogue(profile: Dictionary) -> String:

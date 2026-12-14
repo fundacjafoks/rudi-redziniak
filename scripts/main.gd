@@ -1894,6 +1894,7 @@ func _talk_to_resident() -> void:
         generated["item_id"] = item_id
         generated["required_amount"] = int(generated.get("amount", 1))
         generated["title"] = str(generated.get("title", "Nowe zadanie")).replace(item_id, str(item_data.get("name", item_id)))
+        generated["progression_reward_id"] = "tedi:" + str(GameClock.now_unix()) + ":" + str(GameState.tedi_quests_completed)
         generated["status"] = "started"
         generated["collected"] = false
         GameState.tedi_quest = generated
@@ -1904,7 +1905,7 @@ func _talk_to_resident() -> void:
         GameState.tedi_last_template_id = str(quest.get("template_id", ""))
         GameState.tedi_quest.clear()
         GameState.tedi_quests_completed += 1
-        CharacterProgressionManager.award_experience(25, "tedi_quest:" + str(GameState.tedi_quests_completed))
+        CharacterProgressionManager.award_experience(25, str(quest.get("progression_reward_id", "tedi_quest:" + str(GameState.tedi_quests_completed))))
         CharacterProgressionManager.add_skill_experience("rudi", "communication", 5)
         var reward_text := "Zadanie wykonane! Tedi jest bardzo wdzięczna."
         if GameState.can_add_item("apple"):

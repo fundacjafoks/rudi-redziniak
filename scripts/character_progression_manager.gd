@@ -19,6 +19,7 @@ var player_progress: Dictionary = {
 	"skill_levels": {"explorer": 0, "sage": 0, "friend": 0},
 	"legacy_spent_points": 0,
 	"skill_experience": {},
+	"skill_reward_ids": {},
 	"unlocked_abilities": [],
 	"skill_points_spent": 0
 }
@@ -154,17 +155,37 @@ func award_experience(amount: int, source_id: String = "") -> bool:
 	progression_changed.emit("rudi")
 	return true
 
-func add_skill_experience(character_id: String, skill_id: String, amount: int) -> int:
+func add_skill_experience(character_id: String, skill_id: String, amount: int, source_id: String = "") -> int:
 	if amount <= 0 or not CATALOG.SKILL_DEFINITIONS.has(skill_id):
 		return get_skill_level(character_id, skill_id)
 	if character_id == "rudi":
 		var xp: Dictionary = player_progress.get("skill_experience", {}).duplicate(true)
+		var reward_ids: Dictionary = player_progress.get("skill_reward_ids", {}).duplicate(true)
+		var used_ids: Array = reward_ids.get(skill_id, []).duplicate()
+		if not source_id.is_empty() and source_id in used_ids:
+			return get_skill_level(character_id, skill_id)
+		if not source_id.is_empty():
+			used_ids.append(source_id)
+			while used_ids.size() > 5000:
+				used_ids.pop_front()
+			reward_ids[skill_id] = used_ids
+			player_progress["skill_reward_ids"] = reward_ids
 		xp[skill_id] = int(xp.get(skill_id, 0)) + amount
 		player_progress["skill_experience"] = xp
 		_save_progress()
 	else:
 		var memory: Dictionary = GameState.resident_memories.get(character_id, {}).duplicate(true)
 		var skills: Dictionary = memory.get("skill_experience", {}).duplicate(true)
+		var reward_ids: Dictionary = memory.get("skill_reward_ids", {}).duplicate(true)
+		var used_ids: Array = reward_ids.get(skill_id, []).duplicate()
+		if not source_id.is_empty() and source_id in used_ids:
+			return get_skill_level(character_id, skill_id)
+		if not source_id.is_empty():
+			used_ids.append(source_id)
+			while used_ids.size() > 1000:
+				used_ids.pop_front()
+			reward_ids[skill_id] = used_ids
+			memory["skill_reward_ids"] = reward_ids
 		skills[skill_id] = int(skills.get(skill_id, 0)) + amount
 		memory["skill_experience"] = skills
 		GameState.resident_memories[character_id] = memory
@@ -444,13 +465,14 @@ func _load_progress() -> void:
 	player_progress["legacy_spent_points"] = legacy_spent
 	player_progress["skill_points_spent"] = maxi(legacy_spent, int(parsed.get("skill_points_spent", legacy_spent)))
 	player_progress["skill_experience"] = parsed.get("skill_experience", {}).duplicate(true)
+	player_progress["skill_reward_ids"] = parsed.get("skill_reward_ids", {}).duplicate(true)
 	player_progress["unlocked_abilities"] = parsed.get("unlocked_abilities", []).duplicate()
 
 func reset_progress_for_new_game() -> void:
 	player_progress = {
 		"total_experience":0,"claimed_rewards":[],
 		"skill_levels":{"explorer":0,"sage":0,"friend":0},
-		"legacy_spent_points":0,"skill_experience":{},
+		"legacy_spent_points":0,"skill_experience":{},"skill_reward_ids":{},
 		"unlocked_abilities":[],"skill_points_spent":0
 	}
 	_save_progress()

@@ -398,6 +398,10 @@ func _get_character_size_factor(character_id: String) -> float:
 
 
 func _on_world_region_attached(region_renderer: Node2D, region_data: Dictionary, coordinate: Vector2i) -> void:
+	var region_id := str(region_data.get("region_id", ""))
+	if not region_id.is_empty():
+		CharacterProgressionManager.award_experience(10, "region_discovery:" + region_id)
+		CharacterProgressionManager.add_skill_experience("rudi", "navigation", 10, "region_discovery:" + region_id)
     _build_animal_friends(region_data, region_renderer, coordinate)
 
 func _on_player_chunk_changed(coordinate: Vector2i) -> void:
@@ -945,6 +949,7 @@ func _craft_item(recipe: Dictionary) -> void:
     for ingredient_id in ingredients.keys():
         GameState.remove_item(str(ingredient_id), int(ingredients[ingredient_id]))
     if GameState.add_item(recipe_id, output_amount):
+        CharacterProgressionManager.add_skill_experience("rudi", "crafting", maxi(1, output_amount * 10))
         _show_message("Wytworzono: " + str(recipe.get("name", recipe_id)) + ".")
     else:
         _show_message("Nie udało się dodać przedmiotu do plecaka.")

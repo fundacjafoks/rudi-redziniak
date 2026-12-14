@@ -62,6 +62,13 @@ jobs:
             exit 1
           fi
 
+      - name: Smoke-test shared local game clock
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/game_clock_smoke_test.gd 2>&1 | tee game-clock-test.log
+          grep -q "GAME_CLOCK_SMOKE_TEST_OK" game-clock-test.log
+
       - name: Smoke-test new Lisek rig and animations
         shell: bash
         run: |

@@ -60,6 +60,7 @@ var inventory_panel: PanelContainer
 var crafting_panel: PanelContainer
 var item_book_panel: PanelContainer
 var statistics_overlay: ColorRect
+var interface_layer: CanvasLayer
 var statistics_panel: PanelContainer
 var item_book_category := "all"
 var pause_menu_overlay: ColorRect
@@ -675,6 +676,7 @@ func _build_apple() -> void:
 
 func _build_interface() -> void:
     var layer := CanvasLayer.new()
+    interface_layer = layer
     add_child(layer)
 
     # Statusy i potrzeby są dostępne w menu, a nie stale na ekranie.
@@ -1933,6 +1935,7 @@ func _legacy_nearest_interactable() -> String:
 
 func _talk_to_resident() -> void:
     NeedsManager.record_activity("conversation:myszka_tedi")
+    StatsManager.record_stat("conversations", 1)
     var quest: Dictionary = GameState.tedi_quest
     var current_period := GameClock.daily_period_key()
     if quest.is_empty():
@@ -2295,7 +2298,7 @@ func _open_statistics() -> void:
     statistics_overlay.color = Color(0.02, 0.035, 0.025, 0.82)
     statistics_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     statistics_overlay.z_index = 50
-    add_child(statistics_overlay)
+    interface_layer.add_child(statistics_overlay)
     statistics_panel = PanelContainer.new()
     statistics_panel.set_anchors_preset(Control.PRESET_CENTER)
     statistics_panel.offset_left = -360

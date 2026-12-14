@@ -64,6 +64,7 @@ const PROFESSION_RANKS := [
 ]
 
 const PROFESSION_DEFINITIONS := {
+	"generalist":{"name":"Mieszkaniec","category":"general","skills":["communication"],"workplaces":[],"outputs":[]},
 	"carpenter":{"name":"Stolarz","category":"craft","skills":["crafting","logging"],"workplaces":["workshop"],"outputs":["planks","furniture"]},
 	"blacksmith":{"name":"Kowal","category":"craft","skills":["crafting","mining"],"workplaces":["workshop"],"outputs":["tools","metal_parts"]},
 	"stonemason":{"name":"Kamieniarz","category":"craft","skills":["crafting","mining"],"workplaces":["workshop"],"outputs":["stone_blocks"]},

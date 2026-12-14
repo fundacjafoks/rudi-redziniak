@@ -1529,7 +1529,11 @@ func _talk_to_animal(cid: String) -> void:
         return
     dialogue_resident_id = cid
     NeedsManager.record_activity("conversation:" + cid)
+    var previous_memory: Dictionary = GameState.resident_memories.get(cid, {})
+    var was_known := int(previous_memory.get("meetings", 0)) > 0
     var memory := ResidentSocial.record_rudi_meeting(cid)
+    if not was_known:
+        _complete_tedi_friend_discovery(cid)
     var activity_label := _get_resident_activity(cid)
     var greeting := ResidentSocial.get_rudi_dialogue(profile)
     var promise_feedback := str(memory.get("promise_feedback", ""))
@@ -1539,6 +1543,19 @@ func _talk_to_animal(cid: String) -> void:
         GameState.resident_memories[cid] = memory
         GameState.save_game()
     _create_resident_dialogue(str(profile.get("name", "Mieszkaniec")), greeting, activity_label, memory)
+
+func _complete_tedi_friend_discovery(resident_id: String) -> void:
+    var quest: Dictionary = GameState.tedi_quest
+    if quest.is_empty() or str(quest.get("kind", "")) != "meet_friend":
+        return
+    if str(quest.get("status", "")) != "started":
+        return
+    GameState.tedi_last_template_id = "tedi_meet_friend"
+    GameState.tedi_quest.clear()
+    GameState.tedi_quests_completed += 1
+    CharacterProgressionManager.award_experience(50, str(quest.get("progression_reward_id", "tedi_friend:" + resident_id)))
+    GameState.save_game()
+    _show_message("Nowy przyjaciel! Tedi będzie zachwycona. Otrzymujesz 50 XP.")
 
 func _get_resident_activity(cid: String) -> String:
     for npc in get_tree().get_nodes_in_group("animal_npcs"):
@@ -1889,23 +1906,54 @@ func _legacy_nearest_interactable() -> String:
 func _talk_to_resident() -> void:
     NeedsManager.record_activity("conversation:myszka_tedi")
     var quest: Dictionary = GameState.tedi_quest
+    var current_period := GameClock.daily_period_key()
     if quest.is_empty():
-        var generated: Dictionary = QuestManager.generate_task({"category": "Pomoc Tedi", "exclude_template_id": GameState.tedi_last_template_id}, randi(), "myszka_tedi")
-        if generated.is_empty():
-            _show_message("Myszka Tedi: Na razie nie mam dla Ciebie zadania. Wróć później!")
+        if GameState.tedi_last_quest_period == current_period:
+            _show_message("Myszka Tedi: Na dziś to już wszystko. Wróć po kolejne zadanie po godzinie 12:00.")
             return
-        var item_id := str(generated.get("target", "apple"))
-        var item_data := ITEM_CATALOG.get_item(item_id)
-        generated["item_id"] = item_id
-        generated["required_amount"] = int(generated.get("amount", 1))
-        generated["title"] = str(generated.get("title", "Nowe zadanie")).replace(item_id, str(item_data.get("name", item_id)))
-        generated["progression_reward_id"] = "tedi:" + str(GameClock.now_unix()) + ":" + str(GameState.tedi_quests_completed)
-        generated["status"] = "started"
-        generated["collected"] = false
+        if not GameClock.is_time_trusted():
+            _show_message("Myszka Tedi: Zanim przydzielę nowe zadanie, musimy ponownie zsynchronizować zegar gry.")
+            return
+        var generated: Dictionary = {}
+        var rng := RandomNumberGenerator.new()
+        rng.randomize()
+        if rng.randf() < 0.33:
+            generated = {
+                "id": "tedi_meet_friend_" + str(GameClock.now_unix()),
+                "template_id": "tedi_meet_friend",
+                "kind": "meet_friend",
+                "title": "Poznaj kolejnego przyjaciela",
+                "category": "Poznawanie mieszkańców",
+                "description": "Odszukaj mieszkańca, którego Rudi jeszcze nie zna, i porozmawiaj z nim po raz pierwszy.",
+                "status": "started",
+                "created_period": current_period,
+                "progression_reward_id": "tedi_friend:" + str(GameClock.now_unix()) + ":" + str(GameState.tedi_quests_completed)
+            }
+        else:
+            generated = QuestManager.generate_task({"category": "Pomoc Tedi", "exclude_template_id": GameState.tedi_last_template_id}, randi(), "myszka_tedi")
+            if generated.is_empty():
+                _show_message("Myszka Tedi: Na razie nie mam dla Ciebie zadania. Wróć później!")
+                return
+            var item_id := str(generated.get("target", "apple"))
+            var item_data := ITEM_CATALOG.get_item(item_id)
+            generated["item_id"] = item_id
+            generated["required_amount"] = int(generated.get("amount", 1))
+            generated["title"] = str(generated.get("title", "Nowe zadanie")).replace(item_id, str(item_data.get("name", item_id)))
+            generated["kind"] = "collect_for_tedi"
+            generated["status"] = "started"
+            generated["collected"] = false
+            generated["created_period"] = current_period
+            generated["progression_reward_id"] = "tedi:" + str(GameClock.now_unix()) + ":" + str(GameState.tedi_quests_completed)
+        GameState.tedi_last_quest_period = current_period
         GameState.tedi_quest = generated
         GameState.save_game()
-        _spawn_tedi_pickup()
-        _show_message("Myszka Tedi: Mam dla Ciebie zadanie! " + str(generated["title"]) + ". Przy moim stanowisku znajdziesz przygotowaną paczkę. Odbierz ją i wróć do mnie.")
+        if str(generated.get("kind", "")) == "meet_friend":
+            _show_message("Myszka Tedi: Mam dla Ciebie wyjątkowe zadanie! " + str(generated["description"]) + " Nagrodą będzie 50 XP.")
+        else:
+            _spawn_tedi_pickup()
+            _show_message("Myszka Tedi: Mam dla Ciebie zadanie! " + str(generated["title"]) + ". Znajdź przygotowaną paczkę w okolicy i wróć do mnie.")
+    elif str(quest.get("kind", "")) == "meet_friend":
+        _show_message("Myszka Tedi: " + str(quest.get("description", "Poznaj nowego mieszkańca.")) + " Po wykonaniu otrzymasz 50 XP.")
     elif bool(quest.get("collected", false)):
         GameState.tedi_last_template_id = str(quest.get("template_id", ""))
         GameState.tedi_quest.clear()
@@ -1917,23 +1965,37 @@ func _talk_to_resident() -> void:
             GameState.add_item("apple")
             reward_text += " W nagrodę otrzymujesz jabłko."
         GameState.save_game()
-        _show_message("Myszka Tedi: Wspaniale! " + reward_text + " Porozmawiaj ze mną ponownie, a znajdę kolejne zadanie.")
+        _show_message("Myszka Tedi: Wspaniale! " + reward_text + " Kolejne zadanie będzie dostępne po 12:00.")
     else:
-        _spawn_tedi_pickup()
-        _show_message("Myszka Tedi: Twoje zadanie nadal czeka. Odbierz paczkę przy moim stanowisku i przynieś mi ją.")
+        if str(quest.get("kind", "")) == "collect_for_tedi":
+            _spawn_tedi_pickup()
+            _show_message("Myszka Tedi: Twoje zadanie nadal czeka. Znajdź przedmiot w okolicy i wróć do mnie.")
+        else:
+            _show_message("Myszka Tedi: Twoje zadanie nadal czeka. Wykonaj je, a potem wróć do mnie.")
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()
 
 func _spawn_tedi_pickup() -> void:
     var quest: Dictionary = GameState.tedi_quest
-    if quest.is_empty() or bool(quest.get("collected", false)):
+    if quest.is_empty() or bool(quest.get("collected", false)) or str(quest.get("kind", "")) != "collect_for_tedi":
         return
     for existing in get_tree().get_nodes_in_group("tedi_pickups"):
         return
     var pickup := Area2D.new()
     pickup.name = "TediQuestPickup"
-    pickup.position = resident.position + Vector2(62, 42)
+    var saved_position: Variant = quest.get("pickup_position", null)
+    if typeof(saved_position) == TYPE_DICTIONARY and saved_position.has("x") and saved_position.has("y"):
+        pickup.position = Vector2(float(saved_position.x), float(saved_position.y))
+    else:
+        var rng := RandomNumberGenerator.new()
+        rng.randomize()
+        var angle := rng.randf_range(0.0, TAU)
+        var distance := rng.randf_range(500.0, 900.0)
+        pickup.position = resident.position + Vector2(cos(angle), sin(angle)) * distance
+        quest["pickup_position"] = {"x": pickup.position.x, "y": pickup.position.y}
+        GameState.tedi_quest = quest
+        GameState.save_game()
     pickup.add_to_group("tedi_pickups")
     add_child(pickup)
     var token := Polygon2D.new()

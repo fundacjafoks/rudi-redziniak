@@ -179,7 +179,7 @@ func get_skill_level(character_id: String, skill_id: String) -> int:
 	else:
 		xp = int(GameState.resident_memories.get(character_id, {}).get("skill_experience", {}).get(skill_id, 0))
 	var level := 0
-	for threshold in CATALOG.SKILL_XP_THRESHOLDS if CATALOG.has("SKILL_XP_THRESHOLDS") else [0, 50, 150, 300, 500]:
+	for threshold in CATALOG.SKILL_XP_THRESHOLDS:
 		if xp >= int(threshold):
 			level += 1
 	return maxi(0, level - 1)

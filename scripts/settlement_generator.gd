@@ -3,6 +3,8 @@ extends RefCounted
 ## Dane są częścią regionu, więc nie znikają podczas streamingu.
 
 const TILE_SIZE := 64.0
+const PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
+const PROGRESSION_CATALOG = preload("res://scripts/character_progression_catalog.gd")
 
 static func ensure_region(region: Dictionary) -> Dictionary:
 	if region.is_empty() or not region.has("terrain"):
@@ -57,6 +59,12 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 	var home_index := 0
 	for index in range(residents.size()):
 		var resident: Dictionary = residents[index].duplicate(true)
+		if not resident.has("occupation") or str(resident.get("occupation", "")).is_empty():
+			var profile_seed := int(resident.get("resident_seed", hash(str(resident.get("resident_id", index)))))
+			var generated_profile := PROFILE_GENERATOR.generate_profile(str(resident.get("character_id", "")), profile_seed, [])
+			resident["occupation"] = str(generated_profile.get("occupation", "MIESZKANIEC"))
+		var profession_id := str(resident.get("profession_id", PROGRESSION_CATALOG.profession_id_for_occupation(str(resident.get("occupation", "")))))
+		resident["profession_id"] = profession_id
 		if not resident.has("resident_type"):
 			var is_traveler := false
 			if region_id == "redziny_start":
@@ -90,11 +98,30 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 					resident["travel_radius"] = 5
 					resident["travel_mode"] = "roam_region"
 
-			if str(resident.get("resident_type", "settler")) == "settler" and not workplaces.is_empty():
-				var work: Dictionary = workplaces[index % workplaces.size()]
-				resident["work_building_id"] = str(work.get("building_id", ""))
-				resident["work_cell"] = _get_access_cell(work, terrain)
-				resident["workplace"] = str(work.get("type", "warsztat"))
+			if str(resident.get("resident_type", "settler")) == "settler":
+				var profession := PROGRESSION_CATALOG.profession_definition(profession_id)
+				var compatible: Array = []
+				for work in workplaces:
+					if str(work.get("type", "")) in profession.get("workplaces", []):
+						compatible.append(work)
+				var current_work_id := str(resident.get("work_building_id", ""))
+				var current_work_is_valid := false
+				for work in compatible:
+					if str(work.get("building_id", "")) == current_work_id:
+						current_work_is_valid = true
+						resident["work_cell"] = _get_access_cell(work, terrain)
+						resident["workplace"] = str(work.get("type", profession.get("name", "miejsce pracy")))
+						break
+				if not current_work_is_valid:
+					resident["work_building_id"] = ""
+					if not compatible.is_empty():
+						var work: Dictionary = compatible[index % compatible.size()]
+						resident["work_building_id"] = str(work.get("building_id", ""))
+						resident["work_cell"] = _get_access_cell(work, terrain)
+						resident["workplace"] = str(work.get("type", profession.get("name", "miejsce pracy")))
+					else:
+						resident["work_cell"] = []
+						resident["workplace"] = str(profession.get("name", "miejsce pracy"))
 		residents[index] = resident
 
 	if region.get("residents", []) != residents:

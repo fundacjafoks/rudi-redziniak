@@ -25,6 +25,8 @@ func ensure_resident(profile: Dictionary, seed_value: int) -> Dictionary:
 	rng.seed = absi(seed_value)
 	var personality := str(memory.get("personality", PERSONALITY_KEYS[rng.randi_range(0, PERSONALITY_KEYS.size() - 1)]))
 	memory["personality"] = personality
+	memory["name"] = str(profile.get("name", memory.get("name", "Mieszkaniec")))
+	memory["occupation"] = str(profile.get("occupation", memory.get("occupation", "MIESZKANIEC")))
 	var histories: Array = PERSONAL_HISTORIES.get(personality, PERSONAL_HISTORIES["spokojny"])
 	if not memory.has("backstory"):
 		memory["backstory"] = histories[rng.randi_range(0, histories.size() - 1)]
@@ -35,6 +37,10 @@ func ensure_resident(profile: Dictionary, seed_value: int) -> Dictionary:
 	memory["npc_friends"] = memory.get("npc_friends", {})
 	memory["story_task"] = memory.get("story_task", {})
 	GameState.resident_memories[resident_id] = memory
+	var profession_data := CharacterProgressionManager.ensure_resident_profession(resident_id, str(profile.get("occupation", "MIESZKANIEC")))
+	profile["profession_id"] = str(profession_data.get("id", "generalist"))
+	profile["profession_name"] = str(profession_data.get("name", "Mieszkaniec"))
+	profile["profession_rank"] = int(profession_data.get("rank", 1))
 	profile["personality"] = personality
 	profile["personality_label"] = str(PERSONALITIES.get(personality, PERSONALITIES["spokojny"]).get("label", "Spokojny"))
 	profile["friendship"] = int(memory["friendship"])

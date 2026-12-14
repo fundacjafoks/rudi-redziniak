@@ -1763,6 +1763,7 @@ func _handle_animal_quest(cid: String) -> void:
         _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text + story_hint)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
+        CharacterProgressionManager.add_profession_experience(cid, 25, "daily_quest:" + GameState.daily_quest_date + ":" + cid)
         _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
         _spawn_daily_pickup(cid)
@@ -1857,6 +1858,12 @@ func _collect_world_resource(resource_id: String) -> void:
         renderer.set("region_data", region)
 
     NeedsManager.record_activity("gather:" + item_id)
+    var skill_id := "gathering"
+    if required_tool == "axe":
+        skill_id = "logging"
+    elif required_tool == "pickaxe":
+        skill_id = "mining"
+    CharacterProgressionManager.add_skill_experience("rudi", skill_id, maxi(1, amount * 5))
     node.queue_free()
     _show_message("Zebrano: " + _item_display_name(item_id) + " × " + str(amount) + ".")
     _refresh_status()

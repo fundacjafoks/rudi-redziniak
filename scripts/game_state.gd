@@ -316,6 +316,7 @@ func can_add_item(item_id: String, amount: int = 1) -> bool:
     return (current > 0 or inventory.size() < INVENTORY_SLOT_LIMIT) and current + amount <= ITEM_STACK_LIMIT
 
 func save_game() -> bool:
+    GameClock.persist_checkpoint()
     var data := {
         "version": 1,
         "player_name": player_name,

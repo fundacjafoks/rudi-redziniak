@@ -70,7 +70,14 @@ func apply_dialogue_choice(resident_id: String, choice_id: String) -> Dictionary
 	}
 	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
 	var friendship := int(memory.get("friendship", 0))
+	var choice_days: Dictionary = memory.get("dialogue_choice_days", {}).duplicate(true)
+	var today := Time.get_date_string_from_system()
 	var delta := int(effects.get(choice_id, 0))
+	if str(choice_days.get(choice_id, "")) == today:
+		delta = 0
+	else:
+		choice_days[choice_id] = today
+	memory["dialogue_choice_days"] = choice_days
 	friendship = clampi(friendship + delta, 0, 100)
 	memory["friendship"] = friendship
 	var history: Array = memory.get("dialogue_history", []).duplicate(true)

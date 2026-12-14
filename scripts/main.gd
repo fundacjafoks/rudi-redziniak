@@ -75,6 +75,7 @@ var _journal_key_latched := false
 
 func _ready() -> void:
     GameState.load_game()
+    StatsManager.seed_legacy_progress(GameState.resident_memories, GameState.world_regions, GameState.placed_buildings, GameState.tedi_quests_completed, GameState.tedi_friend_quests_completed, CharacterProgressionManager.get_total_experience())
     NeedsManager.initialize_after_game_load()
     _build_player()
     _build_world()

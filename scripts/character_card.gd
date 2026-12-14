@@ -2,30 +2,17 @@ extends CanvasLayer
 ## Karta postaci Rudiego. Dane rozwoju są zapisywane lokalnie niezależnie od zapisu świata.
 
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
-const PROGRESS_PATH := "user://rudi_character_progress.json"
-const SKILL_NAMES := ["Odkrywca", "Mędrzec", "Przyjaciel"]
-const SKILL_DESCRIPTIONS := [
-    "Odkrywanie regionów, znajdowanie przedmiotów i poznawanie świata.",
-    "Wiedza o przyrodzie, historii, rzemiośle i otaczającym świecie.",
-    "Rozmowy, pomaganie mieszkańcom i budowanie przyjaźni."
-]
-
-var total_experience := 0
-var claimed_rewards: Array[String] = []
-var skill_levels := {"Odkrywca": 0, "Mędrzec": 0, "Przyjaciel": 0}
 var overlay: ColorRect
 var card_panel: PanelContainer
 
 func _ready() -> void:
     layer = 10
-    _load_progress()
     _build_overlay()
     # Karta postaci ma być zawsze zamknięta po wejściu do świata.
     overlay.hide()
     if GameState.state_changed.is_connected(_on_game_state_changed) == false:
         GameState.state_changed.connect(_on_game_state_changed)
     _sync_quest_rewards()
-    _save_progress()
 
 func _build_overlay() -> void:
     overlay = ColorRect.new()
@@ -77,74 +64,32 @@ func _on_game_state_changed() -> void:
         _refresh_card()
 
 func _sync_quest_rewards() -> void:
-    var date_key := str(GameState.daily_quest_date)
-    for character_id in GameState.daily_quests:
-        var quest: Dictionary = GameState.daily_quests[character_id]
-        if str(quest.get("status", "")) != "completed":
-            continue
-        var reward_id := date_key + ":" + str(character_id)
-        if reward_id not in claimed_rewards:
-            claimed_rewards.append(reward_id)
-            total_experience += 25
-    if GameState.jagoda_quest_completed and "legacy:myszka_tedi" not in claimed_rewards:
-        claimed_rewards.append("legacy:myszka_tedi")
-        total_experience += 25
-    _save_progress()
+	var date_key := str(GameState.daily_quest_date)
+	for character_id in GameState.daily_quests:
+		var quest: Dictionary = GameState.daily_quests[character_id]
+		if str(quest.get("status", "")) != "completed":
+			continue
+		var reward_id := date_key + ":" + str(character_id)
+		CharacterProgressionManager.award_experience(25, reward_id)
 
 const FIRST_LEVEL_XP_COST := 100
 const LEVEL_XP_MULTIPLIER := 3
 
 func _get_level_progress() -> Dictionary:
-    var remaining_xp := total_experience
-    var current_level := 1
-    var next_level_cost := FIRST_LEVEL_XP_COST
-    while remaining_xp >= next_level_cost:
-        remaining_xp -= next_level_cost
-        current_level += 1
-        next_level_cost *= LEVEL_XP_MULTIPLIER
-    return {
-        "level": current_level,
-        "current_xp": remaining_xp,
-        "required_xp": next_level_cost
-    }
+	return CharacterProgressionManager.get_level_progress()
 
 func _get_level() -> int:
-    return int(_get_level_progress()["level"])
+	return CharacterProgressionManager.get_character_level()
 
 func _get_available_skill_points() -> int:
-    var earned := int((_get_level() - 1) / 3)
-    var spent := 0
-    for value in skill_levels.values():
-        spent += int(value)
-    return maxi(0, earned - spent)
+	return CharacterProgressionManager.get_available_skill_points()
 
 func _save_progress() -> void:
-    var file := FileAccess.open(PROGRESS_PATH, FileAccess.WRITE)
-    if file == null:
-        return
-    file.store_string(JSON.stringify({
-        "version": 1,
-        "total_experience": total_experience,
-        "claimed_rewards": claimed_rewards,
-        "skill_levels": skill_levels
-    }))
+	CharacterProgressionManager.save_progress()
 
 func _load_progress() -> void:
-    if not FileAccess.file_exists(PROGRESS_PATH):
-        return
-    var file := FileAccess.open(PROGRESS_PATH, FileAccess.READ)
-    if file == null:
-        return
-    var parsed: Variant = JSON.parse_string(file.get_as_text())
-    if typeof(parsed) != TYPE_DICTIONARY:
-        return
-    total_experience = maxi(0, int(parsed.get("total_experience", 0)))
-    claimed_rewards.clear()
-    for reward_id in parsed.get("claimed_rewards", []):
-        claimed_rewards.append(str(reward_id))
-    var loaded_skills: Dictionary = parsed.get("skill_levels", {})
-    for skill_name in SKILL_NAMES:
-        skill_levels[skill_name] = maxi(0, int(loaded_skills.get(skill_name, 0)))
+	# Postęp jest wczytywany centralnie przez CharacterProgressionManager.
+	pass
 
 func _refresh_card() -> void:
     if not is_instance_valid(card_panel):
@@ -185,7 +130,7 @@ func _refresh_card() -> void:
     _build_appearance_tab(tabs)
 
     var footer := Label.new()
-    footer.text = "Rudi Rędziniak  •  Poziom %d  •  %d PD  •  ESC lub ✕ zamyka kartę" % [_get_level(), total_experience]
+    footer.text = "Rudi Rędziniak  •  Poziom %d  •  %d PD  •  ESC lub ✕ zamyka kartę" % [_get_level(), CharacterProgressionManager.get_CharacterProgressionManager.get_total_experience()]
     footer.add_theme_font_size_override("font_size", 12)
     footer.add_theme_color_override("font_color", Color("#6f6658"))
     root.add_child(footer)
@@ -263,7 +208,7 @@ func _build_profile_tab(tabs: TabContainer) -> void:
     _add_info_row(page, "Gatunek", "Lis")
     _add_info_row(page, "Rola", "Odkrywca i przyjaciel mieszkańców")
     _add_info_row(page, "Poziom", str(_get_level()))
-    _add_info_row(page, "Doświadczenie", "%d PD" % total_experience)
+    _add_info_row(page, "Doświadczenie", "%d PD" % CharacterProgressionManager.get_total_experience())
     _add_info_row(page, "Punkty umiejętności", str(_get_available_skill_points()))
     _add_info_row(page, "Plecak", "%d / %d miejsc  •  %d przedmiotów" % [GameState.get_inventory_count(), GameState.get_inventory_capacity(), GameState.get_item_total()])
     var note := Label.new()
@@ -288,43 +233,58 @@ func _build_stats_tab(tabs: TabContainer) -> void:
     page.add_child(clock)
 
 func _build_skills_tab(tabs: TabContainer) -> void:
-    var page := VBoxContainer.new()
-    page.name = "Umiejętności"
-    page.add_theme_constant_override("separation", 8)
-    tabs.add_child(page)
-    _add_page_heading(page, "Trzy drogi rozwoju")
-    var points := Label.new()
-    points.text = "Dostępne punkty: %d  •  Nowy punkt co 3 poziomy" % _get_available_skill_points()
-    page.add_child(points)
-    for skill_name in SKILL_NAMES:
-        var row := HBoxContainer.new()
-        page.add_child(row)
-        var description := VBoxContainer.new()
-        description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        row.add_child(description)
-        var title := Label.new()
-        title.text = "%s  •  poziom %d" % [skill_name, int(skill_levels[skill_name])]
-        title.add_theme_font_size_override("font_size", 16)
-        description.add_child(title)
-        var detail := Label.new()
-        detail.text = SKILL_DESCRIPTIONS[SKILL_NAMES.find(skill_name)]
-        detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        detail.add_theme_font_size_override("font_size", 11)
-        detail.add_theme_color_override("font_color", Color("#6f6658"))
-        description.add_child(detail)
-        var spend := Button.new()
-        spend.text = "Rozwiń"
-        spend.disabled = _get_available_skill_points() <= 0
-        spend.pressed.connect(_upgrade_skill.bind(skill_name))
-        row.add_child(spend)
-        page.add_child(HSeparator.new())
+	var page := VBoxContainer.new()
+	page.name = "Umiejętności"
+	page.add_theme_constant_override("separation", 8)
+	tabs.add_child(page)
+	_add_page_heading(page, "Trzy drzewka zdolności")
+	var points := Label.new()
+	points.text = "Dostępne punkty: %d  •  Nowy punkt co 3 poziomy" % _get_available_skill_points()
+	page.add_child(points)
+	var class_definitions: Dictionary = CharacterProgressionManager.get_class_definitions()
+	for tree_id in ["explorer", "sage", "friend"]:
+		var definition: Dictionary = class_definitions.get(tree_id, {})
+		var section := VBoxContainer.new()
+		section.add_theme_constant_override("separation", 3)
+		page.add_child(section)
+		var heading := Label.new()
+		heading.text = "%s  •  poziom drzewka %d" % [str(definition.get("name", tree_id)), CharacterProgressionManager.get_tree_level(tree_id)]
+		heading.add_theme_font_size_override("font_size", 16)
+		section.add_child(heading)
+		var description := Label.new()
+		description.text = str(definition.get("description", ""))
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.add_theme_font_size_override("font_size", 11)
+		description.add_theme_color_override("font_color", Color("#6f6658"))
+		section.add_child(description)
+		for node in CharacterProgressionManager.get_tree_nodes(tree_id):
+			var state := "Odblokowana" if bool(node.get("unlocked", false)) else ("Dostępna" if bool(node.get("available", false)) else "Zablokowana")
+			var item := Label.new()
+			item.text = "• %s — %s (poz. %d)" % [str(node.get("name", "")), state, int(node.get("level", 1))]
+			item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			item.add_theme_font_size_override("font_size", 11)
+			section.add_child(item)
+		var unlock := Button.new()
+		unlock.text = "Odblokuj kolejną zdolność"
+		unlock.disabled = _get_available_skill_points() <= 0 or _find_next_unlock(tree_id).is_empty()
+		unlock.pressed.connect(_upgrade_skill.bind(tree_id))
+		section.add_child(unlock)
+		page.add_child(HSeparator.new())
 
-func _upgrade_skill(skill_name: String) -> void:
-    if skill_name not in SKILL_NAMES or _get_available_skill_points() <= 0:
-        return
-    skill_levels[skill_name] = int(skill_levels[skill_name]) + 1
-    _save_progress()
-    _refresh_card()
+func _find_next_unlock(tree_id: String) -> String:
+	for node in CharacterProgressionManager.get_tree_nodes(tree_id):
+		if bool(node.get("available", false)):
+			return str(node.get("id", ""))
+	return ""
+
+func _upgrade_skill(tree_id: String) -> void:
+	if not ["explorer", "sage", "friend"].has(tree_id):
+		return
+	var ability_id := _find_next_unlock(tree_id)
+	if ability_id.is_empty():
+		return
+	if CharacterProgressionManager.unlock_ability(tree_id, ability_id):
+		_refresh_card()
 
 func _build_achievements_tab(tabs: TabContainer) -> void:
     var page := VBoxContainer.new()

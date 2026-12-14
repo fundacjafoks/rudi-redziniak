@@ -37,6 +37,8 @@ var time_label: Label
 var prompt_label: Label
 var dialogue_overlay: Control
 var dialogue_body: Label
+var dialogue_heading: Label
+var dialogue_options_column: VBoxContainer
 var dialogue_resident_id := ""
 var save_button: Button
 var reset_button: Button
@@ -1542,12 +1544,12 @@ func _create_resident_dialogue(resident_name: String, greeting: String, activity
     column.add_theme_constant_override("separation", 7)
     panel.add_child(column)
 
-    var heading := Label.new()
-    heading.text = resident_name + "  ·  " + _get_friendship_stage(int(memory.get("friendship", 0)))
-    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    heading.add_theme_font_size_override("font_size", 20)
-    heading.add_theme_color_override("font_color", Color("#68472d"))
-    column.add_child(heading)
+    dialogue_heading = Label.new()
+    dialogue_heading.text = resident_name + "  ·  " + _get_friendship_stage(int(memory.get("friendship", 0)))
+    dialogue_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    dialogue_heading.add_theme_font_size_override("font_size", 20)
+    dialogue_heading.add_theme_color_override("font_color", Color("#68472d"))
+    column.add_child(dialogue_heading)
 
     dialogue_body = Label.new()
     dialogue_body.text = greeting + "\n\nCo chcesz zrobić?"
@@ -1561,37 +1563,42 @@ func _create_resident_dialogue(resident_name: String, greeting: String, activity
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.add_child(scroll)
-    var options_column := VBoxContainer.new()
-    options_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    options_column.add_theme_constant_override("separation", 6)
-    scroll.add_child(options_column)
-
-    _add_resident_dialogue_option(options_column, "Jak masz na imię?", "name")
-    _add_resident_dialogue_option(options_column, "Jak się masz?", "mood")
-    _add_resident_dialogue_option(options_column, "Czym się zajmujesz?", "job")
-    _add_resident_dialogue_option(options_column, "Opowiedz coś o sobie", "story")
-
-    for interaction in RESIDENT_DIALOGUE_MANAGER.get_interaction_options(memory):
-        var category := str(interaction.get("category", "Przyjazne"))
-        var caption := "[" + category + "] " + str(interaction.get("label", "Porozmawiaj"))
-        _add_resident_dialogue_option(options_column, caption, "social:" + str(interaction.get("id", "")))
-
-    _add_resident_dialogue_option(options_column, "Obiecuję odwiedzić cię jutro", "promise_visit")
-    if not ResidentSocial.get_pending_promises(dialogue_resident_id).is_empty():
-        var promise_note := Label.new()
-        promise_note.text = "Pamiętasz o złożonej obietnicy? Mieszkaniec też o niej pamięta."
-        promise_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        promise_note.add_theme_font_size_override("font_size", 12)
-        promise_note.add_theme_color_override("font_color", Color("#76552e"))
-        options_column.add_child(promise_note)
-
-    _add_resident_dialogue_option(options_column, "Masz dla mnie zadanie?", "quest")
+    dialogue_options_column = VBoxContainer.new()
+    dialogue_options_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    dialogue_options_column.add_theme_constant_override("separation", 6)
+    scroll.add_child(dialogue_options_column)
+    _populate_resident_dialogue_options(memory)
 
     var close_button := Button.new()
     close_button.text = "Do zobaczenia!"
     close_button.custom_minimum_size.y = 42
     close_button.pressed.connect(_close_resident_dialogue)
     column.add_child(close_button)
+
+func _populate_resident_dialogue_options(memory: Dictionary) -> void:
+    if not is_instance_valid(dialogue_options_column):
+        return
+    for child in dialogue_options_column.get_children():
+        child.queue_free()
+    _add_resident_dialogue_option(dialogue_options_column, "Jak masz na imię?", "name")
+    _add_resident_dialogue_option(dialogue_options_column, "Jak się masz?", "mood")
+    _add_resident_dialogue_option(dialogue_options_column, "Czym się zajmujesz?", "job")
+    _add_resident_dialogue_option(dialogue_options_column, "Opowiedz coś o sobie", "story")
+    for interaction in RESIDENT_DIALOGUE_MANAGER.get_interaction_options(memory):
+        var category := str(interaction.get("category", "Przyjazne"))
+        var caption := "[" + category + "] " + str(interaction.get("label", "Porozmawiaj"))
+        _add_resident_dialogue_option(dialogue_options_column, caption, "social:" + str(interaction.get("id", "")))
+    var pending_promises := ResidentSocial.get_pending_promises(dialogue_resident_id)
+    if pending_promises.is_empty():
+        _add_resident_dialogue_option(dialogue_options_column, "Obiecuję odwiedzić cię jutro", "promise_visit")
+    else:
+        var promise_note := Label.new()
+        promise_note.text = "Obietnica do spełnienia: odwiedź mnie w ciągu 24 godzin."
+        promise_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        promise_note.add_theme_font_size_override("font_size", 12)
+        promise_note.add_theme_color_override("font_color", Color("#76552e"))
+        dialogue_options_column.add_child(promise_note)
+    _add_resident_dialogue_option(dialogue_options_column, "Masz dla mnie zadanie?", "quest")
 
 func _get_friendship_stage(friendship: int) -> String:
     if friendship >= 75:
@@ -1633,13 +1640,21 @@ func _on_resident_dialogue_option(topic: String) -> void:
         var result: Dictionary = ResidentSocial.apply_dialogue_choice(dialogue_resident_id, response_topic)
         memory = result.get("memory", memory)
         var delta := int(result.get("delta", 0))
-        relationship_note = "\n\nPrzyjaźń: " + ("+" if delta >= 0 else "") + str(delta) + " · " + _get_friendship_stage(int(result.get("friendship", 0)))
+        if delta == 0:
+            relationship_note = "\n\nTen temat był już dziś poruszany. Spróbuj innej rozmowy."
+        else:
+            relationship_note = "\n\nPrzyjaźń: +" + str(delta) + " · " + _get_friendship_stage(int(result.get("friendship", 0)))
+        if is_instance_valid(dialogue_heading):
+            dialogue_heading.text = str(profile.get("name", "Mieszkaniec")) + "  ·  " + _get_friendship_stage(int(result.get("friendship", 0)))
+        _populate_resident_dialogue_options(memory)
     dialogue_body.text = RESIDENT_DIALOGUE_MANAGER.get_response(response_topic, profile, memory, _get_resident_activity(dialogue_resident_id)) + relationship_note
 
 func _close_resident_dialogue() -> void:
     var old_overlay := dialogue_overlay
     dialogue_overlay = null
     dialogue_body = null
+    dialogue_heading = null
+    dialogue_options_column = null
     dialogue_resident_id = ""
     if is_instance_valid(old_overlay):
         old_overlay.queue_free()

@@ -62,22 +62,22 @@ func day_key() -> String:
 	return "%04d-%02d-%02d" % [now.year, now.month, now.day]
 
 func daily_period_key() -> String:
-    # Wspólny okres dzienny trwa od 12:00 do 11:59 czasu lokalnego.
-    # get_datetime() zwraca zaakceptowany czas, więc cofnięcie zegara nie
-    # pozwala ponownie uruchomić dziennego limitu.
-    var local_now := get_datetime()
-    var year := int(local_now.year)
-    var month := int(local_now.month)
-    var day := int(local_now.day)
-    if int(local_now.hour) < 12:
-        day -= 1
-        if day < 1:
-            month -= 1
-            if month < 1:
-                month = 12
-                year -= 1
-            day = Time.get_days_in_month(month, year)
-    return "%04d-%02d-%02d" % [year, month, day]
+	# Wspólny okres dzienny trwa od 12:00 do 11:59 czasu lokalnego.
+	# get_datetime() zwraca zaakceptowany czas, więc cofnięcie zegara nie
+	# pozwala ponownie uruchomić dziennego limitu.
+	var local_now := get_datetime()
+	var year := int(local_now.year)
+	var month := int(local_now.month)
+	var day := int(local_now.day)
+	if int(local_now.hour) < 12:
+		day -= 1
+		if day < 1:
+			month -= 1
+			if month < 1:
+				month = 12
+				year -= 1
+			day = Time.get_days_in_month(year, month)
+	return "%04d-%02d-%02d" % [year, month, day]
 
 func time_text() -> String:
 	var minute := minute_of_day()

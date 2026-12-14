@@ -15,6 +15,7 @@ window/size/window_height_override=540
 window/stretch/mode="canvas_items"
 
 [autoload]
+GameClock="*res://scripts/game_clock.gd"
 GameState="*res://scripts/game_state.gd"
 QuestManager="*res://scripts/quest_manager.gd"
 WorldGenerator="*res://scripts/world_generator.gd"

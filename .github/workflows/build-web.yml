@@ -69,6 +69,13 @@ jobs:
           "$GODOT_BIN" --headless --path . --script res://tests/lisek_rig_smoke_test.gd 2>&1 | tee lisek-rig-test.log
           grep -q "LISEK_RIG_SMOKE_TEST_OK" lisek-rig-test.log
 
+      - name: Smoke-test resident dialogue responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/resident_dialogue_smoke_test.gd 2>&1 | tee resident-dialogue-test.log
+          grep -q "RESIDENT_DIALOGUE_SMOKE_TEST_OK" resident-dialogue-test.log
+
       - name: Smoke-test settlement generation and travelers
         shell: bash
         run: |

@@ -242,18 +242,37 @@ func _build_stats_tab(tabs: TabContainer) -> void:
 func _build_skills_tab(tabs: TabContainer) -> void:
 	var page := VBoxContainer.new()
 	page.name = "Umiejętności"
-	page.add_theme_constant_override("separation", 8)
 	tabs.add_child(page)
-	_add_page_heading(page, "Trzy drzewka zdolności")
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 7)
+	scroll.add_child(content)
+	_add_page_heading(content, "Umiejętności praktyczne")
+	var skill_definitions: Dictionary = CharacterProgressionManager.get_skill_definitions()
+	var skill_ids: Array = skill_definitions.keys()
+	skill_ids.sort()
+	for skill_id_value in skill_ids:
+		var skill_id := str(skill_id_value)
+		var skill: Dictionary = skill_definitions[skill_id]
+		var xp := CharacterProgressionManager.get_skill_experience("rudi", skill_id)
+		var level := CharacterProgressionManager.get_skill_level("rudi", skill_id)
+		var line := Label.new()
+		line.text = "%s  •  poziom %d  •  %d PD" % [str(skill.get("name", skill_id)), level, xp]
+		line.add_theme_font_size_override("font_size", 12)
+		content.add_child(line)
+	_add_page_heading(content, "Trzy drzewka zdolności")
 	var points := Label.new()
 	points.text = "Dostępne punkty: %d  •  Nowy punkt co 3 poziomy" % _get_available_skill_points()
-	page.add_child(points)
+	content.add_child(points)
 	var class_definitions: Dictionary = CharacterProgressionManager.get_class_definitions()
 	for tree_id in ["explorer", "sage", "friend"]:
 		var definition: Dictionary = class_definitions.get(tree_id, {})
 		var section := VBoxContainer.new()
 		section.add_theme_constant_override("separation", 3)
-		page.add_child(section)
+		content.add_child(section)
 		var heading := Label.new()
 		heading.text = "%s  •  poziom drzewka %d" % [str(definition.get("name", tree_id)), CharacterProgressionManager.get_tree_level(tree_id)]
 		heading.add_theme_font_size_override("font_size", 16)
@@ -276,7 +295,7 @@ func _build_skills_tab(tabs: TabContainer) -> void:
 		unlock.disabled = _get_available_skill_points() <= 0 or _find_next_unlock(tree_id).is_empty()
 		unlock.pressed.connect(_upgrade_skill.bind(tree_id))
 		section.add_child(unlock)
-		page.add_child(HSeparator.new())
+		content.add_child(HSeparator.new())
 
 func _find_next_unlock(tree_id: String) -> String:
 	for node in CharacterProgressionManager.get_tree_nodes(tree_id):

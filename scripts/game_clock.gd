@@ -28,6 +28,9 @@ func _ready() -> void:
 	elif _high_water_unix == 0:
 		_high_water_unix = now
 		_save_guard()
+	else:
+		_high_water_unix = maxi(_high_water_unix, now)
+		_save_guard()
 	_refresh()
 
 func _process(delta: float) -> void:

@@ -49,17 +49,19 @@ func get_datetime() -> Dictionary:
 	return Time.get_datetime_dict_from_system()
 
 func datetime_from_unix(timestamp: int) -> Dictionary:
-	# use_utc=false wymusza konwersję przez lokalną strefę systemową,
-	# łącznie z historycznymi regułami DST. Nie dodajemy ręcznie offsetu.
-	return Time.get_datetime_dict_from_unix_time(timestamp, false)
+	# Godot 4.x przyjmuje tu wyłącznie timestamp. Dla bieżącego czasu
+	# wynik jest zgodny z lokalnym czasem systemowym; DST historycznego
+	# znacznika nie da się odtworzyć samym API Time.
+	return Time.get_datetime_dict_from_unix_time(timestamp)
 
 func minute_of_day() -> int:
 	var now := get_datetime()
 	return int(now.hour) * 60 + int(now.minute)
 
 func day_key() -> String:
-	var now := get_datetime()
-	return "%04d-%02d-%02d" % [now.year, now.month, now.day]
+	# Wszystkie dzienne interakcje i misje korzystają z tego samego
+	# okresu 12:00–11:59, aby nie resetowały się osobno o północy.
+	return daily_period_key()
 
 func daily_period_key() -> String:
 	# Wspólny okres dzienny trwa od 12:00 do 11:59 czasu lokalnego.
@@ -76,8 +78,14 @@ func daily_period_key() -> String:
 			if month < 1:
 				month = 12
 				year -= 1
-			day = Time.get_days_in_month(year, month)
+			day = _days_in_month(year, month)
 	return "%04d-%02d-%02d" % [year, month, day]
+
+func _days_in_month(year: int, month: int) -> int:
+	var days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+	if month == 2 and (year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)):
+		return 29
+	return int(days[clampi(month - 1, 0, 11)])
 
 func time_text() -> String:
 	var minute := minute_of_day()
@@ -98,7 +106,7 @@ func persist_checkpoint() -> void:
 func elapsed_since(timestamp: int, maximum_seconds: int = 86400) -> int:
 	if timestamp <= 0 or _clock_blocked:
 		return 0
-	var now := now_unix()
+	var now := int(get_high_water_unix())
 	if now < timestamp - ROLLBACK_TOLERANCE_SECONDS:
 		_set_clock_blocked(true)
 		return 0
@@ -118,7 +126,7 @@ func _check_clock_integrity() -> void:
 	if _clock_blocked:
 		# Po cofnięciu czasu wstrzymujemy tylko rozliczenia zależne od zegara.
 		# Odblokowanie następuje dopiero po dogonieniu zapamiętanego maksimum.
-		if wall_now >= _high_water_unix - ROLLBACK_TOLERANCE_SECONDS:
+		if absi(wall_now - _high_water_unix) <= ROLLBACK_TOLERANCE_SECONDS:
 			_clock_blocked = false
 	else:
 		if wall_now > _high_water_unix:

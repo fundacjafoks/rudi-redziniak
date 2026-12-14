@@ -129,10 +129,12 @@ func _resolve_visit_promises_on_meeting(resident_id: String, memory: Dictionary)
 			promise["status"] = "fulfilled"
 			promise["resolved_unix"] = now
 			friendship = mini(100, friendship + 5)
+			memory["promise_feedback"] = "Dziękuję, że dotrzymałeś obietnicy odwiedzin! To wiele dla mnie znaczy."
 		else:
 			promise["status"] = "broken"
 			promise["resolved_unix"] = now
 			friendship = maxi(0, friendship - 5)
+			memory["promise_feedback"] = "Szkoda, że nie udało ci się dotrzymać obietnicy. Mam nadzieję, że następnym razem będzie inaczej."
 		promises[index] = promise
 		changed = true
 	if changed:

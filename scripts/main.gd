@@ -2358,6 +2358,19 @@ func _open_statistics() -> void:
             value_label.custom_minimum_size.x = 90
             value_label.add_theme_color_override("font_color", Color("#426b43"))
             grid.add_child(value_label)
+    var achievements_heading := Label.new()
+    achievements_heading.text = "OSIĄGNIĘCIA I ODZNAKI"
+    achievements_heading.add_theme_font_size_override("font_size", 16)
+    achievements_heading.add_theme_color_override("font_color", Color("#805b35"))
+    stats_column.add_child(achievements_heading)
+    for achievement in StatsManager.get_achievements():
+        var achievement_label := Label.new()
+        var achievement_state := "✓ " if bool(achievement.get("unlocked", false)) else "○ "
+        achievement_label.text = achievement_state + str(achievement.get("title", "")) + " — " + str(achievement.get("description", "")) + " (" + str(achievement.get("progress", 0)) + "/" + str(achievement.get("target", 0)) + ")"
+        achievement_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        if bool(achievement.get("unlocked", false)):
+            achievement_label.add_theme_color_override("font_color", Color("#426b43"))
+        stats_column.add_child(achievement_label)
     var recent_heading := Label.new()
     recent_heading.text = "OSTATNIE AKTYWNOŚCI"
     recent_heading.add_theme_font_size_override("font_size", 16)

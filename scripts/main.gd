@@ -34,6 +34,9 @@ var satiety_bar: ProgressBar
 var hydration_bar: ProgressBar
 var boredom_bar: ProgressBar
 var time_label: Label
+var clock_hud_label: Label
+var map_hud_button: Button
+var clock_map_hud: HBoxContainer
 var prompt_label: Label
 var dialogue_overlay: Control
 var dialogue_body: Label
@@ -697,6 +700,7 @@ func _build_interface() -> void:
 
     _build_touch_controls(layer)
     _build_journal_and_map(layer)
+    _build_clock_map_hud(layer)
     _build_pause_menu(layer)
     get_viewport().size_changed.connect(_layout_hud)
     _layout_hud()
@@ -711,6 +715,50 @@ func _layout_hud() -> void:
         var prompt_width := clampf(view_size.x * 0.46, 220.0, 500.0)
         prompt_label.size = Vector2(prompt_width, 40.0)
         prompt_label.position = Vector2((view_size.x - prompt_width) * 0.5, view_size.y - 54.0)
+    if is_instance_valid(clock_map_hud):
+        var hud_scale := clampf(minf(view_size.x / 900.0, view_size.y / 540.0), 0.72, 1.0)
+        clock_map_hud.scale = Vector2(hud_scale, hud_scale)
+        clock_map_hud.position = Vector2(view_size.x - 18.0, 14.0)
+
+func _build_clock_map_hud(layer: CanvasLayer) -> void:
+    clock_map_hud = HBoxContainer.new()
+    clock_map_hud.name = "ClockMapHUD"
+    clock_map_hud.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    clock_map_hud.position = Vector2(-18.0, 14.0)
+    clock_map_hud.alignment = BoxContainer.ALIGNMENT_END
+    clock_map_hud.add_theme_constant_override("separation", 6)
+    clock_map_hud.mouse_filter = Control.MOUSE_FILTER_STOP
+    layer.add_child(clock_map_hud)
+
+    var clock_panel := PanelContainer.new()
+    var clock_style := StyleBoxFlat.new()
+    clock_style.bg_color = Color(0.08, 0.12, 0.09, 0.72)
+    clock_style.border_color = Color(0.78, 0.72, 0.55, 0.65)
+    clock_style.set_border_width_all(1)
+    clock_style.set_corner_radius_all(9)
+    clock_style.content_margin_left = 9
+    clock_style.content_margin_right = 9
+    clock_style.content_margin_top = 5
+    clock_style.content_margin_bottom = 5
+    clock_panel.add_theme_stylebox_override("panel", clock_style)
+    clock_map_hud.add_child(clock_panel)
+
+    clock_hud_label = Label.new()
+    clock_hud_label.text = GameState.get_time_text()
+    clock_hud_label.add_theme_font_size_override("font_size", 17)
+    clock_hud_label.add_theme_color_override("font_color", Color("#fff4d6"))
+    clock_hud_label.tooltip_text = "Aktualna godzina w świecie Rudiego"
+    clock_panel.add_child(clock_hud_label)
+
+    map_hud_button = Button.new()
+    map_hud_button.text = "M"
+    map_hud_button.tooltip_text = "Mapa świata (M)"
+    map_hud_button.custom_minimum_size = Vector2(42, 38)
+    map_hud_button.focus_mode = Control.FOCUS_NONE
+    map_hud_button.add_theme_font_size_override("font_size", 18)
+    map_hud_button.modulate = Color(1, 1, 1, 0.82)
+    map_hud_button.pressed.connect(_toggle_map)
+    clock_map_hud.add_child(map_hud_button)
 
 func _make_need_bar(parent: HBoxContainer, caption: String, maximum: float, width: float) -> ProgressBar:
     var group := VBoxContainer.new()
@@ -1922,6 +1970,8 @@ func _refresh_status() -> void:
     status_label.text = "Jabłka: " + str(GameState.apples) + "    |    Plecak: " + str(GameState.get_inventory_count()) + "/" + str(GameState.get_inventory_capacity()) + "    |    Zadania: " + str(quest_count)
     if is_instance_valid(time_label):
         time_label.text = "Godzina: " + GameState.get_time_text()
+    if is_instance_valid(clock_hud_label):
+        clock_hud_label.text = GameState.get_time_text()
     if is_instance_valid(fatigue_bar):
         fatigue_bar.value = GameState.get_fatigue()
         fatigue_bar.tooltip_text = "Zmęczenie rośnie podczas aktywności. Sen i odpoczynek je zmniejszają."

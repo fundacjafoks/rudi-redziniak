@@ -1548,14 +1548,27 @@ func _complete_tedi_friend_discovery(resident_id: String) -> void:
     var quest: Dictionary = GameState.tedi_quest
     if quest.is_empty() or str(quest.get("kind", "")) != "meet_friend":
         return
-    if str(quest.get("status", "")) != "started":
+    if str(quest.get("status", "")) != "started" or resident_id.is_empty():
+        return
+    var discovered_ids: Array = quest.get("discovered_resident_ids", []).duplicate()
+    if resident_id in discovered_ids:
+        return
+    discovered_ids.append(resident_id)
+    quest["discovered_resident_ids"] = discovered_ids
+    var target_count := maxi(1, int(quest.get("target_count", 1)))
+    var progress_count := discovered_ids.size()
+    if progress_count < target_count:
+        GameState.tedi_quest = quest
+        GameState.save_game()
+        _show_message("Tedi: Świetnie! Poznałeś już " + str(progress_count) + " z " + str(target_count) + " nowych mieszkańców. Poznaj kolejnych!")
         return
     GameState.tedi_last_template_id = "tedi_meet_friend"
     GameState.tedi_quest.clear()
     GameState.tedi_quests_completed += 1
-    CharacterProgressionManager.award_experience(50, str(quest.get("progression_reward_id", "tedi_friend:" + resident_id)))
+    GameState.tedi_friend_quests_completed += 1
+    CharacterProgressionManager.award_experience(50, str(quest.get("progression_reward_id", "tedi_friend:" + str(GameState.tedi_friend_quests_completed))))
     GameState.save_game()
-    _show_message("Nowy przyjaciel! Tedi będzie zachwycona. Otrzymujesz 50 XP.")
+    _show_message("Wspaniale! Poznałeś " + str(target_count) + " nowych przyjaciół. Otrzymujesz 50 XP.")
 
 func _get_resident_activity(cid: String) -> String:
     for npc in get_tree().get_nodes_in_group("animal_npcs"):
@@ -1924,13 +1937,23 @@ func _talk_to_resident() -> void:
         var rng := RandomNumberGenerator.new()
         rng.randomize()
         if rng.randf() < 0.33 and has_unknown_resident:
+            var friend_mission_number := GameState.tedi_friend_quests_completed
+            var requested_friend_count := 1 if friend_mission_number == 0 else friend_mission_number + 2
+            var available_friend_count := 0
+            for candidate_id in animal_profiles.keys():
+                var candidate_memory: Dictionary = GameState.resident_memories.get(str(candidate_id), {})
+                if int(candidate_memory.get("meetings", 0)) <= 0:
+                    available_friend_count += 1
+            var target_friend_count := mini(requested_friend_count, available_friend_count)
             generated = {
                 "id": "tedi_meet_friend_" + str(GameClock.now_unix()),
                 "template_id": "tedi_meet_friend",
                 "kind": "meet_friend",
-                "title": "Poznaj kolejnego przyjaciela",
+                "title": "Poznaj " + str(target_friend_count) + (" nowego przyjaciela" if target_friend_count == 1 else " nowych przyjaciół"),
                 "category": "Poznawanie mieszkańców",
-                "description": "Odszukaj mieszkańca, którego Rudi jeszcze nie zna, i porozmawiaj z nim po raz pierwszy.",
+                "description": "Odszukaj " + str(target_friend_count) + (" mieszkańca" if target_friend_count == 1 else " nowych mieszkańców") + ", których Rudi jeszcze nie zna, i porozmawiaj z nimi po raz pierwszy.",
+                "target_count": target_friend_count,
+                "discovered_resident_ids": [],
                 "status": "started",
                 "created_period": current_period,
                 "progression_reward_id": "tedi_friend:" + str(GameClock.now_unix()) + ":" + str(GameState.tedi_quests_completed)
@@ -1954,12 +1977,13 @@ func _talk_to_resident() -> void:
         GameState.tedi_quest = generated
         GameState.save_game()
         if str(generated.get("kind", "")) == "meet_friend":
-            _show_message("Myszka Tedi: Mam dla Ciebie wyjątkowe zadanie! " + str(generated["description"]) + " Nagrodą będzie 50 XP.")
+            _show_message("Myszka Tedi: Mam dla Ciebie wyjątkowe zadanie! " + str(generated["description"]) + " Postęp: 0/" + str(generated.get("target_count", 1)) + ". Jedyna nagroda: 50 XP.")
         else:
             _spawn_tedi_pickup()
             _show_message("Myszka Tedi: Mam dla Ciebie zadanie! " + str(generated["title"]) + ". Znajdź przygotowaną paczkę w okolicy i wróć do mnie.")
     elif str(quest.get("kind", "")) == "meet_friend":
-        _show_message("Myszka Tedi: " + str(quest.get("description", "Poznaj nowego mieszkańca.")) + " Po wykonaniu otrzymasz 50 XP.")
+        var friend_progress: Array = quest.get("discovered_resident_ids", [])
+        _show_message("Myszka Tedi: " + str(quest.get("description", "Poznaj nowych mieszkańców.")) + " Postęp: " + str(friend_progress.size()) + "/" + str(quest.get("target_count", 1)) + ". Jedyna nagroda: 50 XP.")
     elif bool(quest.get("collected", false)):
         GameState.tedi_last_template_id = str(quest.get("template_id", ""))
         GameState.tedi_quest.clear()

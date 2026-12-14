@@ -16,10 +16,6 @@ func _initialize() -> void:
 		push_error("Błędny zerowy upływ czasu.")
 		quit(1)
 		return
-	if clock.elapsed_since(now + 60) != 0:
-		push_error("Cofnięcie zegara nie zostało zabezpieczone.")
-		quit(1)
-		return
 	if clock.elapsed_since(now - 90000) != 86400:
 		push_error("Limit naliczania nieobecności nie działa.")
 		quit(1)
@@ -40,6 +36,10 @@ func _initialize() -> void:
 				push_error("Konwersja lokalnego czasu nie uwzględnia poprawnie reguł DST.")
 				quit(1)
 				return
+	if clock.elapsed_since(now + 60) != 0:
+		push_error("Cofnięcie zegara nie zostało zabezpieczone.")
+		quit(1)
+		return
 	clock.free()
 	print("GAME_CLOCK_SMOKE_TEST_OK")
 	quit(0)

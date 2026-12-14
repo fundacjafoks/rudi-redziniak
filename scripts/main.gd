@@ -59,6 +59,8 @@ var journal_panel: PanelContainer
 var inventory_panel: PanelContainer
 var crafting_panel: PanelContainer
 var item_book_panel: PanelContainer
+var statistics_overlay: ColorRect
+var statistics_panel: PanelContainer
 var item_book_category := "all"
 var pause_menu_overlay: ColorRect
 var pause_menu_panel: PanelContainer
@@ -401,6 +403,7 @@ func _on_world_region_attached(region_renderer: Node2D, region_data: Dictionary,
     var region_id := str(region_data.get("region_id", ""))
     if not region_id.is_empty():
         CharacterProgressionManager.award_experience(10, "region_discovery:" + region_id)
+        StatsManager.record_stat("regions_discovered", 1, "region:" + region_id)
         CharacterProgressionManager.add_skill_experience("rudi", "navigation", 10, "region_discovery:" + region_id)
     _build_animal_friends(region_data, region_renderer, coordinate)
 
@@ -950,6 +953,8 @@ func _craft_item(recipe: Dictionary) -> void:
         GameState.remove_item(str(ingredient_id), int(ingredients[ingredient_id]))
     if GameState.add_item(recipe_id, output_amount):
         CharacterProgressionManager.add_skill_experience("rudi", "crafting", maxi(1, output_amount * 10))
+        StatsManager.record_stat("items_crafted", 1)
+        StatsManager.record_stat("items_crafted_total", output_amount)
         _show_message("Wytworzono: " + str(recipe.get("name", recipe_id)) + ".")
     else:
         _show_message("Nie udało się dodać przedmiotu do plecaka.")
@@ -1531,6 +1536,9 @@ func _talk_to_animal(cid: String) -> void:
     NeedsManager.record_activity("conversation:" + cid)
     var previous_memory: Dictionary = GameState.resident_memories.get(cid, {})
     var was_known := int(previous_memory.get("meetings", 0)) > 0
+    StatsManager.record_stat("conversations", 1)
+    if not was_known:
+        StatsManager.record_stat("residents_met", 1, "resident-met:" + cid)
     var memory := ResidentSocial.record_rudi_meeting(cid)
     if not was_known:
         _complete_tedi_friend_discovery(cid)
@@ -1566,6 +1574,7 @@ func _complete_tedi_friend_discovery(resident_id: String) -> void:
     GameState.tedi_quest.clear()
     GameState.tedi_quests_completed += 1
     GameState.tedi_friend_quests_completed += 1
+    StatsManager.record_mission_completed(str(quest.get("progression_reward_id", "tedi_friend:" + str(GameState.tedi_friend_quests_completed))), "friend")
     CharacterProgressionManager.award_experience(50, str(quest.get("progression_reward_id", "tedi_friend:" + str(GameState.tedi_friend_quests_completed))))
     GameState.save_game()
     _show_message("Wspaniale! Poznałeś " + str(target_count) + " nowych przyjaciół. Otrzymujesz 50 XP.")
@@ -1799,6 +1808,7 @@ func _handle_animal_quest(cid: String) -> void:
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
         CharacterProgressionManager.record_profession_work(cid, 5, "daily_quest:" + GameState.daily_quest_date + ":" + cid)
+        StatsManager.record_mission_completed("daily_quest:" + GameState.daily_quest_date + ":" + cid, "daily")
         _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
         _spawn_daily_pickup(cid)
@@ -1899,6 +1909,11 @@ func _collect_world_resource(resource_id: String) -> void:
     elif required_tool == "pickaxe":
         skill_id = "mining"
     CharacterProgressionManager.add_skill_experience("rudi", skill_id, maxi(1, amount * 5))
+    StatsManager.record_stat("resources_collected", amount)
+    if item_id == "wood":
+        StatsManager.record_stat("wood_collected", amount)
+    if required_tool == "axe":
+        StatsManager.record_stat("trees_felled", 1, "tree:" + resource_id)
     node.queue_free()
     _show_message("Zebrano: " + _item_display_name(item_id) + " × " + str(amount) + ".")
     _refresh_status()
@@ -1988,6 +2003,7 @@ func _talk_to_resident() -> void:
         GameState.tedi_last_template_id = str(quest.get("template_id", ""))
         GameState.tedi_quest.clear()
         GameState.tedi_quests_completed += 1
+        StatsManager.record_mission_completed(str(quest.get("progression_reward_id", "tedi_quest:" + str(GameState.tedi_quests_completed))), "tedi")
         CharacterProgressionManager.award_experience(25, str(quest.get("progression_reward_id", "tedi_quest:" + str(GameState.tedi_quests_completed))))
         CharacterProgressionManager.add_skill_experience("rudi", "communication", 5)
         var reward_text := "Zadanie wykonane! Tedi jest bardzo wdzięczna."
@@ -2211,6 +2227,7 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
     _add_menu_entry(column, "Plecak", _open_inventory_from_menu)
     _add_menu_entry(column, "Mapa świata", _open_map_from_menu)
     _add_menu_entry(column, "Karta Rudiego", _open_character_card_from_menu)
+    _add_menu_entry(column, "Statystyki", _open_statistics_from_menu)
 
     var save_button := Button.new()
     save_button.text = "Zapisz grę"
@@ -2265,6 +2282,99 @@ func _open_inventory_from_menu() -> void:
 func _open_map_from_menu() -> void:
     _close_pause_menu()
     _toggle_map()
+
+func _open_statistics_from_menu() -> void:
+    _close_pause_menu()
+    _open_statistics()
+
+func _open_statistics() -> void:
+    if is_instance_valid(statistics_overlay):
+        statistics_overlay.queue_free()
+    statistics_overlay = ColorRect.new()
+    statistics_overlay.name = "StatisticsOverlay"
+    statistics_overlay.color = Color(0.02, 0.035, 0.025, 0.82)
+    statistics_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    statistics_overlay.z_index = 50
+    add_child(statistics_overlay)
+    statistics_panel = PanelContainer.new()
+    statistics_panel.set_anchors_preset(Control.PRESET_CENTER)
+    statistics_panel.offset_left = -360
+    statistics_panel.offset_top = -245
+    statistics_panel.offset_right = 360
+    statistics_panel.offset_bottom = 245
+    statistics_panel.custom_minimum_size = Vector2(720, 490)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#f4eddd")
+    style.border_color = Color("#80613d")
+    style.set_border_width_all(3)
+    style.set_corner_radius_all(14)
+    statistics_panel.add_theme_stylebox_override("panel", style)
+    statistics_overlay.add_child(statistics_panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 8)
+    statistics_panel.add_child(column)
+    var header := HBoxContainer.new()
+    column.add_child(header)
+    var title := Label.new()
+    title.text = "KRONIKA RUDIEGO — STATYSTYKI OD POCZĄTKU GRY"
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    title.add_theme_font_size_override("font_size", 18)
+    title.add_theme_color_override("font_color", Color("#68472d"))
+    header.add_child(title)
+    var close := Button.new()
+    close.text = "Zamknij"
+    close.pressed.connect(_close_statistics)
+    header.add_child(close)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    column.add_child(scroll)
+    var stats_column := VBoxContainer.new()
+    stats_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    stats_column.add_theme_constant_override("separation", 10)
+    scroll.add_child(stats_column)
+    var sections: Dictionary = StatsManager.get_sections()
+    for category in sections:
+        var category_label := Label.new()
+        category_label.text = str(category).to_upper()
+        category_label.add_theme_font_size_override("font_size", 16)
+        category_label.add_theme_color_override("font_color", Color("#805b35"))
+        stats_column.add_child(category_label)
+        var grid := GridContainer.new()
+        grid.columns = 2
+        grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        stats_column.add_child(grid)
+        for entry in sections[category]:
+            var stat_label := Label.new()
+            stat_label.text = str(entry.get("label", ""))
+            stat_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            stat_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            grid.add_child(stat_label)
+            var value_label := Label.new()
+            value_label.text = str(entry.get("value", 0))
+            value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+            value_label.custom_minimum_size.x = 90
+            value_label.add_theme_color_override("font_color", Color("#426b43"))
+            grid.add_child(value_label)
+    var recent_heading := Label.new()
+    recent_heading.text = "OSTATNIE AKTYWNOŚCI"
+    recent_heading.add_theme_font_size_override("font_size", 16)
+    recent_heading.add_theme_color_override("font_color", Color("#805b35"))
+    stats_column.add_child(recent_heading)
+    if StatsManager.recent_events.is_empty():
+        var empty_label := Label.new()
+        empty_label.text = "Kronika dopiero zaczyna zapisywać przygody Rudiego."
+        stats_column.add_child(empty_label)
+    else:
+        for event in StatsManager.recent_events.slice(0, 10):
+            var event_label := Label.new()
+            event_label.text = str(event.get("label", "Aktywność")) + "  +" + str(event.get("amount", 1))
+            stats_column.add_child(event_label)
+
+func _close_statistics() -> void:
+    if is_instance_valid(statistics_overlay):
+        statistics_overlay.queue_free()
+    statistics_overlay = null
+    statistics_panel = null
 
 func _open_character_card_from_menu() -> void:
     _close_pause_menu()

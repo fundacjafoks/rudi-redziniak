@@ -245,9 +245,22 @@ func add_profession_experience(resident_id: String, amount: int, source_id: Stri
 
 func get_profession_data(resident_id: String) -> Dictionary:
 	var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
-	var profession_id := str(memory.get("profession_id", "generalist"))
+	var resident_record: Dictionary = {}
+	var profession_id := str(memory.get("profession_id", ""))
+	if profession_id.is_empty():
+		for region_id in GameState.world_regions:
+			var region: Dictionary = GameState.world_regions[region_id]
+			for resident in region.get("residents", []):
+				if str(resident.get("resident_id", "")) == resident_id:
+					resident_record = resident
+					profession_id = str(resident.get("profession_id", CATALOG.profession_id_for_occupation(str(resident.get("occupation", "")))))
+					break
+			if not profession_id.is_empty():
+				break
+	if profession_id.is_empty():
+		profession_id = "generalist"
 	var definition := CATALOG.profession_definition(profession_id)
-	var xp := int(memory.get("profession_xp", 0))
+	var xp := int(memory.get("profession_xp", resident_record.get("profession_xp", 0)))
 	var rank_data := CATALOG.profession_rank_for_xp(xp)
 	return {
 		"id": profession_id,

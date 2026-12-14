@@ -122,7 +122,7 @@ func get_movement_multiplier() -> float:
         base_multiplier = 0.75
     elif fatigue >= 40.0:
         base_multiplier = 0.90
-    if int(Time.get_unix_time_from_system()) < sick_until_unix:
+    if int(GameClock.now_unix()) < sick_until_unix:
         base_multiplier *= 0.8
     return base_multiplier
 func sleep_until_morning() -> void:

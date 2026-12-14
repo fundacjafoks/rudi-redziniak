@@ -163,8 +163,7 @@ func _process(_delta: float) -> void:
         prompt_label.text = "Dotknij przycisków ruchu, aby zwiedzać okolicę." if touch_controls_enabled else "WASD / strzałki – poruszanie się"
 
 func _ensure_daily_quests() -> void:
-    var date := Time.get_date_dict_from_system()
-    var day_key := "%04d-%02d-%02d" % [date.year, date.month, date.day]
+    var day_key := GameClock.daily_period_key()
     var ids: Array = []
     for resident_data in current_region.get("residents", []):
         ids.append(str(resident_data.get("resident_id", "")))
@@ -550,7 +549,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         npc.set_meta("personality", str(profile.get("personality", "spokojny")))
         npc.set_meta("resident_type", resident_type)
         npc.set_meta("is_traveler", resident_type == "traveler")
-        npc.set_meta("community_event", ResidentSocial.get_region_event(str(region_data.get("region_id", "")), Time.get_date_string_from_system()))
+        npc.set_meta("community_event", ResidentSocial.get_region_event(str(region_data.get("region_id", "")), GameClock.day_key()))
         npc.position = world_position
         npc.z_index = 2
         npc.z_as_relative = false

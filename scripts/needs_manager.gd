@@ -147,6 +147,12 @@ func _consume(item_id: String) -> bool:
     recent_foods.append(item_id)
     while recent_foods.size() > 8:
         recent_foods.pop_front()
+    if item_id == "water":
+        StatsManager.record_stat("water_drinks", 1)
+        StatsManager.record_stat("water_ml", int(water_ml))
+    else:
+        StatsManager.record_stat("meals_eaten", 1)
+        StatsManager.record_stat("food_items_eaten", 1)
     record_activity("meal:" + item_id)
     _save_needs()
     needs_changed.emit()

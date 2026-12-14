@@ -1,17 +1,42 @@
 extends Node
-## Centralny zegar lokalny dla PC, Androida i Web. Nie wymaga internetu.
+## Centralny zegar lokalny z ochroną przed cofaniem czasu systemowego.
+## Znaczniki Unix służą do upływu czasu; konwersja kalendarzowa używa strefy lokalnej OS.
 
 signal minute_changed(minute_of_day: int)
 signal day_changed(day_key: String)
+signal clock_tampering_detected
+
+const GUARD_PATH := "user://clock_guard.json"
+const ROLLBACK_TOLERANCE_SECONDS := 120
+const GUARD_SAVE_INTERVAL_SECONDS := 30
 
 var _last_minute: int = -1
 var _last_day_key: String = ""
+var _high_water_unix: int = 0
+var _last_wall_unix: int = 0
+var _last_monotonic_msec: int = 0
+var _guard_save_accumulator: float = 0.0
+var _clock_blocked: bool = false
 
 func _ready() -> void:
+	_load_guard()
+	var now := now_unix()
+	_last_wall_unix = now
+	_last_monotonic_msec = Time.get_ticks_msec()
+	if _high_water_unix > 0 and now < _high_water_unix - ROLLBACK_TOLERANCE_SECONDS:
+		_set_clock_blocked(true)
+	elif _high_water_unix == 0:
+		_high_water_unix = now
+		_save_guard()
 	_refresh()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_check_clock_integrity()
 	_refresh()
+	_guard_save_accumulator += delta
+	if _guard_save_accumulator >= GUARD_SAVE_INTERVAL_SECONDS:
+		_guard_save_accumulator = 0.0
+		_save_guard()
 
 func now_unix() -> int:
 	return int(Time.get_unix_time_from_system())
@@ -20,18 +45,9 @@ func get_datetime() -> Dictionary:
 	return Time.get_datetime_dict_from_system()
 
 func datetime_from_unix(timestamp: int) -> Dictionary:
-	# Godot konwertuje znacznik Unix na UTC; dodajemy bieżące przesunięcie
-	# lokalnej strefy urządzenia, aby harmonogramy działały według czasu lokalnego.
-	var local_now := get_datetime()
-	var utc_now := Time.get_datetime_dict_from_unix_time(now_unix())
-	var local_seconds := int(local_now.hour) * 3600 + int(local_now.minute) * 60 + int(local_now.second)
-	var utc_seconds := int(utc_now.hour) * 3600 + int(utc_now.minute) * 60 + int(utc_now.second)
-	var offset := local_seconds - utc_seconds
-	if offset > 43200:
-		offset -= 86400
-	elif offset < -43200:
-		offset += 86400
-	return Time.get_datetime_dict_from_unix_time(timestamp + offset)
+	# use_utc=false wymusza konwersję przez lokalną strefę systemową,
+	# łącznie z historycznymi regułami DST. Nie dodajemy ręcznie offsetu.
+	return Time.get_datetime_dict_from_unix_time(timestamp, false)
 
 func minute_of_day() -> int:
 	var now := get_datetime()
@@ -45,12 +61,64 @@ func time_text() -> String:
 	var minute := minute_of_day()
 	return "%02d:%02d" % [minute / 60, minute % 60]
 
+func is_time_trusted() -> bool:
+	return not _clock_blocked
+
+func get_high_water_unix() -> int:
+	return _high_water_unix
+
 func elapsed_since(timestamp: int, maximum_seconds: int = 86400) -> int:
-	if timestamp <= 0:
+	if timestamp <= 0 or _clock_blocked:
 		return 0
-	# Cofnięcie zegara systemowego nie nalicza ujemnego czasu.
-	# Długa nieobecność jest ograniczona do 24 godzin na jedno wznowienie.
-	return clampi(now_unix() - timestamp, 0, maxi(0, maximum_seconds))
+	var now := now_unix()
+	if now < timestamp - ROLLBACK_TOLERANCE_SECONDS:
+		_set_clock_blocked(true)
+		return 0
+	return clampi(now - timestamp, 0, maxi(0, maximum_seconds))
+
+func _check_clock_integrity() -> void:
+	var wall_now := now_unix()
+	var monotonic_now := Time.get_ticks_msec()
+	if _last_wall_unix > 0 and _last_monotonic_msec > 0:
+		var monotonic_elapsed := maxi(0, int((monotonic_now - _last_monotonic_msec) / 1000))
+		var expected_wall := _last_wall_unix + monotonic_elapsed
+		if wall_now < expected_wall - ROLLBACK_TOLERANCE_SECONDS:
+			_set_clock_blocked(true)
+	_last_wall_unix = wall_now
+	_last_monotonic_msec = monotonic_now
+
+	if _clock_blocked:
+		# Po cofnięciu czasu wstrzymujemy tylko rozliczenia zależne od zegara.
+		# Odblokowanie następuje dopiero po dogonieniu zapamiętanego maksimum.
+		if wall_now >= _high_water_unix - ROLLBACK_TOLERANCE_SECONDS:
+			_clock_blocked = false
+	else:
+		if wall_now > _high_water_unix:
+			_high_water_unix = wall_now
+
+func _set_clock_blocked(value: bool) -> void:
+	if value and not _clock_blocked:
+		_clock_blocked = true
+		clock_tampering_detected.emit()
+
+func _load_guard() -> void:
+	if not FileAccess.file_exists(GUARD_PATH):
+		return
+	var file := FileAccess.open(GUARD_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) == TYPE_DICTIONARY:
+		_high_water_unix = maxi(0, int(parsed.get("high_water_unix", 0)))
+
+func _save_guard() -> void:
+	var file := FileAccess.open(GUARD_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify({
+		"version": 1,
+		"high_water_unix": _high_water_unix
+	}))
 
 func _refresh() -> void:
 	var minute := minute_of_day()

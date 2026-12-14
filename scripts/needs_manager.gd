@@ -41,7 +41,7 @@ func initialize_after_game_load() -> void:
     if _initialized_after_game_load:
         return
     _initialized_after_game_load = true
-    var now := int(Time.get_unix_time_from_system())
+    var now := int(GameClock.now_unix())
     var elapsed := GameClock.elapsed_since(last_update_unix)
     if elapsed > 0:
         _advance_elapsed(elapsed, true)
@@ -54,7 +54,7 @@ func initialize_after_game_load() -> void:
     needs_changed.emit()
 
 func _process(delta: float) -> void:
-    var now := int(Time.get_unix_time_from_system())
+    var now := int(GameClock.now_unix())
     var elapsed := GameClock.elapsed_since(last_update_unix)
     if elapsed > 0:
         _advance_elapsed(elapsed)
@@ -235,7 +235,7 @@ func _save_needs() -> void:
 
 func _load_needs() -> void:
     if not FileAccess.file_exists(SAVE_PATH):
-        last_update_unix = int(Time.get_unix_time_from_system())
+        last_update_unix = int(GameClock.now_unix())
         return
     var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
     if file == null:
@@ -261,7 +261,7 @@ func reset_needs() -> void:
     satiety = 78.0
     hydration = 90.0
     boredom = 8.0
-    last_update_unix = int(Time.get_unix_time_from_system())
+    last_update_unix = int(GameClock.now_unix())
     recent_activities.clear()
     recent_foods.clear()
     pending_return_message = ""

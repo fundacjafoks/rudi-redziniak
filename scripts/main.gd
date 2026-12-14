@@ -1915,9 +1915,15 @@ func _talk_to_resident() -> void:
             _show_message("Myszka Tedi: Zanim przydzielę nowe zadanie, musimy ponownie zsynchronizować zegar gry.")
             return
         var generated: Dictionary = {}
+        var has_unknown_resident := false
+        for known_candidate_id in animal_profiles.keys():
+            var known_candidate_memory: Dictionary = GameState.resident_memories.get(str(known_candidate_id), {})
+            if int(known_candidate_memory.get("meetings", 0)) <= 0:
+                has_unknown_resident = true
+                break
         var rng := RandomNumberGenerator.new()
         rng.randomize()
-        if rng.randf() < 0.33:
+        if rng.randf() < 0.33 and has_unknown_resident:
             generated = {
                 "id": "tedi_meet_friend_" + str(GameClock.now_unix()),
                 "template_id": "tedi_meet_friend",

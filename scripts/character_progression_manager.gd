@@ -215,6 +215,7 @@ func ensure_resident_profession(resident_id: String, occupation: String) -> Dict
 		memory["profession_xp"] = int(memory.get("profession_xp", 0))
 		memory["profession_rank"] = int(CATALOG.profession_rank_for_xp(int(memory["profession_xp"])).get("rank", 1))
 		GameState.resident_memories[resident_id] = memory
+		GameState.save_game()
 	return get_profession_data(resident_id)
 
 func add_profession_experience(resident_id: String, amount: int, source_id: String = "") -> int:

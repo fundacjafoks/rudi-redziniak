@@ -176,16 +176,16 @@ func add_skill_experience(character_id: String, skill_id: String, amount: int, s
 	else:
 		var memory: Dictionary = GameState.resident_memories.get(character_id, {}).duplicate(true)
 		var skills: Dictionary = memory.get("skill_experience", {}).duplicate(true)
-		var reward_ids: Dictionary = memory.get("skill_reward_ids", {}).duplicate(true)
-		var used_ids: Array = reward_ids.get(skill_id, []).duplicate()
-		if not source_id.is_empty() and source_id in used_ids:
+		var resident_reward_ids: Dictionary = memory.get("skill_reward_ids", {}).duplicate(true)
+		var resident_used_ids: Array = resident_reward_ids.get(skill_id, []).duplicate()
+		if not source_id.is_empty() and source_id in resident_used_ids:
 			return get_skill_level(character_id, skill_id)
 		if not source_id.is_empty():
-			used_ids.append(source_id)
-			while used_ids.size() > 1000:
-				used_ids.pop_front()
-			reward_ids[skill_id] = used_ids
-			memory["skill_reward_ids"] = reward_ids
+			resident_used_ids.append(source_id)
+			while resident_used_ids.size() > 1000:
+				resident_used_ids.pop_front()
+			resident_reward_ids[skill_id] = resident_used_ids
+			memory["skill_reward_ids"] = resident_reward_ids
 		skills[skill_id] = int(skills.get(skill_id, 0)) + amount
 		memory["skill_experience"] = skills
 		GameState.resident_memories[character_id] = memory

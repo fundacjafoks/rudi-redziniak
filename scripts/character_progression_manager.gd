@@ -332,6 +332,9 @@ func get_character_profile(character_id: String) -> Dictionary:
 		"backstory":str(memory.get("backstory", ""))
 	}
 
+func save_progress() -> void:
+	_save_progress()
+
 func _save_progress() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:

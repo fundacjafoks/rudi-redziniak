@@ -374,11 +374,13 @@ func _build_residents_tab(tabs: TabContainer) -> void:
 		group.add_child(details)
 		var skill_summary := Label.new()
 		var skills: Dictionary = profile.get("skills", {})
-		var skill_parts: Array[String] = []
+		var skill_summary_text := ""
 		for skill_id in skills.keys():
 			var skill_def: Dictionary = CharacterProgressionManager.get_skill_definitions().get(str(skill_id), {})
-			skill_parts.append("%s %d" % [str(skill_def.get("name", skill_id)), CharacterProgressionManager.get_skill_level(resident_id, str(skill_id))])
-		skill_summary.text = "Umiejętności: " + (", ".join(skill_parts) if not skill_parts.is_empty() else "jeszcze nie rozwija")
+			if not skill_summary_text.is_empty():
+				skill_summary_text += ", "
+			skill_summary_text += "%s %d" % [str(skill_def.get("name", skill_id)), CharacterProgressionManager.get_skill_level(resident_id, str(skill_id))]
+		skill_summary.text = "Umiejętności: " + (skill_summary_text if not skill_summary_text.is_empty() else "jeszcze nie rozwija")
 		skill_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		skill_summary.add_theme_font_size_override("font_size", 10)
 		group.add_child(skill_summary)

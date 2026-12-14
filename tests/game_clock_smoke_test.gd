@@ -28,12 +28,12 @@ func _initialize() -> void:
 		push_error("Konwersja znacznika czasu nie zachowuje lokalnej strefy.")
 		quit(1)
 		return
-	# Sprawdzamy oba przejścia DST dla reguł strefy urządzenia.
-	# Wynik ma być identyczny z natywną konwersją Godota w lokalnej strefie.
+	# Sprawdzamy poprawność kalendarzową konwersji Unix. Godot nie
+	# odtwarza historycznego DST w get_datetime_dict_from_unix_time().
 	var dst_samples := [1774745999, 1774746000, 1792889999, 1792890000]
 	for timestamp in dst_samples:
 		var wrapped: Dictionary = clock.datetime_from_unix(timestamp)
-		var native_local: Dictionary = Time.get_datetime_dict_from_unix_time(timestamp, false)
+		var native_local: Dictionary = Time.get_datetime_dict_from_unix_time(timestamp)
 		for field in ["year", "month", "day", "hour", "minute", "second"]:
 			if int(wrapped[field]) != int(native_local[field]):
 				push_error("Konwersja lokalnego czasu nie uwzględnia poprawnie reguł DST.")

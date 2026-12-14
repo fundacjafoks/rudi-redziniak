@@ -28,6 +28,7 @@ const DEFINITIONS := {
     "experience_earned": {"label": "Zdobyte punkty XP", "category": "Rozwój"}
 }
 
+var statistics_path := SAVE_PATH
 var totals: Dictionary = {}
 var recent_events: Array[Dictionary] = []
 var _processed_event_ids: Dictionary = {}
@@ -96,7 +97,7 @@ func reset_statistics() -> void:
     statistics_changed.emit()
 
 func _save_statistics() -> void:
-    var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    var file := FileAccess.open(statistics_path, FileAccess.WRITE)
     if file == null:
         push_warning("Nie udało się zapisać Kroniki Rudiego.")
         return
@@ -108,9 +109,9 @@ func _save_statistics() -> void:
     }))
 
 func _load_statistics() -> void:
-    if not FileAccess.file_exists(SAVE_PATH):
+    if not FileAccess.file_exists(statistics_path):
         return
-    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    var file := FileAccess.open(statistics_path, FileAccess.READ)
     if file == null:
         return
     var parsed: Variant = JSON.parse_string(file.get_as_text())

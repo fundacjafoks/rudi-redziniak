@@ -108,6 +108,13 @@ jobs:
           "$GODOT_BIN" --headless --path . --script res://tests/resident_dialogue_smoke_test.gd 2>&1 | tee resident-dialogue-test.log
           grep -q "RESIDENT_DIALOGUE_SMOKE_TEST_OK" resident-dialogue-test.log
 
+      - name: Smoke-test RPG progression, abilities and professions
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/character_progression_smoke_test.gd 2>&1 | tee character-progression-test.log
+          grep -q "CHARACTER_PROGRESSION_SMOKE_TEST_OK" character-progression-test.log
+
       - name: Smoke-test settlement generation and travelers
         shell: bash
         run: |

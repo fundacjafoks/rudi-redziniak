@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
         state_changed.emit()
 
 func _get_today_key() -> String:
-    var now := Time.get_datetime_dict_from_system()
+    var now := GameClock.get_datetime()
     return "%04d-%02d-%02d" % [now.year, now.month, now.day]
 
 func _resolve_sleeping_outside() -> void:
@@ -88,7 +88,7 @@ func _resolve_sleeping_outside() -> void:
     rng.randomize()
     var roll := rng.randi_range(0, 99)
     if roll < 12:
-        sick_until_unix = int(Time.get_unix_time_from_system()) + 24 * 60 * 60
+        sick_until_unix = GameClock.now_unix() + 24 * 60 * 60
         night_event.emit("Rudi zasnął na dworze i się przeziębił. Przez najbliższy dzień będzie osłabiony.")
     elif roll < 25 and not inventory.is_empty():
         var item_ids: Array = inventory.keys()
@@ -99,7 +99,7 @@ func _resolve_sleeping_outside() -> void:
         night_event.emit("Rudi zasnął na ziemi pod gołym niebem. Następnym razem lepiej wrócić do domu.")
 
 func _sync_real_clock() -> void:
-    var now := Time.get_datetime_dict_from_system()
+    var now := GameClock.get_datetime()
     game_minute = float(int(now.hour) * 60 + int(now.minute))
 
 func set_player_moving(moving: bool) -> void:

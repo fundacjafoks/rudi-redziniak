@@ -309,6 +309,65 @@ func can_work_in_building(resident_id: String, building_type: String) -> bool:
 	var data := get_profession_data(resident_id)
 	return building_type in data.get("workplaces", [])
 
+func record_profession_work(resident_id: String, work_units: int = 1, source_id: String = "") -> int:
+	if resident_id.is_empty() or work_units <= 0:
+		return get_profession_rank(resident_id)
+	var rank := add_profession_experience(resident_id, work_units * 5, source_id)
+	var profession := get_profession_data(resident_id)
+	var skills: Array = profession.get("skills", [])
+	if not skills.is_empty():
+		add_skill_experience(resident_id, str(skills[0]), work_units * 2)
+	return rank
+
+func get_building_workforce(region_id: String, building_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if region_id.is_empty() or building_id.is_empty():
+		return result
+	var region := GameState.get_region(region_id)
+	for resident in region.get("residents", []):
+		if str(resident.get("work_building_id", "")) != building_id:
+			continue
+		var resident_id := str(resident.get("resident_id", ""))
+		if resident_id.is_empty():
+			continue
+		var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+		var profession_id := str(memory.get("profession_id", resident.get("profession_id", "generalist")))
+		var definition := CATALOG.profession_definition(profession_id)
+		var rank_data := CATALOG.profession_rank_for_xp(int(memory.get("profession_xp", resident.get("profession_xp", 0))))
+		var rank := int(rank_data.get("rank", 1))
+		result.append({
+			"resident_id": resident_id,
+			"profession_id": profession_id,
+			"profession_name": str(definition.get("name", "Mieszkaniec")),
+			"rank": rank,
+			"rank_name": str(rank_data.get("name", "Praktykant")),
+			"production_multiplier": 1.0 + float(maxi(0, rank - 1)) * 0.1,
+			"outputs": definition.get("outputs", []).duplicate()
+		})
+	return result
+
+func get_building_production_profile(region_id: String, building_id: String) -> Dictionary:
+	var workforce := get_building_workforce(region_id, building_id)
+	var outputs: Dictionary = {}
+	var multiplier := 0.0
+	for worker in workforce:
+		multiplier += float(worker.get("production_multiplier", 1.0))
+		for output_id in worker.get("outputs", []):
+			outputs[str(output_id)] = int(outputs.get(str(output_id), 0)) + 1
+	return {
+		"building_id": building_id,
+		"workers": workforce,
+		"worker_count": workforce.size(),
+		"production_multiplier": multiplier,
+		"available_outputs": outputs
+	}
+
+func get_trade_price_multiplier(resident_id: String) -> float:
+	var profession := get_profession_data(resident_id)
+	if str(profession.get("id", "")) not in ["merchant", "shopkeeper"]:
+		return 1.0
+	return clampf(1.0 - float(maxi(0, int(profession.get("rank", 1)) - 1)) * 0.03, 0.88, 1.0)
+
 func get_production_multiplier(resident_id: String) -> float:
 	var rank := get_profession_rank(resident_id)
 	return 1.0 + float(maxi(0, rank - 1)) * 0.1

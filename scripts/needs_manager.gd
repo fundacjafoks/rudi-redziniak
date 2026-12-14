@@ -223,6 +223,7 @@ func _build_return_message(elapsed: int) -> String:
     return "Witaj z powrotem! " + " ".join(messages) + " (Minęło około %d godz.)" % hours
 
 func _save_needs() -> void:
+    GameClock.persist_checkpoint()
     var data := {
         "version": 1,
         "calories": calories,

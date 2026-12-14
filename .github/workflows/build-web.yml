@@ -69,6 +69,13 @@ jobs:
           "$GODOT_BIN" --headless --path . --script res://tests/game_clock_smoke_test.gd 2>&1 | tee game-clock-test.log
           grep -q "GAME_CLOCK_SMOKE_TEST_OK" game-clock-test.log
 
+      - name: Smoke-test lifetime Chronicle statistics
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/stats_manager_smoke_test.gd 2>&1 | tee stats-manager-test.log
+          grep -q "STATS_MANAGER_SMOKE_TEST_OK" stats-manager-test.log
+
       - name: Smoke-test new Lisek rig and animations
         shell: bash
         run: |

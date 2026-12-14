@@ -28,7 +28,25 @@ const DEFINITIONS := {
     "experience_earned": {"label": "Zdobyte punkty XP", "category": "Rozwój"}
 }
 
+const ACHIEVEMENTS := {
+    "lumberjack_10": {"stat": "trees_felled", "target": 10, "title": "Pierwsze zręby", "description": "Ścięto 10 drzew."},
+    "lumberjack_50": {"stat": "trees_felled", "target": 50, "title": "Leśny drwal", "description": "Ścięto 50 drzew."},
+    "lumberjack_100": {"stat": "trees_felled", "target": 100, "title": "Mistrz siekiery", "description": "Ścięto 100 drzew."},
+    "lumberjack_500": {"stat": "trees_felled", "target": 500, "title": "Legenda lasu", "description": "Ścięto 500 drzew."},
+    "traveler_10": {"stat": "regions_discovered", "target": 10, "title": "Ciekawski wędrowiec", "description": "Odkryto 10 regionów."},
+    "traveler_50": {"stat": "regions_discovered", "target": 50, "title": "Odkrywca krain", "description": "Odkryto 50 regionów."},
+    "traveler_100": {"stat": "regions_discovered", "target": 100, "title": "Kartograf świata", "description": "Odkryto 100 regionów."},
+    "friend_10": {"stat": "residents_met", "target": 10, "title": "Nowe znajomości", "description": "Poznano 10 mieszkańców."},
+    "friend_25": {"stat": "residents_met", "target": 25, "title": "Przyjaciel osady", "description": "Poznano 25 mieszkańców."},
+    "friend_50": {"stat": "residents_met", "target": 50, "title": "Znany w okolicy", "description": "Poznano 50 mieszkańców."},
+    "friend_100": {"stat": "residents_met", "target": 100, "title": "Przyjaciel wszystkich", "description": "Poznano 100 mieszkańców."},
+    "helper_10": {"stat": "missions_completed", "target": 10, "title": "Pomocna łapka", "description": "Wykonano 10 misji."},
+    "helper_50": {"stat": "missions_completed", "target": 50, "title": "Niezawodny pomocnik", "description": "Wykonano 50 misji."},
+    "helper_100": {"stat": "missions_completed", "target": 100, "title": "Bohater mieszkańców", "description": "Wykonano 100 misji."}
+}
+
 var statistics_path := SAVE_PATH
+var unlocked_achievements: Array[String] = []
 var totals: Dictionary = {}
 var recent_events: Array[Dictionary] = []
 var _processed_event_ids: Dictionary = {}
@@ -53,6 +71,7 @@ func record_stat(stat_id: String, amount: int = 1, event_id: String = "") -> voi
     })
     while recent_events.size() > RECENT_LIMIT:
         recent_events.pop_back()
+    _check_achievements()
     _save_statistics()
     statistics_changed.emit()
 
@@ -69,6 +88,24 @@ func record_mission_completed(event_id: String, kind: String = "general") -> voi
         "friend":
             record_stat("tedi_missions_completed", 1, "mission-tedi:" + event_id)
             record_stat("friend_missions_completed", 1, "mission-friend:" + event_id)
+
+func _check_achievements() -> void:
+    for achievement_id in ACHIEVEMENTS:
+        if achievement_id in unlocked_achievements:
+            continue
+        var achievement: Dictionary = ACHIEVEMENTS[achievement_id]
+        if get_stat(str(achievement.get("stat", ""))) >= int(achievement.get("target", 0)):
+            unlocked_achievements.append(str(achievement_id))
+
+func get_achievements() -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    for achievement_id in ACHIEVEMENTS:
+        var achievement: Dictionary = ACHIEVEMENTS[achievement_id].duplicate(true)
+        achievement["id"] = str(achievement_id)
+        achievement["progress"] = mini(get_stat(str(achievement.get("stat", ""))), int(achievement.get("target", 0)))
+        achievement["unlocked"] = achievement_id in unlocked_achievements
+        result.append(achievement)
+    return result
 
 func get_stat(stat_id: String) -> int:
     return maxi(0, int(totals.get(stat_id, 0)))
@@ -94,6 +131,7 @@ func reset_statistics() -> void:
     totals.clear()
     recent_events.clear()
     _processed_event_ids.clear()
+    unlocked_achievements.clear()
     _save_statistics()
     statistics_changed.emit()
 
@@ -106,7 +144,8 @@ func _save_statistics() -> void:
         "version": 1,
         "totals": totals,
         "recent_events": recent_events,
-        "processed_event_ids": _processed_event_ids.keys()
+        "processed_event_ids": _processed_event_ids.keys(),
+        "unlocked_achievements": unlocked_achievements
     }))
 
 func _load_statistics() -> void:
@@ -129,3 +168,8 @@ func _load_statistics() -> void:
     _processed_event_ids.clear()
     for event_id in parsed.get("processed_event_ids", []):
         _processed_event_ids[str(event_id)] = true
+    unlocked_achievements.clear()
+    for achievement_id in parsed.get("unlocked_achievements", []):
+        if ACHIEVEMENTS.has(str(achievement_id)) and str(achievement_id) not in unlocked_achievements:
+            unlocked_achievements.append(str(achievement_id))
+    _check_achievements()

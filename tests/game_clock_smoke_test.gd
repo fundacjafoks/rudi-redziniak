@@ -4,6 +4,7 @@ const CLOCK = preload("res://scripts/game_clock.gd")
 
 func _initialize() -> void:
 	var clock = CLOCK.new()
+	get_root().add_child(clock)
 	var now := clock.now_unix()
 	var local: Dictionary = clock.get_datetime()
 	var expected_minute := int(local.hour) * 60 + int(local.minute)

@@ -55,6 +55,7 @@ func record_rudi_meeting(resident_id: String) -> Dictionary:
 	if str(memory.get("last_met_day", "")) != today:
 		memory["meetings"] = int(memory.get("meetings", 0)) + 1
 		memory["friendship"] = mini(100, int(memory.get("friendship", 0)) + 2)
+		StatsManager.record_stat("friendship_points_gained", 2)
 		memory["last_met_day"] = today
 	GameState.resident_memories[resident_id] = memory
 	GameState.save_game()
@@ -85,6 +86,8 @@ func apply_dialogue_choice(resident_id: String, choice_id: String) -> Dictionary
 		choice_days[choice_id] = today
 	memory["dialogue_choice_days"] = choice_days
 	friendship = clampi(friendship + delta, 0, 100)
+	if delta > 0:
+		StatsManager.record_stat("friendship_points_gained", delta)
 	memory["friendship"] = friendship
 	var history: Array = memory.get("dialogue_history", []).duplicate(true)
 	history.append({"choice": choice_id, "day": GameClock.day_key(), "delta": delta})

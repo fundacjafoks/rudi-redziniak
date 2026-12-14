@@ -1630,6 +1630,7 @@ func _on_resident_dialogue_option(topic: String) -> void:
     if topic == "promise_visit":
         var promise_result: Dictionary = ResidentSocial.make_visit_promise(dialogue_resident_id)
         dialogue_body.text = str(promise_result.get("message", ""))
+        _populate_resident_dialogue_options(GameState.resident_memories.get(dialogue_resident_id, {}))
         return
     var profile: Dictionary = animal_profiles.get(dialogue_resident_id, {})
     var memory: Dictionary = GameState.resident_memories.get(dialogue_resident_id, {})

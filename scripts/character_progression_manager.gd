@@ -151,6 +151,7 @@ func award_experience(amount: int, source_id: String = "") -> bool:
 			rewards.pop_front()
 		player_progress["claimed_rewards"] = rewards
 	player_progress["total_experience"] = get_total_experience() + amount
+	StatsManager.record_stat("experience_earned", amount, "xp:" + source_id if not source_id.is_empty() else "")
 	_save_progress()
 	progression_changed.emit("rudi")
 	return true

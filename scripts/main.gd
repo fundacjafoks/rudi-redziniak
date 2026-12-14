@@ -11,6 +11,7 @@ const BUILDING_MANAGER_SCRIPT = preload("res://scripts/building_manager.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const WORLD_CHUNK_MANAGER = preload("res://scripts/world_chunk_manager.gd")
 const RESIDENT_PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
+const RESIDENT_DIALOGUE_MANAGER = preload("res://scripts/resident_dialogue_manager.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
@@ -34,6 +35,9 @@ var hydration_bar: ProgressBar
 var boredom_bar: ProgressBar
 var time_label: Label
 var prompt_label: Label
+var dialogue_overlay: Control
+var dialogue_body: Label
+var dialogue_resident_id := ""
 var save_button: Button
 var reset_button: Button
 var touch_controls_enabled := false
@@ -89,7 +93,9 @@ func _process(_delta: float) -> void:
         world_chunk_manager.update_player_position(player.global_position)
     if Input.is_key_pressed(KEY_ESCAPE) and not _escape_key_latched:
         _escape_key_latched = true
-        if _pause_menu_open:
+        if is_instance_valid(dialogue_overlay):
+            _close_resident_dialogue()
+        elif _pause_menu_open:
             _close_pause_menu()
         else:
             _open_pause_menu()
@@ -115,7 +121,7 @@ func _process(_delta: float) -> void:
         _toggle_journal()
     if not Input.is_key_pressed(KEY_J):
         _journal_key_latched = false
-    if Input.is_action_just_pressed("interact"):
+    if Input.is_action_just_pressed("interact") and not is_instance_valid(dialogue_overlay):
         var target := _nearest_interactable()
         if target == "resident":
             _talk_to_resident()
@@ -1460,6 +1466,132 @@ func _nearest_interactable() -> String:
     return best_target
 
 func _talk_to_animal(cid: String) -> void:
+    var profile: Dictionary = animal_profiles.get(cid, {})
+    if profile.is_empty():
+        _show_message("Nie mogę teraz porozmawiać z tym mieszkańcem.")
+        return
+    if is_instance_valid(dialogue_overlay):
+        return
+    dialogue_resident_id = cid
+    NeedsManager.record_activity("conversation:" + cid)
+    var memory := ResidentSocial.record_rudi_meeting(cid)
+    var activity_label := _get_resident_activity(cid)
+    var greeting := ResidentSocial.get_rudi_dialogue(profile)
+    _create_resident_dialogue(str(profile.get("name", "Mieszkaniec")), greeting, activity_label, memory)
+
+func _get_resident_activity(cid: String) -> String:
+    for npc in get_tree().get_nodes_in_group("animal_npcs"):
+        if str(npc.get_meta("resident_id", "")) == cid:
+            match str(npc.get_meta("daily_activity", "morning")):
+                "work":
+                    return "jestem w pracy"
+                "break":
+                    return "mam przerwę"
+                "social":
+                    return "spotykam się z sąsiadami"
+                "morning":
+                    return "zaczynam dzień"
+                _:
+                    return "odpoczywam"
+    return "odpoczywam"
+
+func _create_resident_dialogue(resident_name: String, greeting: String, activity_label: String, memory: Dictionary) -> void:
+    dialogue_overlay = Control.new()
+    dialogue_overlay.name = "ResidentDialogue"
+    dialogue_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    dialogue_overlay.z_index = 100
+    dialogue_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(dialogue_overlay)
+    get_tree().paused = true
+
+    var shade := ColorRect.new()
+    shade.color = Color(0.025, 0.045, 0.03, 0.78)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.mouse_filter = Control.MOUSE_FILTER_STOP
+    dialogue_overlay.add_child(shade)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    center.mouse_filter = Control.MOUSE_FILTER_PASS
+    dialogue_overlay.add_child(center)
+
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(340, 390)
+    panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    center.add_child(panel)
+
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#f4eddd")
+    style.border_color = Color("#80613d")
+    style.set_border_width_all(3)
+    style.set_corner_radius_all(14)
+    style.content_margin_left = 16
+    style.content_margin_right = 16
+    style.content_margin_top = 14
+    style.content_margin_bottom = 14
+    panel.add_theme_stylebox_override("panel", style)
+
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 8)
+    panel.add_child(column)
+
+    var heading := Label.new()
+    heading.text = resident_name
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 22)
+    heading.add_theme_color_override("font_color", Color("#68472d"))
+    column.add_child(heading)
+
+    dialogue_body = Label.new()
+    dialogue_body.text = greeting + "\n\nCo chcesz mnie zapytać?"
+    dialogue_body.custom_minimum_size = Vector2(300, 82)
+    dialogue_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    dialogue_body.add_theme_color_override("font_color", Color("#3d342a"))
+    column.add_child(dialogue_body)
+
+    _add_resident_dialogue_option(column, "Jak masz na imię?", "name")
+    _add_resident_dialogue_option(column, "Jak się masz?", "mood")
+    _add_resident_dialogue_option(column, "Czym się zajmujesz?", "job")
+    _add_resident_dialogue_option(column, "Opowiedz coś o sobie", "story")
+    _add_resident_dialogue_option(column, "Masz dla mnie zadanie?", "quest")
+
+    var close_button := Button.new()
+    close_button.text = "Do zobaczenia!"
+    close_button.custom_minimum_size.y = 42
+    close_button.pressed.connect(_close_resident_dialogue)
+    column.add_child(close_button)
+
+func _add_resident_dialogue_option(parent: VBoxContainer, caption: String, topic: String) -> void:
+    var option := Button.new()
+    option.text = caption
+    option.custom_minimum_size.y = 40
+    option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    option.pressed.connect(_on_resident_dialogue_option.bind(topic))
+    parent.add_child(option)
+
+func _on_resident_dialogue_option(topic: String) -> void:
+    if dialogue_resident_id.is_empty() or not is_instance_valid(dialogue_body):
+        return
+    if topic == "quest":
+        var target_id := dialogue_resident_id
+        _close_resident_dialogue()
+        _handle_animal_quest(target_id)
+        return
+    var profile: Dictionary = animal_profiles.get(dialogue_resident_id, {})
+    var memory: Dictionary = GameState.resident_memories.get(dialogue_resident_id, {})
+    dialogue_body.text = RESIDENT_DIALOGUE_MANAGER.get_response(topic, profile, memory, _get_resident_activity(dialogue_resident_id))
+
+func _close_resident_dialogue() -> void:
+    var old_overlay := dialogue_overlay
+    dialogue_overlay = null
+    dialogue_body = null
+    dialogue_resident_id = ""
+    if is_instance_valid(old_overlay):
+        old_overlay.queue_free()
+    get_tree().paused = false
+
+func _handle_animal_quest(cid: String) -> void:
     NeedsManager.record_activity("conversation:" + cid)
     var profile: Dictionary = animal_profiles.get(cid, {})
     var resident_name := str(profile.get("name", "Mieszkaniec"))

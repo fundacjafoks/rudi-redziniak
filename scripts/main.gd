@@ -24,6 +24,8 @@ var player_camera: Camera2D
 const CAMERA_ZOOM_MIN := 0.85
 const CAMERA_ZOOM_MAX := 4.0
 const CAMERA_ZOOM_STEP := 0.15
+var _pinch_touch_points: Dictionary = {}
+var _pinch_last_distance: float = 0.0
 var resident: Area2D
 var apple: Area2D
 var message_label: Label
@@ -1430,6 +1432,35 @@ func _zoom_camera_out() -> void:
     if is_instance_valid(player_camera):
         _set_camera_zoom(player_camera.zoom.x - CAMERA_ZOOM_STEP)
 
+func _input(event: InputEvent) -> void:
+    # Ekrany dotykowe nie zawsze emitują InputEventMagnifyGesture.
+    # Dlatego obsługujemy bezpośrednio odległość między dwoma palcami.
+    if event is InputEventScreenTouch:
+        var touch := event as InputEventScreenTouch
+        if touch.pressed:
+            _pinch_touch_points[touch.index] = touch.position
+            if _pinch_touch_points.size() == 2:
+                var points: Array = _pinch_touch_points.values()
+                _pinch_last_distance = points[0].distance_to(points[1])
+        else:
+            _pinch_touch_points.erase(touch.index)
+            if _pinch_touch_points.size() < 2:
+                _pinch_last_distance = 0.0
+        if _pinch_touch_points.size() >= 2:
+            get_viewport().set_input_as_handled()
+    elif event is InputEventScreenDrag:
+        var drag := event as InputEventScreenDrag
+        if _pinch_touch_points.has(drag.index):
+            _pinch_touch_points[drag.index] = drag.position
+            if _pinch_touch_points.size() >= 2:
+                var points: Array = _pinch_touch_points.values()
+                var distance := points[0].distance_to(points[1])
+                if _pinch_last_distance > 0.0 and distance > 0.0:
+                    var zoom_ratio := distance / _pinch_last_distance
+                    _set_camera_zoom(player_camera.zoom.x * zoom_ratio)
+                _pinch_last_distance = distance
+                get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.pressed:
         var mouse_event := event as InputEventMouseButton
@@ -1441,10 +1472,7 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
     elif event is InputEventMagnifyGesture:
         var magnify_event := event as InputEventMagnifyGesture
-        if magnify_event.factor > 1.0:
-            _set_camera_zoom(player_camera.zoom.x * magnify_event.factor)
-        elif magnify_event.factor < 1.0:
-            _set_camera_zoom(player_camera.zoom.x * magnify_event.factor)
+        _set_camera_zoom(player_camera.zoom.x * magnify_event.factor)
         get_viewport().set_input_as_handled()
 
 

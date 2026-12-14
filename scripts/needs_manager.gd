@@ -34,7 +34,7 @@ var _initialized_after_game_load: bool = false
 func _ready() -> void:
     _load_needs()
     if last_update_unix <= 0:
-        last_update_unix = int(Time.get_unix_time_from_system())
+        last_update_unix = GameClock.now_unix()
     _save_needs()
 
 func initialize_after_game_load() -> void:
@@ -42,7 +42,7 @@ func initialize_after_game_load() -> void:
         return
     _initialized_after_game_load = true
     var now := int(Time.get_unix_time_from_system())
-    var elapsed := maxi(0, now - last_update_unix)
+    var elapsed := GameClock.elapsed_since(last_update_unix)
     if elapsed > 0:
         _advance_elapsed(elapsed, true)
     last_update_unix = now
@@ -55,7 +55,7 @@ func initialize_after_game_load() -> void:
 
 func _process(delta: float) -> void:
     var now := int(Time.get_unix_time_from_system())
-    var elapsed := maxi(0, now - last_update_unix)
+    var elapsed := GameClock.elapsed_since(last_update_unix)
     if elapsed > 0:
         _advance_elapsed(elapsed)
         last_update_unix = now
@@ -75,7 +75,7 @@ func _advance_elapsed(elapsed_seconds: int, apply_offline_fatigue: bool = false)
             step = mini(remaining, 3600)
         var hours := float(step) / 3600.0
         if apply_offline_fatigue:
-            var interval_clock := Time.get_datetime_dict_from_unix_time(cursor)
+            var interval_clock := GameClock.datetime_from_unix(cursor)
             var interval_hour := int(interval_clock.hour)
             if interval_hour >= 6 and interval_hour < 23:
                 GameState.is_sleeping = false
@@ -92,7 +92,7 @@ func _advance_elapsed(elapsed_seconds: int, apply_offline_fatigue: bool = false)
         hydration = maxf(0.0, hydration - hydration_rate * hours)
         cursor += step
         remaining -= step
-        var clock := Time.get_datetime_dict_from_unix_time(cursor)
+        var clock := GameClock.datetime_from_unix(cursor)
         if apply_offline_fatigue and int(clock.minute) == 0 and int(clock.second) < 2:
             if int(clock.hour) == 6:
                 GameState.is_sleeping = false

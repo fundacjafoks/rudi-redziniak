@@ -20,6 +20,12 @@ func _initialize() -> void:
         manager.free()
         quit(1)
         return
+    manager.record_stat("residents_met", 10)
+    if "friend_10" not in manager.unlocked_achievements:
+        push_error("Odznaka za poznanie 10 mieszkańców nie została przyznana.")
+        manager.free()
+        quit(1)
+        return
     if manager.get_stat("missions_completed") != 1 or manager.get_stat("daily_missions_completed") != 1:
         push_error("Licznik wykonanych misji jest niepoprawny lub nie jest odporny na duplikaty.")
         manager.free()

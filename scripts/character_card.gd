@@ -130,7 +130,7 @@ func _refresh_card() -> void:
     _build_appearance_tab(tabs)
 
     var footer := Label.new()
-    footer.text = "Rudi Rędziniak  •  Poziom %d  •  %d PD  •  ESC lub ✕ zamyka kartę" % [_get_level(), CharacterProgressionManager.get_CharacterProgressionManager.get_total_experience()]
+    footer.text = "Rudi Rędziniak  •  Poziom %d  •  %d PD  •  ESC lub ✕ zamyka kartę" % [_get_level(), CharacterProgressionManager.get_total_experience()]
     footer.add_theme_font_size_override("font_size", 12)
     footer.add_theme_color_override("font_color", Color("#6f6658"))
     root.add_child(footer)
@@ -299,7 +299,7 @@ func _build_achievements_tab(tabs: TabContainer) -> void:
     _add_info_row(page, "Ukończone zadania dzisiaj", str(completed))
     _add_info_row(page, "Poznane przedmioty", str(GameState.get_discovered_item_ids().size()))
     _add_info_row(page, "Odkryte regiony", str(GameState.world_regions.size()))
-    _add_info_row(page, "Zdobyte doświadczenie", "%d PD" % total_experience)
+    _add_info_row(page, "Zdobyte doświadczenie", "%d PD" % CharacterProgressionManager.get_total_experience())
     var hint := Label.new()
     hint.text = "Każde ukończone zadanie daje 25 PD. Z czasem ta kronika będzie obejmować także osiągnięcia, znajomości i ważne odkrycia."
     hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

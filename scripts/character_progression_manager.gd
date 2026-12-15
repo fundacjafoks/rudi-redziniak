@@ -12,6 +12,7 @@ const FIRST_LEVEL_XP_COST := 100
 const LEVEL_XP_MULTIPLIER := 3
 const MAX_LEVEL_CALCULATION_STEPS := 1000
 const MAX_LEVEL_XP_COST := 9000000000000000000
+const MAX_LEVEL_XP_COST_BEFORE_MULTIPLY := 3000000000000000000
 const SKILL_XP_THRESHOLDS := [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000]
 
 var player_progress: Dictionary = {
@@ -49,7 +50,7 @@ func get_level_progress() -> Dictionary:
 			break
 		remaining -= next_cost
 		level += 1
-		if next_cost > int(MAX_LEVEL_XP_COST / LEVEL_XP_MULTIPLIER):
+		if next_cost > MAX_LEVEL_XP_COST_BEFORE_MULTIPLY:
 			next_cost = MAX_LEVEL_XP_COST
 		else:
 			next_cost *= LEVEL_XP_MULTIPLIER

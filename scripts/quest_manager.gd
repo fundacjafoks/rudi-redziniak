@@ -77,7 +77,8 @@ func generate_task(context: Dictionary = {}, seed_value: int = 0, resident_id: S
 	if task_templates.is_empty():
 		return {}
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value if seed_value != 0 else randi()
+	var actual_seed := seed_value if seed_value != 0 else randi()
+	rng.seed = actual_seed
 	var category_filter: String = str(context.get("category", ""))
 	var eligible: Array[Dictionary] = []
 	for template in task_templates:
@@ -106,7 +107,7 @@ func generate_task(context: Dictionary = {}, seed_value: int = 0, resident_id: S
 	title = title.replace("{item}", chosen)
 	title = title.replace("{place}", chosen)
 	title = title.replace("{name}", chosen)
-	var task_id := "%s_%d" % [str(selected.get("id", "task")), absi(hash("%s:%d" % [resident_id, seed_value]))]
+	var task_id := "%s_%d" % [str(selected.get("id", "task")), absi(hash("%s:%d" % [resident_id, actual_seed]))]
 	_recent_by_resident[resident_id] = str(selected.get("id", ""))
 	return {
 		"id": task_id, "template_id": str(selected.get("id", "")),

@@ -1317,7 +1317,7 @@ func _refresh_map() -> void:
     column.add_child(footer)
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
-    var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+    var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")
     if not has_touch:
         return
 

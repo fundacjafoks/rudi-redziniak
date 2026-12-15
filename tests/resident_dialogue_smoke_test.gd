@@ -39,6 +39,37 @@ func _initialize() -> void:
         push_error("Brakuje tematu rozmowy odblokowywanego przy wysokiej przyjaźni.")
         quit(1)
         return
+
+    # Obietnica odwiedzin ma być spełniona przy spotkaniu w ciągu 24 godzin,
+    # a spotkanie po terminie powinno oznaczyć ją jako niedotrzymaną.
+    var promise_resident_id := "smoke:visit_promise"
+    var today := GameClock.day_key()
+    var now := GameClock.now_unix()
+    GameState.resident_memories[promise_resident_id] = {
+        "friendship": 20,
+        "last_met_day": today,
+        "promises": [{"kind": "visit_tomorrow", "status": "pending", "due_unix": now + 3600}]
+    }
+    var on_time_memory: Dictionary = ResidentSocial.record_rudi_meeting(promise_resident_id)
+    var on_time_promises: Array = on_time_memory.get("promises", [])
+    if on_time_promises.is_empty() or str(on_time_promises[0].get("status", "")) != "fulfilled" or int(on_time_memory.get("friendship", 0)) != 25:
+        push_error("Wizyta przed upływem 24 godzin nie spełnia obietnicy.")
+        quit(1)
+        return
+
+    GameState.resident_memories[promise_resident_id] = {
+        "friendship": 20,
+        "last_met_day": today,
+        "promises": [{"kind": "visit_tomorrow", "status": "pending", "due_unix": now - 1}]
+    }
+    var late_memory: Dictionary = ResidentSocial.record_rudi_meeting(promise_resident_id)
+    var late_promises: Array = late_memory.get("promises", [])
+    if late_promises.is_empty() or str(late_promises[0].get("status", "")) != "broken" or int(late_memory.get("friendship", 0)) != 15:
+        push_error("Wizyta po terminie nie oznacza obietnicy jako niedotrzymanej.")
+        quit(1)
+        return
+    GameState.resident_memories.erase(promise_resident_id)
+
     var joke := DialogueManager.get_response("tell_joke", profile, memory, activity)
     if not joke.to_lower().contains("pośmiać"):
         push_error("Brak odpowiedzi dla interakcji humorystycznej.")

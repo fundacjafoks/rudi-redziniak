@@ -431,5 +431,9 @@ func reset_demo() -> void:
     sick_until_unix = 0
     _clock_save_accumulator = 0.0
     _last_ui_minute = int(game_minute)
+    # Nowa gra resetuje również osobne pliki postępu RPG i potrzeb Rudiego.
+    # Zegar systemowy i jego zabezpieczenie pozostają nietknięte.
+    CharacterProgressionManager.reset_progress_for_new_game()
+    NeedsManager.reset_needs()
     save_game()
     state_changed.emit()

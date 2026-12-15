@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 LAYER_ROOT = ROOT / "assets/characters/lisek/sprites/layers"
 SOURCE = LAYER_ROOT / "_rozdzielone"
 VARIANT = "lesny_odkrywca"

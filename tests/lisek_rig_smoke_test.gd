@@ -48,6 +48,16 @@ func _run_test() -> void:
 	player.free()
 	await process_frame
 
+	# Przygotuj czysty zapis i sprawdź, że reset obejmuje również
+	# osobny postęp RPG, statystyki i potrzeby.
+	GameState.reset_demo()
+	if CharacterProgressionManager.get_total_experience() != 0:
+		_fail("Reset nowej gry nie wyczyścił doświadczenia Rudiego.")
+		return
+	if NeedsManager.get_calories() != 1800.0 or NeedsManager.get_hydration() != 90.0:
+		_fail("Reset nowej gry nie przywrócił podstawowych potrzeb Rudiego.")
+		return
+
 	# Najważniejsze: uruchom rzeczywistą scenę gry i sprawdź,
 	# czy główny bohater korzysta z nowego rigu, a nie starego PNG.
 	var main_packed := load(MAIN_SCENE) as PackedScene
@@ -63,6 +73,13 @@ func _run_test() -> void:
 	root.add_child(game)
 	await process_frame
 	await process_frame
+
+	if StatsManager.get_stat("regions_discovered") != 1:
+		_fail("Start gry zaliczył odkrycie sąsiednich regionów przed wejściem Rudiego.")
+		return
+	if CharacterProgressionManager.get_total_experience() != 10:
+		_fail("Start gry przyznał XP za więcej niż jeden faktycznie odwiedzony region.")
+		return
 
 	var main_player := game.get_node_or_null("Rudi") as CharacterBody2D
 	if main_player == null:

@@ -235,7 +235,13 @@ func _build_world() -> void:
     var resident_pool: Array[String] = []
     for character in CHARACTER_CATALOG.list_characters():
         var character_id := str(character.get("id", ""))
-        if character_id not in ["lisek", "myszka_tedi"]:
+        if character_id in ["lisek", "myszka_tedi"]:
+            continue
+        # The catalog also contains concept-only bases (jez, krolik, los, zubr)
+        # and legacy pig aliases (swinia_1..4). Spawn only the 21 species
+        # that have a complete, matching Skeleton2D rig and animation set.
+        var rig_path := "res://assets/characters/%s/animations/rig/%s_rig.tscn" % [character_id, character_id]
+        if ResourceLoader.exists(rig_path):
             resident_pool.append(character_id)
 
     current_region = WorldGenerator.generate_region("redziny_start", resident_pool)

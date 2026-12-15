@@ -50,11 +50,18 @@ func _run_test() -> void:
 
 	# Przygotuj czysty zapis i sprawdź, że reset obejmuje również
 	# osobny postęp RPG, statystyki i potrzeby.
-	GameState.reset_demo()
-	if CharacterProgressionManager.get_total_experience() != 0:
+	var game_state := root.get_node_or_null("GameState")
+	var progression_manager := root.get_node_or_null("CharacterProgressionManager")
+	var needs_manager := root.get_node_or_null("NeedsManager")
+	var stats_manager := root.get_node_or_null("StatsManager")
+	if game_state == null or progression_manager == null or needs_manager == null or stats_manager == null:
+		_fail("Brakuje wymaganych autoloadów do testu resetu nowej gry.")
+		return
+	game_state.call("reset_demo")
+	if int(progression_manager.call("get_total_experience")) != 0:
 		_fail("Reset nowej gry nie wyczyścił doświadczenia Rudiego.")
 		return
-	if NeedsManager.get_calories() != 1800.0 or NeedsManager.get_hydration() != 90.0:
+	if float(needs_manager.call("get_calories")) != 1800.0 or float(needs_manager.call("get_hydration")) != 90.0:
 		_fail("Reset nowej gry nie przywrócił podstawowych potrzeb Rudiego.")
 		return
 
@@ -74,10 +81,10 @@ func _run_test() -> void:
 	await process_frame
 	await process_frame
 
-	if StatsManager.get_stat("regions_discovered") != 1:
+	if int(stats_manager.call("get_stat", "regions_discovered")) != 1:
 		_fail("Start gry zaliczył odkrycie sąsiednich regionów przed wejściem Rudiego.")
 		return
-	if CharacterProgressionManager.get_total_experience() != 10:
+	if int(progression_manager.call("get_total_experience")) != 10:
 		_fail("Start gry przyznał XP za więcej niż jeden faktycznie odwiedzony region.")
 		return
 

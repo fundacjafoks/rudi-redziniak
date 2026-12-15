@@ -2016,11 +2016,11 @@ func _talk_to_resident() -> void:
     StatsManager.record_stat("conversations", 1)
     var greeting := "Cześć Rudi! Co chciałbyś zrobić?"
     if not GameState.tedi_recruited:
-        greeting = "Cześć! Jestem Myszka Tedi. " + "Chętnie Cię poznam i mam dla Ciebie pierwsze zadanie."
+        greeting = "Cześć! Jestem Myszka Tedi. Najpierw porozmawiajmy. Jeśli chcesz, możesz też przyjąć ode mnie zadanie."
     elif not GameState.tedi_quest.is_empty():
-        greeting = "Miło Cię widzieć! " + "Możemy porozmawiać albo sprawdzić, co z naszym zadaniem."
+        greeting = "Miło Cię widzieć! Możemy porozmawiać, sprawdzić zadanie albo wydać komendę."
     else:
-        greeting = "Miło Cię widzieć, Rudi! Co dziś robimy?"
+        greeting = "Miło Cię widzieć, Rudi! Jeśli masz ochotę, mam dla Ciebie nowe zadanie."
     _create_resident_dialogue("Myszka Tedi", greeting, "", {})
     _populate_tedi_dialogue_options()
 
@@ -2031,6 +2031,10 @@ func _populate_tedi_dialogue_options() -> void:
     for child in dialogue_options_column.get_children():
         child.queue_free()
     _add_tedi_dialogue_option("Porozmawiaj", "talk")
+    if not GameState.tedi_quest.is_empty():
+        _add_tedi_dialogue_option("Sprawdź zadanie", "check_quest")
+    elif GameClock.is_time_trusted() and GameState.tedi_last_quest_period != GameClock.daily_period_key():
+        _add_tedi_dialogue_option("Przyjmij misję", "accept_quest")
     if GameState.tedi_recruited:
         _add_tedi_dialogue_option("Wydaj komendę", "commands")
 
@@ -2046,6 +2050,12 @@ func _add_tedi_dialogue_option(caption: String, action: String) -> void:
 
 func _on_tedi_dialogue_choice(action: String) -> void:
     if action == "talk":
+        dialogue_body.text = "Lubię nasze wspólne wyprawy, Rudi! Gdy będziesz gotowy, możesz przyjąć ode mnie zadanie."
+        _populate_tedi_dialogue_options()
+    elif action == "accept_quest":
+        _close_resident_dialogue()
+        _handle_tedi_conversation()
+    elif action == "check_quest":
         _close_resident_dialogue()
         _handle_tedi_conversation()
     elif action == "commands":

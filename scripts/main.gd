@@ -201,6 +201,8 @@ func _daily_quest_templates(region_data: Dictionary = {}) -> Dictionary:
         "kret": ["Praca w kopalni|SKAŁA", "Oświetlenie tunelu|LATARNIA", "Zaginiony kilof|KILOF"],
         "krolik": ["Ubranie na miarę|MATERIAŁ", "Kolorowy szalik|WŁÓCZKA", "Zgubiona igła|IGŁA"],
         "los": ["Drewno do tartaku|DREWNO", "Naprawa siekiery|OSEŁKA", "Leśna ścieżka|GAŁĘZIE"],
+        "lisek": ["Mapa leśnych ścieżek|MAPA", "Zaginiony drogowskaz|TABLICZKA", "Leśna przesyłka|LIST"],
+        "mysz": ["Książka do biblioteki|KSIĄŻKA", "Zioła dla sąsiada|ZIOŁA", "Materiał na ubranie|MATERIAŁ"],
         "niedzwiedz": ["Miód dla osady|MIÓD", "Nowy ul|DESKI", "Pomoc pszczołom|KWIATY"],
         "rys": ["Warta na wzgórzu|LUNETA", "Wiadomość ze szlaku|MAPA", "Zapas do strażnicy|LATARNIA"],
         "sarna": ["Ziołowa mikstura|ZIOŁA", "Leśna herbata|MIĘTA", "Apteczka polany|RUMIANEK"],

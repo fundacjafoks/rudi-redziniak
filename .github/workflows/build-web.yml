@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-    export-web:
+  export-web:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     name: Export HTML5 demo
     runs-on: ubuntu-latest

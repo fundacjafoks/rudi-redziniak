@@ -77,6 +77,9 @@ func unequip_slot(character_id: String, slot: String) -> bool:
         if is_instance_valid(rig):
             var overlay := rig.get_node_or_null(OVERLAY_PREFIX + slot)
             if overlay != null:
+                # queue_free() usuwa węzeł dopiero pod koniec klatki.
+                # Odłączamy go od razu, aby slot natychmiast był pusty.
+                overlay.get_parent().remove_child(overlay)
                 overlay.queue_free()
     save_wardrobe()
     wardrobe_changed.emit(character_id)
@@ -144,5 +147,8 @@ func clear_wardrobe() -> void:
         if not is_instance_valid(rig):
             continue
         for child in rig.find_children("WardrobeSlot_*", "Sprite2D", true, false):
+            var parent := child.get_parent()
+            if parent != null:
+                parent.remove_child(child)
             child.queue_free()
     save_wardrobe()

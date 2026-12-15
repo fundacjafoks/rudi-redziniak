@@ -49,7 +49,7 @@ static func _species_key(character_id: String) -> String:
 	var key := character_id.to_lower()
 	if key.begins_with("bobr"):
 		return "bobr"
-	if key.begins_with("swinia"):
+	if key.begins_with("swinia") or key.begins_with("pig_"):
 		return "swinia"
 	if key == "chomik_europejski":
 		return "chomik"

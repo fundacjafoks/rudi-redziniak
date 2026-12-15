@@ -16,6 +16,11 @@ func _initialize() -> void:
 		push_error("Błędny zerowy upływ czasu.")
 		quit(1)
 		return
+	# Test limitu musi być niezależny od clock_guard.json zapisanego
+	# w środowisku CI lub pozostałego po wcześniejszym uruchomieniu.
+	# Ustawiamy kontrolowany punkt odniesienia zamiast polegać na stanie dysku.
+	clock._clock_blocked = false
+	clock._high_water_unix = now
 	if clock.elapsed_since(now - 90000) != 86400:
 		push_error("Limit naliczania nieobecności nie działa.")
 		quit(1)

@@ -188,7 +188,7 @@ func _daily_quest_templates() -> Dictionary:
         "bobr": ["Naprawa tamy|DREWNO", "Wzmocnienie brzegu|KAMIENIE", "Zaginiony młotek|MŁOTEK"],
         "bobr_dodatkowy": ["Warsztat stolarski|DESKI", "Nowa półka|GWOŹDZIE", "Belka do stolarni|BELKA"],
         "borsuk": ["Garncarskie zamówienie|GLINA", "Wypał naczyń|DREWNO", "Zdobienie garnka|BARWNIK"],
-        "chomik_europejski": ["Świeży chleb|ZIARNO", "Słodka bułka|MIÓD", "Poranny wypiek|JAGODY"],
+        "chomik": ["Świeży chleb|ZIARNO", "Słodka bułka|MIÓD", "Poranny wypiek|JAGODY"],
         "dzik": ["Warzywny ogródek|MARCHEW", "Czas zbiorów|ZIEMNIAKI", "Nasiona na jutro|NASIONA"],
         "jez": ["Nowe sadzonki|SADZONKA", "Kolorowa rabata|KWIATY", "Podlewanie ogrodu|WIADRO"],
         "kret": ["Praca w kopalni|SKAŁA", "Oświetlenie tunelu|LATARNIA", "Zaginiony kilof|KILOF"],
@@ -198,10 +198,10 @@ func _daily_quest_templates() -> Dictionary:
         "rys": ["Warta na wzgórzu|LUNETA", "Wiadomość ze szlaku|MAPA", "Zapas do strażnicy|LATARNIA"],
         "sarna": ["Ziołowa mikstura|ZIOŁA", "Leśna herbata|MIĘTA", "Apteczka polany|RUMIANEK"],
         "sowa": ["Książka do biblioteki|KSIĄŻKA", "Lekcja przyrody|LIŚCIE", "Zaginiona mapa|MAPA"],
-        "swinia_1": ["Obiad dla osady|GARNEK", "Zupa warzywna|WARZYWA", "Słodki deser|JABŁKA"],
-        "swinia_2": ["Dostawa na targ|SKRZYNKA", "Nowy szyld|DESKI", "Towar na półkę|CERAMIKA"],
-        "swinia_3": ["Narzędzia rzemieślnika|NARZĘDZIA", "Naprawa stołu|GWOŹDZIE", "Zamówienie|KOŁO"],
-        "swinia_4": ["Próba zespołu|INSTRUMENT", "Koncert na rynku|NUTY", "Dekoracja sceny|LAMPION"],
+        "pig_cetkowany": ["Obiad dla osady|GARNEK", "Zupa warzywna|WARZYWA", "Słodki deser|JABŁKA"],
+        "pig_kardigan": ["Dostawa na targ|SKRZYNKA", "Nowy szyld|DESKI", "Towar na półkę|CERAMIKA"],
+        "pig_ogrodniczki": ["Narzędzia rzemieślnika|NARZĘDZIA", "Naprawa stołu|GWOŹDZIE", "Zamówienie|KOŁO"],
+        "pig_sweter": ["Próba zespołu|INSTRUMENT", "Koncert na rynku|NUTY", "Dekoracja sceny|LAMPION"],
         "szop": ["Naprawa wózka|KOŁO", "Warsztat mechanika|KLUCZ", "Dostawa smaru|OLEJ"],
         "wiewiorka": ["Zapasy na zimę|ORZECHY", "Leśna spiżarnia|ŻOŁĘDZIE", "Zgubiony koszyk|KOSZYK"],
         "wilk": ["Mapa wędrowców|MAPA", "Oznaczenie szlaku|TABLICZKA", "Wieści z drogi|LIST"],
@@ -220,10 +220,11 @@ func _daily_quest_templates() -> Dictionary:
         var options: Array = []
         for entry in task_names:
             var parts: PackedStringArray = entry.split("|")
+            var task_item := str(parts[1]) if parts.size() > 1 else mission_item
             options.append({
                 "title": parts[0],
-                "item": mission_item,
-                "description": "Jako " + job + " potrzebuję: " + mission_item + ". Pomożesz mi?"
+                "item": task_item,
+                "description": "Jako " + job + " potrzebuję: " + task_item + ". Pomożesz mi?"
             })
         templates[resident_id] = options
     return templates

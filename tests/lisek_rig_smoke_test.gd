@@ -108,5 +108,10 @@ func _run_test() -> void:
 		_fail("Przekroczono limit dwóch aktywnych wędrowców.")
 		return
 
+	# Zwolnij scenę gry przed końcem testu, aby renderer i fonty nie zgłaszały wycieków RID/ObjectDB.
+	game.queue_free()
+	await process_frame
+	await process_frame
+
 	print("LISEK_RIG_SMOKE_TEST_OK: rig, animacje i limit aktywnych wędrowców")
 	quit(0)

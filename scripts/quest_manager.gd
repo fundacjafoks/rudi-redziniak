@@ -38,9 +38,36 @@ func _register_builtin_templates() -> void:
 		})
 
 func register_template(definition: Dictionary) -> bool:
-	if not definition.has("id") or not definition.has("pattern") or not definition.has("category"):
+	var template_id := str(definition.get("id", "")).strip_edges()
+	var pattern := str(definition.get("pattern", "")).strip_edges()
+	var category := str(definition.get("category", "")).strip_edges()
+	var raw_choices: Variant = definition.get("choices", [])
+	if template_id.is_empty() or pattern.is_empty() or category.is_empty():
 		return false
-	task_templates.append(definition.duplicate(true))
+	if task_templates.size() >= TARGET_CATALOG_CAPACITY or typeof(raw_choices) != TYPE_ARRAY:
+		return false
+
+	for existing in task_templates:
+		if str(existing.get("id", "")) == template_id:
+			return false
+
+	var choices: Array[String] = []
+	for raw_choice in raw_choices:
+		var choice := str(raw_choice).strip_edges()
+		if not choice.is_empty() and choice not in choices:
+			choices.append(choice)
+	if choices.is_empty():
+		return false
+
+	var normalized := definition.duplicate(true)
+	var minimum := maxi(1, int(definition.get("min_amount", 1)))
+	normalized["id"] = template_id
+	normalized["pattern"] = pattern
+	normalized["category"] = category
+	normalized["choices"] = choices
+	normalized["min_amount"] = minimum
+	normalized["max_amount"] = maxi(minimum, int(definition.get("max_amount", minimum)))
+	task_templates.append(normalized)
 	return true
 
 func get_catalog_count() -> int:
@@ -68,8 +95,12 @@ func generate_task(context: Dictionary = {}, seed_value: int = 0, resident_id: S
 		eligible = choices
 	var selected: Dictionary = eligible[rng.randi_range(0, eligible.size() - 1)].duplicate(true)
 	var options: Array = selected.get("choices", ["przygodę"])
+	if options.is_empty():
+		options = ["przygodę"]
 	var chosen: String = str(options[rng.randi_range(0, options.size() - 1)])
-	var amount := rng.randi_range(int(selected.get("min_amount", 1)), int(selected.get("max_amount", 1)))
+	var minimum := maxi(1, int(selected.get("min_amount", 1)))
+	var maximum := maxi(minimum, int(selected.get("max_amount", minimum)))
+	var amount := rng.randi_range(minimum, maximum)
 	var title := str(selected.get("pattern", "Nowe zadanie"))
 	title = title.replace("{amount}", str(amount))
 	title = title.replace("{item}", chosen)

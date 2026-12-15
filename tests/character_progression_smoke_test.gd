@@ -30,6 +30,21 @@ func _initialize() -> void:
 		manager.free()
 		quit(1)
 		return
+
+	# Koszt kolejnego poziomu nadal rośnie ×3 także po przekroczeniu 2 mld XP.
+	var xp_for_level_17 := 0
+	var expected_next_cost := 100
+	for _level_index in range(16):
+		xp_for_level_17 += expected_next_cost
+		expected_next_cost *= 3
+	manager.player_progress["total_experience"] = xp_for_level_17
+	var high_level_progress: Dictionary = manager.get_level_progress()
+	if int(high_level_progress.get("level", 0)) != 17 or int(high_level_progress.get("required_xp", 0)) != expected_next_cost:
+		push_error("Koszt XP przestał rosnąć trzykrotnie na wysokich poziomach.")
+		manager.free()
+		quit(1)
+		return
+	manager.player_progress["total_experience"] = 1300
 	if manager.get_skill_level("rudi", "gathering") != 2:
 		push_error("Doświadczenie umiejętności nie przekłada się na poziom.")
 		manager.free()

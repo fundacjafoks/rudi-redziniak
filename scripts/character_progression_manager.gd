@@ -11,6 +11,7 @@ const SAVE_PATH := "user://rudi_character_progress.json"
 const FIRST_LEVEL_XP_COST := 100
 const LEVEL_XP_MULTIPLIER := 3
 const MAX_LEVEL_CALCULATION_STEPS := 1000
+const MAX_LEVEL_XP_COST := 9000000000000000000
 const SKILL_XP_THRESHOLDS := [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000]
 
 var player_progress: Dictionary = {
@@ -48,7 +49,10 @@ func get_level_progress() -> Dictionary:
 			break
 		remaining -= next_cost
 		level += 1
-		next_cost = mini(next_cost * LEVEL_XP_MULTIPLIER, 2000000000)
+		if next_cost > int(MAX_LEVEL_XP_COST / LEVEL_XP_MULTIPLIER):
+			next_cost = MAX_LEVEL_XP_COST
+		else:
+			next_cost *= LEVEL_XP_MULTIPLIER
 	return {"level": level, "current_xp": remaining, "required_xp": next_cost}
 
 func get_character_level() -> int:
@@ -150,7 +154,8 @@ func award_experience(amount: int, source_id: String = "") -> bool:
 		while rewards.size() > 2000:
 			rewards.pop_front()
 		player_progress["claimed_rewards"] = rewards
-	player_progress["total_experience"] = get_total_experience() + amount
+	var current_experience := get_total_experience()
+	player_progress["total_experience"] = MAX_LEVEL_XP_COST if amount > MAX_LEVEL_XP_COST - current_experience else current_experience + amount
 	var stats_event_id := ""
 	if not source_id.is_empty():
 		stats_event_id = "xp:" + source_id

@@ -70,32 +70,32 @@ func _on_progression_changed(_character_id: String) -> void:
         _refresh_card()
 
 func _sync_quest_rewards() -> void:
-	var date_key := str(GameState.daily_quest_date)
-	for character_id in GameState.daily_quests:
-		var quest: Dictionary = GameState.daily_quests[character_id]
-		if str(quest.get("status", "")) != "completed":
-			continue
-		var reward_id := date_key + ":" + str(character_id)
-		CharacterProgressionManager.award_experience(25, reward_id)
+    var date_key := str(GameState.daily_quest_date)
+    for character_id in GameState.daily_quests:
+        var quest: Dictionary = GameState.daily_quests[character_id]
+        if str(quest.get("status", "")) != "completed":
+            continue
+        var reward_id := date_key + ":" + str(character_id)
+        CharacterProgressionManager.award_experience(25, reward_id)
 
 const FIRST_LEVEL_XP_COST := 100
 const LEVEL_XP_MULTIPLIER := 3
 
 func _get_level_progress() -> Dictionary:
-	return CharacterProgressionManager.get_level_progress()
+    return CharacterProgressionManager.get_level_progress()
 
 func _get_level() -> int:
-	return CharacterProgressionManager.get_character_level()
+    return CharacterProgressionManager.get_character_level()
 
 func _get_available_skill_points() -> int:
-	return CharacterProgressionManager.get_available_skill_points()
+    return CharacterProgressionManager.get_available_skill_points()
 
 func _save_progress() -> void:
-	CharacterProgressionManager.save_progress()
+    CharacterProgressionManager.save_progress()
 
 func _load_progress() -> void:
-	# Postęp jest wczytywany centralnie przez CharacterProgressionManager.
-	pass
+    # Postęp jest wczytywany centralnie przez CharacterProgressionManager.
+    pass
 
 func _refresh_card() -> void:
     if not is_instance_valid(card_panel):
@@ -240,77 +240,77 @@ func _build_stats_tab(tabs: TabContainer) -> void:
     page.add_child(clock)
 
 func _build_skills_tab(tabs: TabContainer) -> void:
-	var page := VBoxContainer.new()
-	page.name = "Umiejętności"
-	tabs.add_child(page)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(scroll)
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 7)
-	scroll.add_child(content)
-	_add_page_heading(content, "Umiejętności praktyczne")
-	var skill_definitions: Dictionary = CharacterProgressionManager.get_skill_definitions()
-	var skill_ids: Array = skill_definitions.keys()
-	skill_ids.sort()
-	for skill_id_value in skill_ids:
-		var skill_id := str(skill_id_value)
-		var skill: Dictionary = skill_definitions[skill_id]
-		var xp := CharacterProgressionManager.get_skill_experience("rudi", skill_id)
-		var level := CharacterProgressionManager.get_skill_level("rudi", skill_id)
-		var line := Label.new()
-		line.text = "%s  •  poziom %d  •  %d PD" % [str(skill.get("name", skill_id)), level, xp]
-		line.add_theme_font_size_override("font_size", 12)
-		content.add_child(line)
-	_add_page_heading(content, "Trzy drzewka zdolności")
-	var points := Label.new()
-	points.text = "Dostępne punkty: %d  •  Nowy punkt co 3 poziomy" % _get_available_skill_points()
-	content.add_child(points)
-	var class_definitions: Dictionary = CharacterProgressionManager.get_class_definitions()
-	for tree_id in ["explorer", "sage", "friend"]:
-		var definition: Dictionary = class_definitions.get(tree_id, {})
-		var section := VBoxContainer.new()
-		section.add_theme_constant_override("separation", 3)
-		content.add_child(section)
-		var heading := Label.new()
-		heading.text = "%s  •  poziom drzewka %d" % [str(definition.get("name", tree_id)), CharacterProgressionManager.get_tree_level(tree_id)]
-		heading.add_theme_font_size_override("font_size", 16)
-		section.add_child(heading)
-		var description := Label.new()
-		description.text = str(definition.get("description", ""))
-		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.add_theme_font_size_override("font_size", 11)
-		description.add_theme_color_override("font_color", Color("#6f6658"))
-		section.add_child(description)
-		for node in CharacterProgressionManager.get_tree_nodes(tree_id):
-			var state := "Odblokowana" if bool(node.get("unlocked", false)) else ("Dostępna" if bool(node.get("available", false)) else "Zablokowana")
-			var item := Label.new()
-			item.text = "• %s — %s (poz. %d)" % [str(node.get("name", "")), state, int(node.get("level", 1))]
-			item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			item.add_theme_font_size_override("font_size", 11)
-			section.add_child(item)
-		var unlock := Button.new()
-		unlock.text = "Odblokuj kolejną zdolność"
-		unlock.disabled = _get_available_skill_points() <= 0 or _find_next_unlock(tree_id).is_empty()
-		unlock.pressed.connect(_upgrade_skill.bind(tree_id))
-		section.add_child(unlock)
-		content.add_child(HSeparator.new())
+    var page := VBoxContainer.new()
+    page.name = "Umiejętności"
+    tabs.add_child(page)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    page.add_child(scroll)
+    var content := VBoxContainer.new()
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 7)
+    scroll.add_child(content)
+    _add_page_heading(content, "Umiejętności praktyczne")
+    var skill_definitions: Dictionary = CharacterProgressionManager.get_skill_definitions()
+    var skill_ids: Array = skill_definitions.keys()
+    skill_ids.sort()
+    for skill_id_value in skill_ids:
+        var skill_id := str(skill_id_value)
+        var skill: Dictionary = skill_definitions[skill_id]
+        var xp := CharacterProgressionManager.get_skill_experience("rudi", skill_id)
+        var level := CharacterProgressionManager.get_skill_level("rudi", skill_id)
+        var line := Label.new()
+        line.text = "%s  •  poziom %d  •  %d PD" % [str(skill.get("name", skill_id)), level, xp]
+        line.add_theme_font_size_override("font_size", 12)
+        content.add_child(line)
+    _add_page_heading(content, "Trzy drzewka zdolności")
+    var points := Label.new()
+    points.text = "Dostępne punkty: %d  •  Nowy punkt co 3 poziomy" % _get_available_skill_points()
+    content.add_child(points)
+    var class_definitions: Dictionary = CharacterProgressionManager.get_class_definitions()
+    for tree_id in ["explorer", "sage", "friend"]:
+        var definition: Dictionary = class_definitions.get(tree_id, {})
+        var section := VBoxContainer.new()
+        section.add_theme_constant_override("separation", 3)
+        content.add_child(section)
+        var heading := Label.new()
+        heading.text = "%s  •  poziom drzewka %d" % [str(definition.get("name", tree_id)), CharacterProgressionManager.get_tree_level(tree_id)]
+        heading.add_theme_font_size_override("font_size", 16)
+        section.add_child(heading)
+        var description := Label.new()
+        description.text = str(definition.get("description", ""))
+        description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        description.add_theme_font_size_override("font_size", 11)
+        description.add_theme_color_override("font_color", Color("#6f6658"))
+        section.add_child(description)
+        for node in CharacterProgressionManager.get_tree_nodes(tree_id):
+            var state := "Odblokowana" if bool(node.get("unlocked", false)) else ("Dostępna" if bool(node.get("available", false)) else "Zablokowana")
+            var item := Label.new()
+            item.text = "• %s — %s (poz. %d)" % [str(node.get("name", "")), state, int(node.get("level", 1))]
+            item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            item.add_theme_font_size_override("font_size", 11)
+            section.add_child(item)
+        var unlock := Button.new()
+        unlock.text = "Odblokuj kolejną zdolność"
+        unlock.disabled = _get_available_skill_points() <= 0 or _find_next_unlock(tree_id).is_empty()
+        unlock.pressed.connect(_upgrade_skill.bind(tree_id))
+        section.add_child(unlock)
+        content.add_child(HSeparator.new())
 
 func _find_next_unlock(tree_id: String) -> String:
-	for node in CharacterProgressionManager.get_tree_nodes(tree_id):
-		if bool(node.get("available", false)):
-			return str(node.get("id", ""))
-	return ""
+    for node in CharacterProgressionManager.get_tree_nodes(tree_id):
+        if bool(node.get("available", false)):
+            return str(node.get("id", ""))
+    return ""
 
 func _upgrade_skill(tree_id: String) -> void:
-	if not ["explorer", "sage", "friend"].has(tree_id):
-		return
-	var ability_id := _find_next_unlock(tree_id)
-	if ability_id.is_empty():
-		return
-	if CharacterProgressionManager.unlock_ability(tree_id, ability_id):
-		_refresh_card()
+    if not ["explorer", "sage", "friend"].has(tree_id):
+        return
+    var ability_id := _find_next_unlock(tree_id)
+    if ability_id.is_empty():
+        return
+    if CharacterProgressionManager.unlock_ability(tree_id, ability_id):
+        _refresh_card()
 
 func _build_achievements_tab(tabs: TabContainer) -> void:
     var page := VBoxContainer.new()
@@ -333,74 +333,74 @@ func _build_achievements_tab(tabs: TabContainer) -> void:
     page.add_child(hint)
 
 func _build_residents_tab(tabs: TabContainer) -> void:
-	var page := VBoxContainer.new()
-	page.name = "Znajomi"
-	page.add_theme_constant_override("separation", 6)
-	tabs.add_child(page)
-	_add_page_heading(page, "Poznani mieszkańcy")
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 5)
-	scroll.add_child(list)
-	var resident_ids: Array = GameState.resident_memories.keys()
-	resident_ids.sort()
-	var found := 0
-	for resident_id_value in resident_ids:
-		var resident_id := str(resident_id_value)
-		var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
-		if int(memory.get("meetings", 0)) <= 0:
-			continue
-		found += 1
-		var profile := CharacterProgressionManager.get_character_profile(resident_id)
-		var profession: Dictionary = profile.get("profession", {})
-		var group := VBoxContainer.new()
-		group.add_theme_constant_override("separation", 2)
-		list.add_child(group)
-		var name_label := Label.new()
-		name_label.text = "%s  •  %s" % [str(profile.get("name", "Mieszkaniec")), str(profession.get("name", profile.get("occupation", "Mieszkaniec")))]
-		name_label.add_theme_font_size_override("font_size", 15)
-		group.add_child(name_label)
-		var details := Label.new()
-		details.text = "Przyjaźń: %d/100  •  Spotkania: %d  •  Zawód: %s (%s, %d PD)" % [
-			int(profile.get("friendship", 0)), int(profile.get("meetings", 0)),
-			str(profession.get("rank_name", "Praktykant")), str(profession.get("name", "Mieszkaniec")),
-			int(profession.get("experience", 0))
-		]
-		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		details.add_theme_font_size_override("font_size", 11)
-		group.add_child(details)
-		var skill_summary := Label.new()
-		var skills: Dictionary = profile.get("skills", {})
-		var skill_summary_text := ""
-		for skill_id in skills.keys():
-			var skill_def: Dictionary = CharacterProgressionManager.get_skill_definitions().get(str(skill_id), {})
-			if not skill_summary_text.is_empty():
-				skill_summary_text += ", "
-			skill_summary_text += "%s %d" % [str(skill_def.get("name", skill_id)), CharacterProgressionManager.get_skill_level(resident_id, str(skill_id))]
-		skill_summary.text = "Umiejętności: " + (skill_summary_text if not skill_summary_text.is_empty() else "jeszcze nie rozwija")
-		skill_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		skill_summary.add_theme_font_size_override("font_size", 10)
-		group.add_child(skill_summary)
-		if CharacterProgressionManager.has_ability("friend", "mentor"):
-			var profession_skills: Array = profession.get("skills", [])
-			if not profession_skills.is_empty():
-				var train := Button.new()
-				train.text = "Przeprowadź szkolenie"
-				train.pressed.connect(_train_resident.bind(resident_id, str(profession_skills[0])))
-				group.add_child(train)
-		list.add_child(HSeparator.new())
-	if found == 0:
-		var empty := Label.new()
-		empty.text = "Tutaj pojawią się mieszkańcy, z którymi Rudi nawiąże znajomość."
-		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		list.add_child(empty)
+    var page := VBoxContainer.new()
+    page.name = "Znajomi"
+    page.add_theme_constant_override("separation", 6)
+    tabs.add_child(page)
+    _add_page_heading(page, "Poznani mieszkańcy")
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    page.add_child(scroll)
+    var list := VBoxContainer.new()
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    list.add_theme_constant_override("separation", 5)
+    scroll.add_child(list)
+    var resident_ids: Array = GameState.resident_memories.keys()
+    resident_ids.sort()
+    var found := 0
+    for resident_id_value in resident_ids:
+        var resident_id := str(resident_id_value)
+        var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+        if int(memory.get("meetings", 0)) <= 0:
+            continue
+        found += 1
+        var profile := CharacterProgressionManager.get_character_profile(resident_id)
+        var profession: Dictionary = profile.get("profession", {})
+        var group := VBoxContainer.new()
+        group.add_theme_constant_override("separation", 2)
+        list.add_child(group)
+        var name_label := Label.new()
+        name_label.text = "%s  •  %s" % [str(profile.get("name", "Mieszkaniec")), str(profession.get("name", profile.get("occupation", "Mieszkaniec")))]
+        name_label.add_theme_font_size_override("font_size", 15)
+        group.add_child(name_label)
+        var details := Label.new()
+        details.text = "Przyjaźń: %d/100  •  Spotkania: %d  •  Zawód: %s (%s, %d PD)" % [
+            int(profile.get("friendship", 0)), int(profile.get("meetings", 0)),
+            str(profession.get("rank_name", "Praktykant")), str(profession.get("name", "Mieszkaniec")),
+            int(profession.get("experience", 0))
+        ]
+        details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        details.add_theme_font_size_override("font_size", 11)
+        group.add_child(details)
+        var skill_summary := Label.new()
+        var skills: Dictionary = profile.get("skills", {})
+        var skill_summary_text := ""
+        for skill_id in skills.keys():
+            var skill_def: Dictionary = CharacterProgressionManager.get_skill_definitions().get(str(skill_id), {})
+            if not skill_summary_text.is_empty():
+                skill_summary_text += ", "
+            skill_summary_text += "%s %d" % [str(skill_def.get("name", skill_id)), CharacterProgressionManager.get_skill_level(resident_id, str(skill_id))]
+        skill_summary.text = "Umiejętności: " + (skill_summary_text if not skill_summary_text.is_empty() else "jeszcze nie rozwija")
+        skill_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        skill_summary.add_theme_font_size_override("font_size", 10)
+        group.add_child(skill_summary)
+        if CharacterProgressionManager.has_ability("friend", "mentor"):
+            var profession_skills: Array = profession.get("skills", [])
+            if not profession_skills.is_empty():
+                var train := Button.new()
+                train.text = "Przeprowadź szkolenie"
+                train.pressed.connect(_train_resident.bind(resident_id, str(profession_skills[0])))
+                group.add_child(train)
+        list.add_child(HSeparator.new())
+    if found == 0:
+        var empty := Label.new()
+        empty.text = "Tutaj pojawią się mieszkańcy, z którymi Rudi nawiąże znajomość."
+        empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        list.add_child(empty)
 
 func _train_resident(resident_id: String, skill_id: String) -> void:
-	if CharacterProgressionManager.train_resident("rudi", resident_id, skill_id, 20):
-		_refresh_card()
+    if CharacterProgressionManager.train_resident("rudi", resident_id, skill_id, 20):
+        _refresh_card()
 
 func _build_appearance_tab(tabs: TabContainer) -> void:
     var page := VBoxContainer.new()

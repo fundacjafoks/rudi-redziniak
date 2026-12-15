@@ -29,10 +29,13 @@ func _physics_process(_delta: float) -> void:
     var speed_multiplier := run_speed_multiplier if is_running else 1.0
     GameState.set_player_moving(direction.length() > 0.05)
     velocity = direction * movement_speed * speed_multiplier * GameState.get_movement_multiplier()
-    move_and_slide()
 
+    # Skok jest animacją wizualną w rzucie z góry; nie zmienia kolizji ani
+    # położenia logicznego gracza, dzięki czemu nie zaburza poruszania po mapie.
     if Input.is_action_just_pressed("jump") and not _jump_locked:
         _start_jump()
+
+    move_and_slide()
 
 func _start_jump() -> void:
     var rig := get_node_or_null("RudiRig")

@@ -83,7 +83,6 @@ func _ready() -> void:
     _build_world()
     _build_building_manager()
     _build_resident()
-    _ensure_daily_quests()
     _build_apple()
     _build_interface()
     GameState.state_changed.connect(_refresh_status)
@@ -164,26 +163,34 @@ func _process(_delta: float) -> void:
     else:
         prompt_label.text = "Dotknij przycisków ruchu, aby zwiedzać okolicę." if touch_controls_enabled else "WASD / strzałki – poruszanie się"
 
-func _ensure_daily_quests() -> void:
+func _ensure_daily_quests_for_region(region_data: Dictionary) -> void:
+    if region_data.is_empty():
+        return
     var day_key := GameClock.daily_period_key()
     var ids: Array = []
-    for resident_data in current_region.get("residents", []):
+    for resident_data in region_data.get("residents", []):
         ids.append(str(resident_data.get("resident_id", "")))
-    var expected_ids := ids.duplicate()
-    expected_ids.sort()
-    var existing_ids: Array = []
-    for quest_id in GameState.daily_quests.keys():
-        existing_ids.append(str(quest_id))
-    existing_ids.sort()
-    if GameState.daily_quest_date == day_key and existing_ids != expected_ids:
-        # Jednorazowa migracja starych zapisów: wcześniej zadania były
-        # przypisane do gatunku, teraz są przypisane do konkretnego mieszkańca.
+
+    # Jednorazowa migracja starych zapisów, w których kluczem był gatunek,
+    # a nie unikalny identyfikator mieszkańca.
+    var has_legacy_keys := false
+    if GameState.daily_quest_date == day_key:
+        for quest_id in GameState.daily_quests.keys():
+            if not str(quest_id).contains(":"):
+                has_legacy_keys = true
+                break
+    if has_legacy_keys:
         GameState.daily_quests.clear()
         GameState.daily_quest_date = ""
-    GameState.ensure_daily_quests(day_key, ids, _daily_quest_templates())
 
-func _daily_quest_templates() -> Dictionary:
+    GameState.ensure_daily_quests(day_key, ids, _daily_quest_templates(region_data))
+
+func _ensure_daily_quests() -> void:
+    _ensure_daily_quests_for_region(current_region)
+
+func _daily_quest_templates(region_data: Dictionary = {}) -> Dictionary:
     var templates := {}
+    var source_region := region_data if not region_data.is_empty() else current_region
     var task_sets := {
         "bobr": ["Naprawa tamy|DREWNO", "Wzmocnienie brzegu|KAMIENIE", "Zaginiony młotek|MŁOTEK"],
         "bobr_dodatkowy": ["Warsztat stolarski|DESKI", "Nowa półka|GWOŹDZIE", "Belka do stolarni|BELKA"],
@@ -210,7 +217,7 @@ func _daily_quest_templates() -> Dictionary:
         "zubr": ["Odnowa łąki|KWIATY", "Zielona polana|NASIONA", "Czysta łąka|WOREK"],
         "zyrafa": ["Punkt obserwacyjny|LORNETKA", "Obserwacja ptaków|NOTATNIK", "Pogoda nad osadą|WIATROMIERZ"]
     }
-    for resident_data in current_region.get("residents", []):
+    for resident_data in source_region.get("residents", []):
         var resident_id := str(resident_data.get("resident_id", ""))
         var cid := str(resident_data.get("character_id", ""))
         var task_names: Array = task_sets.get(cid, ["Pomoc mieszkańcowi|PRZEDMIOT", "Zagubiona rzecz|MAPA", "Dostawa do osady|SKRZYNKA"])
@@ -470,6 +477,7 @@ func _on_player_chunk_changed(coordinate: Vector2i) -> void:
         if current_data is Dictionary:
             _record_region_discovery(str(current_data.get("region_id", "")))
             _build_animal_friends(current_data, current_renderer, coordinate, true)
+            _ensure_daily_quests_for_region(current_data)
 
 func _get_player_region_coordinate() -> Vector2i:
     if is_instance_valid(world_chunk_manager):

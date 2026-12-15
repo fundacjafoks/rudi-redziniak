@@ -3,6 +3,7 @@ extends SceneTree
 const SETTLEMENT_GENERATOR = preload("res://scripts/settlement_generator.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const PROGRESSION_CATALOG = preload("res://scripts/character_progression_catalog.gd")
+const PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -12,6 +13,12 @@ func _fail(message: String) -> void:
 	quit(1)
 
 func _run_test() -> void:
+	var pig_profile: Dictionary = PROFILE_GENERATOR.generate_profile("pig_cetkowany", 303, [])
+	var hamster_profile: Dictionary = PROFILE_GENERATOR.generate_profile("chomik", 404, [])
+	if str(pig_profile.get("occupation", "")) == "MIESZKANIEC" or str(hamster_profile.get("occupation", "")) == "MIESZKANIEC":
+		_fail("Aktywne warianty świni lub chomika nie otrzymały właściwych zawodów.")
+		return
+
 	var terrain: Array = []
 	for y in range(16):
 		var row: Array = []

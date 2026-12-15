@@ -10,10 +10,6 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   export-web:
     name: Export HTML5 demo
@@ -66,43 +62,37 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --script res://tests/game_clock_smoke_test.gd 2>&1 | tee game-clock-test.log
-          grep -q "GAME_CLOCK_SMOKE_TEST_OK" game-clock-test.log
+          bash scripts/ci/run_godot_smoke_test.sh res://tests/game_clock_smoke_test.gd GAME_CLOCK_SMOKE_TEST_OK game-clock-test.log
 
       - name: Smoke-test lifetime Chronicle statistics
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --script res://tests/stats_manager_smoke_test.gd 2>&1 | tee stats-manager-test.log
-          grep -q "STATS_MANAGER_SMOKE_TEST_OK" stats-manager-test.log
+          bash scripts/ci/run_godot_smoke_test.sh res://tests/stats_manager_smoke_test.gd STATS_MANAGER_SMOKE_TEST_OK stats-manager-test.log
 
       - name: Smoke-test new Lisek rig and animations
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --script res://tests/lisek_rig_smoke_test.gd 2>&1 | tee lisek-rig-test.log
-          grep -q "LISEK_RIG_SMOKE_TEST_OK" lisek-rig-test.log
+          bash scripts/ci/run_godot_smoke_test.sh res://tests/lisek_rig_smoke_test.gd LISEK_RIG_SMOKE_TEST_OK lisek-rig-test.log
 
       - name: Smoke-test resident dialogue responses
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --script res://tests/resident_dialogue_smoke_test.gd 2>&1 | tee resident-dialogue-test.log
-          grep -q "RESIDENT_DIALOGUE_SMOKE_TEST_OK" resident-dialogue-test.log
+          bash scripts/ci/run_godot_smoke_test.sh res://tests/resident_dialogue_smoke_test.gd RESIDENT_DIALOGUE_SMOKE_TEST_OK resident-dialogue-test.log
 
       - name: Smoke-test RPG progression, abilities and professions
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --script res://tests/character_progression_smoke_test.gd 2>&1 | tee character-progression-test.log
-          grep -q "CHARACTER_PROGRESSION_SMOKE_TEST_OK" character-progression-test.log
+          bash scripts/ci/run_godot_smoke_test.sh res://tests/character_progression_smoke_test.gd CHARACTER_PROGRESSION_SMOKE_TEST_OK character-progression-test.log
 
       - name: Smoke-test settlement generation and travelers
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --script res://tests/settlement_smoke_test.gd 2>&1 | tee settlement-test.log
-          grep -q "SETTLEMENT_SMOKE_TEST_OK" settlement-test.log
+          bash scripts/ci/run_godot_smoke_test.sh res://tests/settlement_smoke_test.gd SETTLEMENT_SMOKE_TEST_OK settlement-test.log
 
       - name: Export Web build and fail on script errors
         shell: bash

@@ -513,6 +513,11 @@ func _on_world_region_detaching(region_renderer: Node2D) -> void:
                 resident_data["position"] = [npc.position.x, npc.position.y]
                 changed = true
                 break
+        # Zwolnij również referencje do profili i pozycji NPC, których
+        # renderer regionu zaraz zostanie usunięty przez streaming świata.
+        animal_positions.erase(resident_id)
+        animal_profiles.erase(resident_id)
+        npc.remove_from_group("animal_npcs")
     if changed:
         region["residents"] = residents
         GameState.save_region(str(region.get("region_id", "")), region)

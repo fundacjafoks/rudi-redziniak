@@ -4,12 +4,13 @@ extends Control
 ## wymaga osobnych warstw danego zwierzęcia.
 
 const CATALOG = preload("res://scripts/character_catalog.gd")
-const VISUAL_SCRIPT = preload("res://scripts/character_visual.gd")
+
 
 var character_select: OptionButton
 var status_label: Label
 var preview_body: CharacterBody2D
-var preview_sprite: Sprite2D
+var preview_rig: Node2D
+var preview_animation: AnimationPlayer
 var current_motion := "idle"
 
 func _ready() -> void:
@@ -33,7 +34,7 @@ func _build_ui() -> void:
     root.add_child(heading)
 
     var description := Label.new()
-    description.text = "Wybierz zwierzę i sprawdź bezruch, chód, bieg oraz skok. Ten test animuje całą grafikę bazową; ruch kończyn niezależnie wymaga przygotowanego riga."
+    description.text = "Wybierz zwierzę i sprawdź rzeczywiste animacje szkieletowe: postój, chód, bieg i skok. Podgląd korzysta z tego samego rigu co postacie w grze."
     description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     root.add_child(description)
 
@@ -71,13 +72,8 @@ func _build_ui() -> void:
     viewport.add_child(background)
 
     preview_body = CharacterBody2D.new()
-    preview_body.position = Vector2(450, 365)
+    preview_body.position = Vector2(450, 420)
     viewport.add_child(preview_body)
-
-    preview_sprite = Sprite2D.new()
-    preview_sprite.name = "PodgladPostaci"
-    preview_sprite.set_script(VISUAL_SCRIPT)
-    preview_body.add_child(preview_sprite)
 
     var ground := ColorRect.new()
     ground.color = Color("#8eaa78")
@@ -120,35 +116,37 @@ func _load_selected_character(_index: int = 0) -> void:
     if character_select == null or character_select.item_count == 0:
         return
     var character_id := str(character_select.get_item_metadata(character_select.selected))
-    var texture := CATALOG.find_texture(character_id)
-    if texture == null:
-        status_label.text = "Nie znaleziono grafiki bazowej dla: " + character_id
+    var rig_path := "res://assets/characters/%s/animations/rig/%s_rig.tscn" % [character_id, character_id]
+    if not ResourceLoader.exists(rig_path):
+        status_label.text = "Brak przygotowanego rigu szkieletowego dla: " + character_id
         return
-    preview_sprite.texture = texture
-    preview_sprite.centered = true
-    preview_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-    var target_height := 250.0
-    preview_sprite.scale = Vector2.ONE * (target_height / maxf(texture.get_height(), 1.0))
-    preview_body.velocity = Vector2.ZERO
+    var packed := load(rig_path) as PackedScene
+    if packed == null:
+        status_label.text = "Nie można wczytać rigu: " + rig_path
+        return
+    if is_instance_valid(preview_rig):
+        preview_rig.queue_free()
+    preview_rig = packed.instantiate() as Node2D
+    if preview_rig == null:
+        status_label.text = "Nieprawidłowa scena rigu: " + rig_path
+        return
+    preview_rig.scale = Vector2.ONE * 0.25
+    preview_body.add_child(preview_rig)
+    preview_animation = preview_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
+    if preview_animation == null:
+        status_label.text = "Rig nie zawiera AnimationPlayer: " + character_id
+        return
     _set_motion("idle")
-    status_label.text = "Wybrano: %s. Grafika bazowa pozostaje niezmieniona." % character_select.get_item_text(character_select.selected)
+    status_label.text = "Wybrano: %s — podgląd pełnego rigu szkieletowego." % character_select.get_item_text(character_select.selected)
 
 func _set_motion(motion: String) -> void:
     current_motion = motion
-    match motion:
-        "idle":
-            preview_body.velocity = Vector2.ZERO
-        "walk":
-            preview_body.velocity = Vector2(115, 0)
-        "run":
-            preview_body.velocity = Vector2(245, 0)
-    if preview_sprite != null:
-        preview_sprite.play_motion(motion)
-    if status_label != null:
-        status_label.text = "Tryb: %s. To animacja całej sylwetki, nie niezależny ruch łap." % motion
+    if preview_animation != null and preview_animation.has_animation(motion):
+        preview_animation.play(motion)
+        if status_label != null:
+            status_label.text = "Tryb: %s — animacja szkieletowa." % motion
+    elif status_label != null:
+        status_label.text = "Brak animacji '%s' dla wybranego zwierzęcia." % motion
 
 func _play_jump() -> void:
-    preview_body.velocity = Vector2.ZERO
-    if preview_sprite != null:
-        preview_sprite.play_jump()
-    status_label.text = "Tryb: skok."
+    _set_motion("jump")

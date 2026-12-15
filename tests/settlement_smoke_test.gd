@@ -15,8 +15,10 @@ func _fail(message: String) -> void:
 func _run_test() -> void:
 	var pig_profile: Dictionary = PROFILE_GENERATOR.generate_profile("pig_cetkowany", 303, [])
 	var hamster_profile: Dictionary = PROFILE_GENERATOR.generate_profile("chomik", 404, [])
-	if str(pig_profile.get("occupation", "")) == "MIESZKANIEC" or str(hamster_profile.get("occupation", "")) == "MIESZKANIEC":
-		_fail("Aktywne warianty świni lub chomika nie otrzymały właściwych zawodów.")
+	var fox_profile: Dictionary = PROFILE_GENERATOR.generate_profile("lisek", 505, [])
+	var mouse_profile: Dictionary = PROFILE_GENERATOR.generate_profile("mysz", 606, [])
+	if str(pig_profile.get("occupation", "")) == "MIESZKANIEC" or str(hamster_profile.get("occupation", "")) == "MIESZKANIEC" or str(fox_profile.get("occupation", "")) == "MIESZKANIEC" or str(mouse_profile.get("occupation", "")) == "MIESZKANIEC":
+		_fail("Aktywne warianty świni, chomika, lisa lub myszy nie otrzymały właściwych zawodów.")
 		return
 
 	# Zadania mieszkańców z odwiedzanych regionów muszą się dopisywać,

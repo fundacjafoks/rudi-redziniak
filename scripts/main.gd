@@ -1454,9 +1454,9 @@ func _input(event: InputEvent) -> void:
             _pinch_touch_points[drag.index] = drag.position
             if _pinch_touch_points.size() >= 2:
                 var points: Array = _pinch_touch_points.values()
-                var distance := points[0].distance_to(points[1])
+                var distance: float = points[0].distance_to(points[1])
                 if _pinch_last_distance > 0.0 and distance > 0.0:
-                    var zoom_ratio := distance / _pinch_last_distance
+                    var zoom_ratio: float = distance / _pinch_last_distance
                     _set_camera_zoom(player_camera.zoom.x * zoom_ratio)
                 _pinch_last_distance = distance
                 get_viewport().set_input_as_handled()

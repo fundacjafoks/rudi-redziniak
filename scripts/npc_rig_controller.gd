@@ -276,15 +276,24 @@ func _choose_next_target() -> void:
         return
 
 func play_motion(motion: String) -> void:
-    if motion not in ["idle", "walk"]:
+    # Wszystkie zwierzęta korzystają z tego samego zestawu stanów animacji.
+    # "fly" pozostaje opcjonalne dla gatunków z przygotowanymi skrzydłami.
+    if motion not in ["idle", "walk", "run", "jump", "land", "fly"]:
         return
     if _animation_player == null:
         _animation_player = get_node_or_null("AnimationPlayer") as AnimationPlayer
-    if _animation_player == null or _active_motion == motion:
+    if _animation_player == null:
+        push_warning("Brak AnimationPlayer w riga NPC: " + name)
+        return
+    if _active_motion == motion and _animation_player.current_animation == motion and _animation_player.is_playing():
         return
     if not _animation_player.has_animation(motion):
-        push_warning("Brak animacji '%s' w riga NPC: %s" % [motion, name])
-        return
+        # Nie zatrzymuj mieszkańca, jeśli dana odmiana nie ma animacji opcjonalnej.
+        var fallback := "walk" if motion in ["run", "fly"] else "idle"
+        if not _animation_player.has_animation(fallback):
+            push_warning("Brak animacji '%s' i zapasowej '%s' w riga NPC: %s" % [motion, fallback, name])
+            return
+        motion = fallback
     _active_motion = motion
     _animation_player.play(motion)
 

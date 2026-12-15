@@ -58,6 +58,9 @@ jobs:
       - name: Smoke-test lifetime Chronicle statistics
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/stats_manager_smoke_test.gd STATS_MANAGER_SMOKE_TEST_OK stats-manager-test.log
 
+      - name: Smoke-test layered wardrobe system
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/wardrobe_smoke_test.gd WARDROBE_SMOKE_TEST_OK wardrobe-test.log
+
       - name: Smoke-test Lisek rig and animations
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/lisek_rig_smoke_test.gd LISEK_RIG_SMOKE_TEST_OK lisek-rig-test.log
 

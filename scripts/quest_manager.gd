@@ -124,3 +124,6 @@ func generate_daily_tasks(residents: Array, day_key: String, region_id: String =
 		var seed_value := absi(hash("%s:%s:%s" % [day_key, region_id, resident_id]))
 		result.append(generate_task({"region_id": region_id}, seed_value, resident_id))
 	return result
+
+func reset_runtime_state() -> void:
+	_recent_by_resident.clear()

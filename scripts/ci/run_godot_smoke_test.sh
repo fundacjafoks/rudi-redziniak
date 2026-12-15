@@ -13,7 +13,7 @@ LOG_FILE="$3"
 
 # Capture Godot's exit code without allowing set -e to skip log validation.
 set +e
-"$GODOT_BIN" --headless --path . --script "$TEST_SCRIPT" 2>&1 | tee "$LOG_FILE"
+timeout --signal=TERM --kill-after=10s 180s "$GODOT_BIN" --headless --path . --script "$TEST_SCRIPT" 2>&1 | tee "$LOG_FILE"
 GODOT_EXIT=${PIPESTATUS[0]}
 set -e
 

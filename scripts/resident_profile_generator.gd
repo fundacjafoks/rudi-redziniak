@@ -14,6 +14,8 @@ const PROFESSIONS := {
 	"kret": [["GÓRNIK", "SKAŁY"], ["KARTOGRAF TUNELI", "MAPA"], ["KAMIENIARZ", "KAMIENIE"]],
 	"krolik": [["KRAWIEC", "MATERIAŁ"], ["KUŚNIERZ", "WŁÓCZKA"], ["PROJEKTANT UBRAŃ", "BARWNIK"]],
 	"los": [["DRWAL", "DREWNO"], ["LEŚNICZY", "SADZONKI"], ["TRAPER", "GAŁĘZIE"]],
+	"lisek": [["PRZEWODNIK", "MAPA"], ["LEŚNICZY", "SADZONKI"], ["RZEMIEŚLNIK", "DREWNO"]],
+	"mysz": [["BIBLIOTEKARZ", "KSIĄŻKI"], ["ZIELARZ", "ZIOŁA"], ["KRAWIEC", "MATERIAŁ"]],
 	"niedzwiedz": [["PSZCZELARZ", "MIÓD"], ["KUCHARZ", "JAGODY"], ["OPIEKUN PASIEKI", "KWIATY"]],
 	"rys": [["STRAŻNIK SZLAKU", "LUNETA"], ["ZWIADOWCA", "MAPA"], ["RATOWNIK", "APTECZKA"]],
 	"sarna": [["ZIELARZ", "ZIOŁA"], ["LEKARZ", "RUMIANEK"], ["OGRODNIK", "MIĘTA"]],
@@ -51,8 +53,8 @@ static func _species_key(character_id: String) -> String:
 		return "bobr"
 	if key.begins_with("swinia") or key.begins_with("pig_"):
 		return "swinia"
-	if key == "chomik_europejski":
+	if key in ["chomik", "chomik_europejski"]:
 		return "chomik"
-	if key in ["zyrafa", "wilk", "borsuk", "dzik", "jez", "kret", "krolik", "los", "niedzwiedz", "rys", "sarna", "sowa", "szop", "wiewiorka", "wydra", "zajac", "zubr"]:
+	if key in ["lisek", "mysz", "zyrafa", "wilk", "borsuk", "dzik", "jez", "kret", "krolik", "los", "niedzwiedz", "rys", "sarna", "sowa", "szop", "wiewiorka", "wydra", "zajac", "zubr"]:
 		return key
 	return "inne"

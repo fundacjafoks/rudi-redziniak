@@ -32,7 +32,7 @@ func _process(_delta: float) -> void:
 
     var speed := movement.length()
     var next_animation := "idle"
-    if bool(player.get("is_running")) and speed >= movement_threshold:
+    if player.get("is_running") == true and speed >= movement_threshold:
         next_animation = "run"
     elif speed >= movement_threshold:
         next_animation = "walk"

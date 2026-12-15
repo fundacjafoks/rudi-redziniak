@@ -38,6 +38,8 @@ var boredom_bar: ProgressBar
 var time_label: Label
 var clock_hud_label: Label
 var map_hud_button: Button
+var tedi_commands_button: Button
+var tedi_commands_panel: PanelContainer
 var clock_map_hud: HBoxContainer
 var prompt_label: Label
 var dialogue_overlay: Control
@@ -763,7 +765,10 @@ func _layout_hud() -> void:
     if is_instance_valid(clock_map_hud):
         var hud_scale := clampf(minf(view_size.x / 900.0, view_size.y / 540.0), 0.72, 1.0)
         clock_map_hud.scale = Vector2(hud_scale, hud_scale)
-        clock_map_hud.position = Vector2(-125.0, 14.0)
+        clock_map_hud.position = Vector2(-190.0, 14.0)
+    if is_instance_valid(tedi_commands_panel):
+        tedi_commands_panel.position = Vector2(-280.0, 62.0)
+        tedi_commands_panel.custom_minimum_size.x = minf(250.0, view_size.x * 0.72)
 
 func _build_clock_map_hud(layer: CanvasLayer) -> void:
     clock_map_hud = HBoxContainer.new()
@@ -804,6 +809,94 @@ func _build_clock_map_hud(layer: CanvasLayer) -> void:
     map_hud_button.modulate = Color(1, 1, 1, 0.82)
     map_hud_button.pressed.connect(_toggle_map)
     clock_map_hud.add_child(map_hud_button)
+
+    tedi_commands_button = Button.new()
+    tedi_commands_button.text = "TEDI"
+    tedi_commands_button.tooltip_text = "Komendy dla Myszki Tedi"
+    tedi_commands_button.custom_minimum_size = Vector2(62, 38)
+    tedi_commands_button.focus_mode = Control.FOCUS_NONE
+    tedi_commands_button.add_theme_font_size_override("font_size", 14)
+    tedi_commands_button.modulate = Color(1, 1, 1, 0.9)
+    tedi_commands_button.visible = GameState.tedi_recruited
+    tedi_commands_button.pressed.connect(_toggle_tedi_commands)
+    clock_map_hud.add_child(tedi_commands_button)
+
+    tedi_commands_panel = PanelContainer.new()
+    tedi_commands_panel.name = "TediCommandsPanel"
+    tedi_commands_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    tedi_commands_panel.position = Vector2(-270, 62)
+    tedi_commands_panel.custom_minimum_size = Vector2(250, 0)
+    tedi_commands_panel.visible = false
+    tedi_commands_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+    layer.add_child(tedi_commands_panel)
+
+func _toggle_tedi_commands() -> void:
+    if not GameState.tedi_recruited or not is_instance_valid(tedi_commands_panel):
+        return
+    tedi_commands_panel.visible = not tedi_commands_panel.visible
+    if tedi_commands_panel.visible:
+        map_panel.hide()
+        journal_panel.hide()
+        inventory_panel.hide()
+        item_book_panel.hide()
+        crafting_panel.hide()
+        _refresh_tedi_commands()
+
+
+func _refresh_tedi_commands() -> void:
+    if not is_instance_valid(tedi_commands_panel):
+        return
+    for child in tedi_commands_panel.get_children():
+        child.queue_free()
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 7)
+    tedi_commands_panel.add_child(column)
+    _add_panel_header(column, "KOMENDY TEDI", _close_tedi_commands)
+    var help := Label.new()
+    help.text = "Wybierz, jak Tedi ma Ci towarzyszyć."
+    help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(help)
+
+    var follow_button := Button.new()
+    follow_button.text = "🐭 Podążaj za mną"
+    follow_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    follow_button.pressed.connect(_issue_tedi_command.bind("follow"))
+    column.add_child(follow_button)
+
+    var stay_button := Button.new()
+    stay_button.text = "✋ Zostań tutaj"
+    stay_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    stay_button.pressed.connect(_issue_tedi_command.bind("stay"))
+    column.add_child(stay_button)
+
+    var come_button := Button.new()
+    come_button.text = "➡ Podejdź do mnie"
+    come_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    come_button.pressed.connect(_issue_tedi_command.bind("come"))
+    column.add_child(come_button)
+
+
+func _issue_tedi_command(command: String) -> void:
+    if not GameState.tedi_recruited or not is_instance_valid(resident):
+        _show_message("Tedi musi najpierw dołączyć do Rudiego.")
+        return
+    match command:
+        "follow":
+            resident.command_follow()
+            _show_message("Tedi: Już idę za Tobą!")
+        "stay":
+            resident.command_stay()
+            _show_message("Tedi: Dobrze, poczekam tutaj.")
+        "come":
+            resident.command_come()
+            _show_message("Tedi: Już do Ciebie biegnę!")
+    _close_tedi_commands()
+
+
+func _close_tedi_commands() -> void:
+    if is_instance_valid(tedi_commands_panel):
+        tedi_commands_panel.hide()
+
 
 func _make_need_bar(parent: HBoxContainer, caption: String, maximum: float, width: float) -> ProgressBar:
     var group := VBoxContainer.new()
@@ -1651,6 +1744,8 @@ func _recruit_tedi() -> void:
     GameState.tedi_recruited = true
     if is_instance_valid(resident) and is_instance_valid(player) and resident.has_method("configure"):
         resident.configure(player)
+    if is_instance_valid(tedi_commands_button):
+        tedi_commands_button.show()
     GameState.save_game()
     _show_message("Tedi dołącza do Rudiego! Od teraz będzie Ci towarzyszyć podczas wypraw.")
 

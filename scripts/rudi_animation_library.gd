@@ -62,13 +62,27 @@ static func _add_sleep(library: AnimationLibrary) -> void:
 
 
 static func _add_jump(library: AnimationLibrary) -> void:
-    var animation := _new_animation(0.58, false)
-    _track(animation, "Skeleton2D/hip:position", [0.0, 0.14, 0.38, 0.58], [Vector2(527, 655), Vector2(527, 590), Vector2(527, 590), Vector2(527, 655)])
-    _track(animation, "Skeleton2D/hip/left_upper_leg:rotation", [0.0, 0.14, 0.38, 0.58], [0.25, -0.55, -0.55, 0.25])
-    _track(animation, "Skeleton2D/hip/right_upper_leg:rotation", [0.0, 0.14, 0.38, 0.58], [-0.25, 0.55, 0.55, -0.25])
-    _track(animation, "Skeleton2D/hip/left_upper_leg/left_lower_leg:rotation", [0.0, 0.14, 0.38, 0.58], [0.0, 0.7, 0.7, 0.0])
-    _track(animation, "Skeleton2D/hip/right_upper_leg/right_lower_leg:rotation", [0.0, 0.14, 0.38, 0.58], [0.0, -0.7, -0.7, 0.0])
-    _track(animation, "Skeleton2D/hip/tail:rotation", [0.0, 0.14, 0.38, 0.58], [0.08, -0.35, -0.35, 0.08])
+    # Rig Rudiego jest skalowany w świecie do 0.08, dlatego skok musi mieć
+    # wyraźny przesuw w lokalnych współrzędnych szkieletu.
+    # Szczyt łuku: 320 jednostek lokalnych = ok. 25.6 jednostki świata.
+    var animation := _new_animation(0.72, false)
+    var times := [0.0, 0.12, 0.30, 0.50, 0.72]
+    _track(animation, "Skeleton2D/hip:position", times, [
+        Vector2(520, 700),
+        Vector2(520, 500),
+        Vector2(520, 380),
+        Vector2(520, 455),
+        Vector2(520, 700)
+    ])
+    _track(animation, "Skeleton2D/hip/torso:rotation", times, [0.0, -0.06, -0.10, 0.04, 0.0])
+    _track(animation, "Skeleton2D/hip/torso/neck/head:rotation", times, [0.0, 0.04, -0.06, 0.02, 0.0])
+    _track(animation, "Skeleton2D/hip/left_upper_leg:rotation", times, [0.0, 0.12, 0.28, 0.18, 0.0])
+    _track(animation, "Skeleton2D/hip/right_upper_leg:rotation", times, [0.0, -0.12, -0.28, -0.18, 0.0])
+    _track(animation, "Skeleton2D/hip/left_upper_leg/left_lower_leg:rotation", times, [0.0, -0.18, -0.42, -0.22, 0.0])
+    _track(animation, "Skeleton2D/hip/right_upper_leg/right_lower_leg:rotation", times, [0.0, -0.18, -0.42, -0.22, 0.0])
+    _track(animation, "Skeleton2D/hip/torso/left_upper_arm:rotation", times, [0.0, 0.20, 0.38, 0.24, 0.0])
+    _track(animation, "Skeleton2D/hip/torso/right_upper_arm:rotation", times, [0.0, -0.20, -0.38, -0.24, 0.0])
+    _track(animation, "Skeleton2D/hip/tail:rotation", times, [0.08, -0.22, -0.48, -0.30, 0.08])
     _register(library, "jump", animation)
 
 

@@ -96,7 +96,10 @@ func _ready() -> void:
     if return_message != "":
         _show_message(return_message)
     else:
-        _show_message("Witaj w Rędzinach! Myszka Tedi jest teraz Twoim towarzyszem. Podejdź do niej i naciśnij E lub AKCJA.")
+        if GameState.tedi_recruited:
+            _show_message("Witaj ponownie w Rędzinach! Myszka Tedi jest Twoją towarzyszką.")
+        else:
+            _show_message("Witaj w Rędzinach! Zwiedzaj okolicę i odnajdź Myszkę Tedi.")
 
 func _process(_delta: float) -> void:
     if is_instance_valid(world_chunk_manager) and is_instance_valid(player):
@@ -351,8 +354,11 @@ func _build_resident() -> void:
     resident = Area2D.new()
     resident.name = "Myszka Tedi"
     resident.set_script(TEDI_COMPANION_CONTROLLER)
-    resident.position = Vector2(276, 296)
-    resident.configure(player)
+    # Tedi czeka w oddalonej części regionu startowego. Nie podąża za
+    # Rudim, dopóki gracz nie wykona jej pierwszego zadania.
+    resident.position = Vector2(1120, 760)
+    if GameState.tedi_recruited:
+        resident.configure(player)
     resident.z_index = 2
     add_child(resident)
 
@@ -1630,12 +1636,24 @@ func _complete_tedi_friend_discovery(resident_id: String) -> void:
         return
     GameState.tedi_last_template_id = "tedi_meet_friend"
     GameState.tedi_quest.clear()
+    GameState.tedi_last_quest_period = GameClock.daily_period_key()
     GameState.tedi_quests_completed += 1
+    _recruit_tedi()
     GameState.tedi_friend_quests_completed += 1
     StatsManager.record_mission_completed(str(quest.get("progression_reward_id", "tedi_friend:" + str(GameState.tedi_friend_quests_completed))), "friend")
     CharacterProgressionManager.award_experience(50, str(quest.get("progression_reward_id", "tedi_friend:" + str(GameState.tedi_friend_quests_completed))))
     GameState.save_game()
     _show_message("Wspaniale! Poznałeś " + str(target_count) + " nowych przyjaciół. Otrzymujesz 50 XP.")
+
+func _recruit_tedi() -> void:
+    if GameState.tedi_recruited:
+        return
+    GameState.tedi_recruited = true
+    if is_instance_valid(resident) and is_instance_valid(player) and resident.has_method("configure"):
+        resident.configure(player)
+    GameState.save_game()
+    _show_message("Tedi dołącza do Rudiego! Od teraz będzie Ci towarzyszyć podczas wypraw.")
+
 
 func _get_resident_activity(cid: String) -> String:
     for npc in get_tree().get_nodes_in_group("animal_npcs"):
@@ -2061,7 +2079,9 @@ func _talk_to_resident() -> void:
     elif bool(quest.get("collected", false)):
         GameState.tedi_last_template_id = str(quest.get("template_id", ""))
         GameState.tedi_quest.clear()
+        GameState.tedi_last_quest_period = GameClock.daily_period_key()
         GameState.tedi_quests_completed += 1
+        _recruit_tedi()
         StatsManager.record_mission_completed(str(quest.get("progression_reward_id", "tedi_quest:" + str(GameState.tedi_quests_completed))), "tedi")
         CharacterProgressionManager.award_experience(25, str(quest.get("progression_reward_id", "tedi_quest:" + str(GameState.tedi_quests_completed))))
         CharacterProgressionManager.add_skill_experience("rudi", "communication", 5)

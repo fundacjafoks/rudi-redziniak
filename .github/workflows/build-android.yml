@@ -1,23 +1,28 @@
 name: Build signed Android APK
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "README.md"
-      - ".github/workflows/update-android-version-readme.yml"
+  workflow_run:
+    workflows: ["Validate Godot project"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-android:
+    build-android:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     name: Export signed Android APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout validated commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -82,48 +87,6 @@ jobs:
             echo "Godot reported script parsing or loading errors."
             exit 1
           fi
-
-      - name: Smoke-test shared local game clock
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/ci/run_godot_smoke_test.sh res://tests/game_clock_smoke_test.gd GAME_CLOCK_SMOKE_TEST_OK game-clock-test.log
-
-      - name: Smoke-test lifetime Chronicle statistics
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/ci/run_godot_smoke_test.sh res://tests/stats_manager_smoke_test.gd STATS_MANAGER_SMOKE_TEST_OK stats-manager-test.log
-
-      - name: Smoke-test new Lisek rig and animations
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/ci/run_godot_smoke_test.sh res://tests/lisek_rig_smoke_test.gd LISEK_RIG_SMOKE_TEST_OK lisek-rig-test.log
-
-      - name: Smoke-test rigs and animations of all animals
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/ci/run_godot_smoke_test.sh res://tests/all_animal_rigs_smoke_test.gd ALL_ANIMAL_RIGS_SMOKE_TEST_OK all-animal-rigs-test.log
-
-      - name: Smoke-test resident dialogue responses
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/ci/run_godot_smoke_test.sh res://tests/resident_dialogue_smoke_test.gd RESIDENT_DIALOGUE_SMOKE_TEST_OK resident-dialogue-test.log
-
-      - name: Smoke-test RPG progression, abilities and professions
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/ci/run_godot_smoke_test.sh res://tests/character_progression_smoke_test.gd CHARACTER_PROGRESSION_SMOKE_TEST_OK character-progression-test.log
-
-      - name: Smoke-test settlement generation and travelers
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/ci/run_godot_smoke_test.sh res://tests/settlement_smoke_test.gd SETTLEMENT_SMOKE_TEST_OK settlement-test.log
 
       - name: Create Android debug keystore for Godot validation
         run: |

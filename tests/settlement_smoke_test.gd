@@ -32,25 +32,25 @@ func _run_test() -> void:
 	var resident_b := "smoke_region_b:owl:1"
 	game_state.set("daily_quests", {})
 	game_state.set("daily_quest_date", "")
-	game_state.call("ensure_daily_quests", "smoke-day-1", [resident_a], {
-		resident_a: [{"title": "Zadanie A", "item": "DREWNO"}]
-	})
+	var templates_a: Dictionary = {}
+	templates_a[resident_a] = [{"title": "Zadanie A", "item": "DREWNO"}]
+	game_state.call("ensure_daily_quests", "smoke-day-1", [resident_a], templates_a)
 	var daily_quests: Dictionary = game_state.get("daily_quests")
 	var quest_a: Dictionary = daily_quests.get(resident_a, {})
 	quest_a["status"] = "started"
 	daily_quests[resident_a] = quest_a
 	game_state.set("daily_quests", daily_quests)
-	game_state.call("ensure_daily_quests", "smoke-day-1", [resident_b], {
-		resident_b: [{"title": "Zadanie B", "item": "KSIĄŻKA"}]
-	})
+	var templates_b: Dictionary = {}
+	templates_b[resident_b] = [{"title": "Zadanie B", "item": "KSIĄŻKA"}]
+	game_state.call("ensure_daily_quests", "smoke-day-1", [resident_b], templates_b)
 	daily_quests = game_state.get("daily_quests")
 	if not daily_quests.has(resident_a) or not daily_quests.has(resident_b) or str(daily_quests[resident_a].get("status", "")) != "started":
 		_fail("Dodanie zadań nowego regionu usunęło lub zresetowało wcześniejsze zadanie.")
 		return
-	game_state.call("ensure_daily_quests", "smoke-day-2", [resident_a, resident_b], {
-		resident_a: [{"title": "Nowe zadanie A", "item": "DESKI"}],
-		resident_b: [{"title": "Nowe zadanie B", "item": "MAPA"}]
-	})
+	var templates_next_day: Dictionary = {}
+	templates_next_day[resident_a] = [{"title": "Nowe zadanie A", "item": "DESKI"}]
+	templates_next_day[resident_b] = [{"title": "Nowe zadanie B", "item": "MAPA"}]
+	game_state.call("ensure_daily_quests", "smoke-day-2", [resident_a, resident_b], templates_next_day)
 	daily_quests = game_state.get("daily_quests")
 	if str(daily_quests[resident_a].get("status", "")) != "available" or str(daily_quests[resident_b].get("status", "")) != "available":
 		_fail("Zmiana dnia nie odświeżyła zadań mieszkańców.")

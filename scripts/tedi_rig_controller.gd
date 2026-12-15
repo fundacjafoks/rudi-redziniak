@@ -3,6 +3,7 @@ extends Node2D
 ## Tedi pozostaje towarzyszem Rudiego; logika podążania jest w tedi_companion_controller.gd.
 
 @export var movement_threshold: float = 8.0
+@export var run_threshold: float = 150.0
 
 var _animation_player: AnimationPlayer
 var _active_animation := ""
@@ -29,7 +30,12 @@ func _process(_delta: float) -> void:
     if absf(movement.x) > 1.0:
         scale.x = absf(_base_scale.x) * (-1.0 if movement.x < 0.0 else 1.0)
 
-    _play_animation("walk" if movement.length() >= movement_threshold else "idle")
+    var next_animation := "idle"
+    if movement.length() >= run_threshold:
+        next_animation = "run"
+    elif movement.length() >= movement_threshold:
+        next_animation = "walk"
+    _play_animation(next_animation)
 
 func _play_animation(animation_name: String) -> void:
     if _animation_player == null:
@@ -43,5 +49,5 @@ func _play_animation(animation_name: String) -> void:
     _animation_player.play(animation_name)
 
 func play_motion(motion: String) -> void:
-    if motion in ["idle", "walk"]:
+    if motion in ["idle", "walk", "run", "jump", "land"]:
         _play_animation(motion)

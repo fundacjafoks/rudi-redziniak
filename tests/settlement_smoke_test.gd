@@ -25,7 +25,8 @@ func _run_test() -> void:
 	if game_state == null:
 		_fail("Brak autoloadu GameState w teście zadań dziennych.")
 		return
-	var saved_daily_quests: Dictionary = (game_state.get("daily_quests") as Dictionary).duplicate(true)
+	var saved_daily_quests: Dictionary = game_state.get("daily_quests")
+	saved_daily_quests = saved_daily_quests.duplicate(true)
 	var saved_daily_quest_date := str(game_state.get("daily_quest_date"))
 	var resident_a := "smoke_region_a:fox:1"
 	var resident_b := "smoke_region_b:owl:1"

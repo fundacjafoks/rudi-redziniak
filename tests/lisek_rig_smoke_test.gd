@@ -54,10 +54,15 @@ func _run_test() -> void:
 	var progression_manager := root.get_node_or_null("CharacterProgressionManager")
 	var needs_manager := root.get_node_or_null("NeedsManager")
 	var stats_manager := root.get_node_or_null("StatsManager")
-	if game_state == null or progression_manager == null or needs_manager == null or stats_manager == null:
+	var quest_manager := root.get_node_or_null("QuestManager")
+	if game_state == null or progression_manager == null or needs_manager == null or stats_manager == null or quest_manager == null:
 		_fail("Brakuje wymaganych autoloadów do testu resetu nowej gry.")
 		return
+	quest_manager.set("_recent_by_resident", {"myszka_tedi": "tedi_apple"})
 	game_state.call("reset_demo")
+	if not (quest_manager.get("_recent_by_resident") as Dictionary).is_empty():
+		_fail("Reset nowej gry nie wyczyścił historii szablonów zadań.")
+		return
 	if int(progression_manager.call("get_total_experience")) != 0:
 		_fail("Reset nowej gry nie wyczyścił doświadczenia Rudiego.")
 		return

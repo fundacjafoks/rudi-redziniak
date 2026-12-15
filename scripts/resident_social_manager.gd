@@ -141,9 +141,7 @@ func _resolve_visit_promises_on_meeting(resident_id: String, memory: Dictionary)
 		if str(promise.get("kind", "")) != "visit_tomorrow" or str(promise.get("status", "")) != "pending":
 			continue
 		var due := int(promise.get("due_unix", 0))
-		if now < due:
-			continue
-		if now <= due + 86400:
+		if now <= due:
 			promise["status"] = "fulfilled"
 			promise["resolved_unix"] = now
 			friendship = mini(100, friendship + 5)

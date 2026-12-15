@@ -10,11 +10,35 @@ extends Area2D
 var velocity: Vector2 = Vector2.ZERO
 var follow_target: Node2D
 var _last_direction: Vector2 = Vector2.LEFT
+var _command_mode: String = "follow"
+var _stay_position: Vector2 = Vector2.ZERO
 
 func configure(target: Node2D) -> void:
     follow_target = target
+    _command_mode = "follow"
+
+
+func command_follow() -> void:
+    _command_mode = "follow"
+    if is_instance_valid(follow_target):
+        _last_direction = (global_position - follow_target.global_position).normalized()
+
+
+func command_stay() -> void:
+    _command_mode = "stay"
+    _stay_position = global_position
+    velocity = Vector2.ZERO
+
+
+func command_come() -> void:
+    # Podejdź do Rudiego, a następnie automatycznie wróć do podążania.
+    _command_mode = "come"
 
 func _process(delta: float) -> void:
+    if _command_mode == "stay":
+        velocity = Vector2.ZERO
+        global_position = _stay_position
+        return
     if not is_instance_valid(follow_target):
         velocity = Vector2.ZERO
         return
@@ -43,6 +67,8 @@ func _process(delta: float) -> void:
 
     if distance < 8.0:
         velocity = velocity.move_toward(Vector2.ZERO, acceleration * delta)
+        if _command_mode == "come":
+            _command_mode = "follow"
     else:
         var desired_speed := minf(follow_speed, distance * 3.5)
         var desired_velocity := offset.normalized() * desired_speed

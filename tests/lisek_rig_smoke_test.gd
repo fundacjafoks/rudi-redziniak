@@ -45,7 +45,7 @@ func _run_test() -> void:
 		animation_player.play(animation_name)
 		await create_timer(0.08).timeout
 
-	player.queue_free()
+	player.free()
 	await process_frame
 
 	# Najważniejsze: uruchom rzeczywistą scenę gry i sprawdź,
@@ -56,6 +56,7 @@ func _run_test() -> void:
 		return
 
 	var game := main_packed.instantiate() as Node2D
+	main_packed = null
 	if game == null:
 		_fail("Główna scena gry nie tworzy Node2D.")
 		return
@@ -109,7 +110,18 @@ func _run_test() -> void:
 		return
 
 	# Zwolnij scenę gry przed końcem testu, aby renderer i fonty nie zgłaszały wycieków RID/ObjectDB.
-	game.queue_free()
+	game.free()
+	# Zwolnij również lokalne referencje do scen i obiektów zasobów przed
+	# zakończeniem SceneTree. W przeciwnym razie cache PackedScene/tekstur
+	# pozostaje osiągalny podczas końcowego raportu RID w trybie --script.
+	main_rig = null
+	main_player = null
+	main_animation_player = null
+	game = null
+	rig = null
+	animation_player = null
+	player = null
+	packed = null
 	await process_frame
 	await process_frame
 

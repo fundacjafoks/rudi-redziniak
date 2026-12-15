@@ -70,17 +70,22 @@ func unequip_slot(character_id: String, slot: String) -> bool:
     var current: Dictionary = equipped_by_character[character_id]
     if not current.has(slot):
         return false
+    var item_id := str(current[slot])
+    var definition: Dictionary = item_catalog.get(item_id, {})
     current.erase(slot)
     equipped_by_character[character_id] = current
     if _rigs.has(character_id):
         var rig: Node = (_rigs[character_id] as WeakRef).get_ref()
         if is_instance_valid(rig):
-            var overlay := rig.get_node_or_null(OVERLAY_PREFIX + slot)
-            if overlay != null:
-                # queue_free() usuwa węzeł dopiero pod koniec klatki.
-                # Odłączamy go od razu, aby slot natychmiast był pusty.
-                overlay.get_parent().remove_child(overlay)
-                overlay.queue_free()
+            var bone_path := str(definition.get("bone_path", ""))
+            var bone := rig.get_node_or_null(bone_path) if not bone_path.is_empty() else null
+            if bone != null:
+                var overlay := bone.get_node_or_null(OVERLAY_PREFIX + slot)
+                if overlay != null:
+                    # Nakładka jest dzieckiem kości, nie głównego rigu.
+                    # Odłączamy ją synchronicznie, a następnie zwalniamy.
+                    bone.remove_child(overlay)
+                    overlay.queue_free()
     save_wardrobe()
     wardrobe_changed.emit(character_id)
     return true

@@ -60,7 +60,8 @@ func _run_test() -> void:
 		return
 	quest_manager.set("_recent_by_resident", {"myszka_tedi": "tedi_apple"})
 	game_state.call("reset_demo")
-	if not (quest_manager.get("_recent_by_resident") as Dictionary).is_empty():
+	var recent_quest_history: Dictionary = quest_manager.get("_recent_by_resident")
+	if not recent_quest_history.is_empty():
 		_fail("Reset nowej gry nie wyczyścił historii szablonów zadań.")
 		return
 	if int(progression_manager.call("get_total_experience")) != 0:

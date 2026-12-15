@@ -32,7 +32,9 @@ func _initialize() -> void:
         manager.free()
         quit(1)
         return
-    if manager.get_stat("missions_completed") != 1 or manager.get_stat("daily_missions_completed") != 1:
+    # Migracja wcześniejszego postępu dodała już 4 ukończone misje Tediego.
+    # Jedna nowa misja dzienna zwiększa licznik łączny do 5, a dzienny do 1.
+    if manager.get_stat("missions_completed") != 5 or manager.get_stat("daily_missions_completed") != 1:
         push_error("Licznik wykonanych misji jest niepoprawny lub nie jest odporny na duplikaty.")
         manager.free()
         quit(1)

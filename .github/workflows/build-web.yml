@@ -76,6 +76,12 @@ jobs:
           set -euo pipefail
           bash scripts/ci/run_godot_smoke_test.sh res://tests/lisek_rig_smoke_test.gd LISEK_RIG_SMOKE_TEST_OK lisek-rig-test.log
 
+      - name: Smoke-test rigs and animations of all animals
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ci/run_godot_smoke_test.sh res://tests/all_animal_rigs_smoke_test.gd ALL_ANIMAL_RIGS_SMOKE_TEST_OK all-animal-rigs-test.log
+
       - name: Smoke-test resident dialogue responses
         shell: bash
         run: |

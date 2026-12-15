@@ -21,34 +21,42 @@ func _run_test() -> void:
 
 	# Zadania mieszkańców z odwiedzanych regionów muszą się dopisywać,
 	# a rozpoczęte zadanie nie może zniknąć po wejściu do kolejnego regionu.
-	var saved_daily_quests: Dictionary = GameState.daily_quests.duplicate(true)
-	var saved_daily_quest_date := GameState.daily_quest_date
+	var game_state := root.get_node_or_null("GameState")
+	if game_state == null:
+		_fail("Brak autoloadu GameState w teście zadań dziennych.")
+		return
+	var saved_daily_quests: Dictionary = (game_state.get("daily_quests") as Dictionary).duplicate(true)
+	var saved_daily_quest_date := str(game_state.get("daily_quest_date"))
 	var resident_a := "smoke_region_a:fox:1"
 	var resident_b := "smoke_region_b:owl:1"
-	GameState.daily_quests.clear()
-	GameState.daily_quest_date = ""
-	GameState.ensure_daily_quests("smoke-day-1", [resident_a], {
+	game_state.set("daily_quests", {})
+	game_state.set("daily_quest_date", "")
+	game_state.call("ensure_daily_quests", "smoke-day-1", [resident_a], {
 		resident_a: [{"title": "Zadanie A", "item": "DREWNO"}]
 	})
-	var quest_a: Dictionary = GameState.daily_quests.get(resident_a, {})
+	var daily_quests: Dictionary = game_state.get("daily_quests")
+	var quest_a: Dictionary = daily_quests.get(resident_a, {})
 	quest_a["status"] = "started"
-	GameState.daily_quests[resident_a] = quest_a
-	GameState.ensure_daily_quests("smoke-day-1", [resident_b], {
+	daily_quests[resident_a] = quest_a
+	game_state.set("daily_quests", daily_quests)
+	game_state.call("ensure_daily_quests", "smoke-day-1", [resident_b], {
 		resident_b: [{"title": "Zadanie B", "item": "KSIĄŻKA"}]
 	})
-	if not GameState.daily_quests.has(resident_a) or not GameState.daily_quests.has(resident_b) or str(GameState.daily_quests[resident_a].get("status", "")) != "started":
+	daily_quests = game_state.get("daily_quests")
+	if not daily_quests.has(resident_a) or not daily_quests.has(resident_b) or str(daily_quests[resident_a].get("status", "")) != "started":
 		_fail("Dodanie zadań nowego regionu usunęło lub zresetowało wcześniejsze zadanie.")
 		return
-	GameState.ensure_daily_quests("smoke-day-2", [resident_a, resident_b], {
+	game_state.call("ensure_daily_quests", "smoke-day-2", [resident_a, resident_b], {
 		resident_a: [{"title": "Nowe zadanie A", "item": "DESKI"}],
 		resident_b: [{"title": "Nowe zadanie B", "item": "MAPA"}]
 	})
-	if str(GameState.daily_quests[resident_a].get("status", "")) != "available" or str(GameState.daily_quests[resident_b].get("status", "")) != "available":
+	daily_quests = game_state.get("daily_quests")
+	if str(daily_quests[resident_a].get("status", "")) != "available" or str(daily_quests[resident_b].get("status", "")) != "available":
 		_fail("Zmiana dnia nie odświeżyła zadań mieszkańców.")
 		return
-	GameState.daily_quests = saved_daily_quests
-	GameState.daily_quest_date = saved_daily_quest_date
-	GameState.save_game()
+	game_state.set("daily_quests", saved_daily_quests)
+	game_state.set("daily_quest_date", saved_daily_quest_date)
+	game_state.call("save_game")
 
 	var terrain: Array = []
 	for y in range(16):

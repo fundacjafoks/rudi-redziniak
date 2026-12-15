@@ -135,28 +135,40 @@ func sleep_until_morning() -> void:
     state_changed.emit()
 
 func ensure_daily_quests(day_key: String, ids: Array, templates: Dictionary) -> void:
-    if daily_quest_date == day_key and not daily_quests.is_empty():
+    if day_key.is_empty():
         return
     var previous_quests: Dictionary = daily_quests.duplicate(true)
-    daily_quest_date = day_key
-    daily_quests.clear()
-    for cid in ids:
-        var options: Array = templates.get(cid, [])
+    var changed := false
+    if daily_quest_date != day_key:
+        daily_quests.clear()
+        daily_quest_date = day_key
+        changed = true
+
+    # Dodawaj zadania dla kolejnych odwiedzanych regionów, nie kasując
+    # zadań mieszkańców z regionów już poznanych tego samego dnia.
+    for raw_id in ids:
+        var resident_id := str(raw_id)
+        if resident_id.is_empty() or daily_quests.has(resident_id):
+            continue
+        var options: Array = templates.get(resident_id, [])
         if options.is_empty():
             continue
         var rng := RandomNumberGenerator.new()
-        rng.seed = absi(hash(day_key + ":" + str(cid)))
+        rng.seed = absi(hash(day_key + ":" + resident_id))
         var selected_index := rng.randi_range(0, options.size() - 1)
-        if options.size() > 1 and previous_quests.has(cid):
-            var previous: Dictionary = previous_quests[cid]
+        if options.size() > 1 and previous_quests.has(resident_id):
+            var previous: Dictionary = previous_quests[resident_id]
             if str(options[selected_index].get("title", "")) == str(previous.get("title", "")):
                 selected_index = (selected_index + 1) % options.size()
         var quest: Dictionary = options[selected_index].duplicate(true)
         quest["status"] = "available"
         quest["collected"] = false
-        daily_quests[str(cid)] = quest
-    save_game()
-    state_changed.emit()
+        daily_quests[resident_id] = quest
+        changed = true
+
+    if changed:
+        save_game()
+        state_changed.emit()
 
 func get_daily_quest(cid: String) -> Dictionary:
     return daily_quests.get(cid, {}).duplicate(true)

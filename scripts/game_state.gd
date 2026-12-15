@@ -447,5 +447,6 @@ func reset_demo() -> void:
     # Zegar systemowy i jego zabezpieczenie pozostają nietknięte.
     CharacterProgressionManager.reset_progress_for_new_game()
     NeedsManager.reset_needs()
+    QuestManager.reset_runtime_state()
     save_game()
     state_changed.emit()

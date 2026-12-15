@@ -409,12 +409,17 @@ func _get_character_size_factor(character_id: String) -> float:
 
 
 func _on_world_region_attached(region_renderer: Node2D, region_data: Dictionary, coordinate: Vector2i) -> void:
-    var region_id := str(region_data.get("region_id", ""))
-    if not region_id.is_empty():
-        CharacterProgressionManager.award_experience(10, "region_discovery:" + region_id)
-        StatsManager.record_stat("regions_discovered", 1, "region:" + region_id)
-        CharacterProgressionManager.add_skill_experience("rudi", "navigation", 10, "region_discovery:" + region_id)
+    # Samo załadowanie renderera nie oznacza odkrycia regionu.
+    # Streaming wczytuje także sąsiednie regiony, zanim Rudi do nich dotrze.
     _build_animal_friends(region_data, region_renderer, coordinate)
+
+func _record_region_discovery(region_id: String) -> void:
+    if region_id.is_empty():
+        return
+    var reward_id := "region_discovery:" + region_id
+    CharacterProgressionManager.award_experience(10, reward_id)
+    StatsManager.record_stat("regions_discovered", 1, "region:" + region_id)
+    CharacterProgressionManager.add_skill_experience("rudi", "navigation", 10, reward_id)
 
 func _on_player_chunk_changed(coordinate: Vector2i) -> void:
     # Tylko wędrowcy w regionie Rudiego mają aktywne rigi i proces ruchu.
@@ -462,6 +467,7 @@ func _on_player_chunk_changed(coordinate: Vector2i) -> void:
     if is_instance_valid(current_renderer):
         var current_data: Variant = current_renderer.get("region_data")
         if current_data is Dictionary:
+            _record_region_discovery(str(current_data.get("region_id", "")))
             _build_animal_friends(current_data, current_renderer, coordinate, true)
 
 func _get_player_region_coordinate() -> Vector2i:

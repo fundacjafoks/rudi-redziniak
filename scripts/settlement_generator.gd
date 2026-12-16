@@ -52,13 +52,31 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 	var homes: Array = []
 	var workplaces: Array = []
 	for building in buildings:
-		var kind := str(building.get("type", ""))
-		if kind == "house":
-			homes.append(building)
-		elif kind in ["workshop", "shop", "farm", "inn"]:
+		if str(building.get("type", "")) == "house":
+			if not building.has("visual_variant"):
+				var styles := ["resident_house_small", "resident_house_medium", "resident_house_large"]
+				var style_index := posmod(int(hash(str(building.get("building_id", "")))), styles.size())
+				building["visual_variant"] = styles[style_index]
+				building["household_capacity"] = int(building.get("household_capacity", 4))
+				changed = true
+		elif str(building.get("type", "")) in ["workshop", "shop", "farm", "inn"]:
 			workplaces.append(building)
-
-	var home_index := 0
+		if str(building.get("type", "")) == "house":
+			homes.append(building)
+	var family_home_ids: Dictionary = {}
+	var next_home_index := 0
+	for resident_data in residents:
+		if str(resident_data.get("resident_type", "settler")) != "settler":
+			continue
+		var existing_home_id := str(resident_data.get("home_building_id", ""))
+		if existing_home_id.is_empty():
+			continue
+		var existing_family_id := str(resident_data.get("family_id", resident_data.get("resident_id", "")))
+		for existing_home in homes:
+			if str(existing_home.get("building_id", "")) == existing_home_id:
+				family_home_ids[existing_family_id] = existing_home
+				break
+	next_home_index = family_home_ids.size()
 	for index in range(residents.size()):
 		var resident: Dictionary = residents[index].duplicate(true)
 		if not resident.has("occupation") or str(resident.get("occupation", "")).is_empty():
@@ -85,12 +103,19 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 			resident["travel_mode"] = "roam_region"
 		else:
 			if not resident.has("home_building_id") or str(resident.get("home_building_id", "")).is_empty():
-				if home_index < homes.size():
-					var home: Dictionary = homes[home_index]
-					resident["home_building_id"] = str(home.get("building_id", ""))
-					resident["home_cell"] = _get_access_cell(home, terrain)
+				var family_id := str(resident.get("family_id", resident.get("resident_id", index)))
+				if family_home_ids.has(family_id):
+					var family_home: Dictionary = family_home_ids[family_id]
+					resident["home_building_id"] = str(family_home.get("building_id", ""))
+					resident["home_cell"] = _get_access_cell(family_home, terrain)
 					resident.erase("position")
-					home_index += 1
+				elif next_home_index < homes.size():
+					var assigned_home: Dictionary = homes[next_home_index]
+					next_home_index += 1
+					family_home_ids[family_id] = assigned_home
+					resident["home_building_id"] = str(assigned_home.get("building_id", ""))
+					resident["home_cell"] = _get_access_cell(assigned_home, terrain)
+					resident.erase("position")
 				else:
 					# Bez wolnego domu postać staje się wędrowcem, a nie bezdomnym osadnikiem.
 					resident["resident_type"] = "traveler"
@@ -144,11 +169,12 @@ static func _generate_buildings(region_id: String, terrain: Array, residents: Ar
 	if target_count == 0:
 		return []
 
+	var house_styles := ["resident_house_small", "resident_house_medium", "resident_house_large"]
 	var definitions := [
-		{"type": "house", "name": "Dom mieszkańca", "size": [2, 2]},
+		{"type": "house", "visual_variant": house_styles[rng.randi_range(0, 2)], "name": "Dom mieszkańca", "size": [2, 2], "capacity": 4},
 		{"type": "workshop", "name": "Warsztat", "size": [3, 2]},
 		{"type": "shop", "name": "Sklepik", "size": [2, 2]},
-		{"type": "house", "name": "Dom mieszkańca", "size": [2, 2]},
+		{"type": "house", "visual_variant": house_styles[rng.randi_range(0, 2)], "name": "Dom mieszkańca", "size": [2, 2], "capacity": 4},
 		{"type": "farm", "name": "Gospodarstwo", "size": [3, 2]},
 		{"type": "inn", "name": "Karczma", "size": [3, 2]}
 	]
@@ -200,7 +226,7 @@ static func _generate_buildings(region_id: String, terrain: Array, residents: Ar
 			for y in range(int(size[1])):
 				for x in range(int(size[0])):
 					occupied.append(Vector2i(candidate.x + x, candidate.y + y))
-			result.append({
+			var building_data := {
 				"building_id": region_id + ":building:" + str(result.size()),
 				"type": str(definition["type"]),
 				"name": str(definition["name"]),
@@ -208,7 +234,11 @@ static func _generate_buildings(region_id: String, terrain: Array, residents: Ar
 				"size": size.duplicate(),
 				"level": 1,
 				"built": true
-			})
+			}
+			if definition.has("visual_variant"):
+				building_data["visual_variant"] = str(definition["visual_variant"])
+				building_data["household_capacity"] = int(definition.get("capacity", 4))
+			result.append(building_data)
 			placed = true
 			break
 		if not placed:

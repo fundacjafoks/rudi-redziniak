@@ -8,6 +8,9 @@ const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water", "building"]
 const BUILDING_TEXTURES := {
 	"house": preload("res://assets/world/buildings/cottage.svg"),
+	"resident_house_small": preload("res://assets/world/buildings/resident_house_small.svg"),
+	"resident_house_medium": preload("res://assets/world/buildings/resident_house_medium.svg"),
+	"resident_house_large": preload("res://assets/world/buildings/resident_house_large.svg"),
 	"cottage": preload("res://assets/world/buildings/cottage.svg"),
 	"workshop": preload("res://assets/world/buildings/workshop.svg"),
 	"shop": preload("res://assets/world/buildings/shop.svg"),
@@ -106,7 +109,9 @@ func _build_generated_buildings() -> void:
 		building.set_meta("building_name", str(building_data.get("name", "Budynek")))
 
 		var kind := str(building_data.get("type", "house"))
-		var texture: Texture2D = BUILDING_TEXTURES.get(kind, BUILDING_TEXTURES["cottage"])
+		var visual_variant := str(building_data.get("visual_variant", ""))
+		var texture_key := visual_variant if not visual_variant.is_empty() else kind
+		var texture: Texture2D = BUILDING_TEXTURES.get(texture_key, BUILDING_TEXTURES.get(kind, BUILDING_TEXTURES["cottage"]))
 		var fit_scale := minf(width / texture.get_width(), height / texture.get_height())
 		var sprite := Sprite2D.new()
 		sprite.name = "BuildingSprite"

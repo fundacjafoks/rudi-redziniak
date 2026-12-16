@@ -1,9 +1,10 @@
 extends Control
-## Menu główne gry. START wczytuje zapis, a reset wymaga osobnego potwierdzenia.
+## Menu główne gry. Zachowuje dotychczasowe zasady zapisu, resetu i wyjścia.
 
 const GAME_SCENE := "res://scenes/main.tscn"
 const CHARACTER_PROGRESS_PATH := "user://rudi_character_progress.json"
-const GAME_LOGO_PATH := "res://icon.png"
+const BACKGROUND_PATH := "res://assets/ui/menu/menu_background.svg"
+const RUDI_PORTRAIT_PATH := "res://assets/characters/lisek/portraits/rudi_portrait.png"
 
 var status_label: Label
 var start_dialog: ConfirmationDialog
@@ -16,79 +17,150 @@ func _ready() -> void:
 func _build_menu() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-    var background := ColorRect.new()
-    background.color = Color("#263f32")
+    var background := TextureRect.new()
+    if ResourceLoader.exists(BACKGROUND_PATH):
+        background.texture = load(BACKGROUND_PATH) as Texture2D
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    background.stretch_mode = TextureRect.STRETCH_SCALE
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(background)
 
-    var glow := ColorRect.new()
-    glow.color = Color("#3d6046")
-    glow.anchor_left = 0.08
-    glow.anchor_top = 0.08
-    glow.anchor_right = 0.92
-    glow.anchor_bottom = 0.92
-    background.add_child(glow)
+    var shade := ColorRect.new()
+    shade.color = Color(0.06, 0.12, 0.08, 0.25)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(shade)
 
-    var center := CenterContainer.new()
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(center)
+    var margin := MarginContainer.new()
+    margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    margin.add_theme_constant_override("margin_left", 28)
+    margin.add_theme_constant_override("margin_right", 28)
+    margin.add_theme_constant_override("margin_top", 20)
+    margin.add_theme_constant_override("margin_bottom", 20)
+    add_child(margin)
 
-    var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(430, 0)
-    var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = Color("#f4eddd")
-    panel_style.border_color = Color("#d2b783")
-    panel_style.set_border_width_all(3)
-    panel_style.set_corner_radius_all(20)
-    panel_style.content_margin_left = 30
-    panel_style.content_margin_right = 30
-    panel_style.content_margin_top = 24
-    panel_style.content_margin_bottom = 24
-    panel.add_theme_stylebox_override("panel", panel_style)
-    center.add_child(panel)
+    var layout := HBoxContainer.new()
+    layout.add_theme_constant_override("separation", 24)
+    margin.add_child(layout)
 
-    var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 14)
-    panel.add_child(column)
-
-    _add_game_logo(column)
+    var hero := VBoxContainer.new()
+    hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    hero.size_flags_stretch_ratio = 1.25
+    hero.alignment = BoxContainer.ALIGNMENT_CENTER
+    hero.add_theme_constant_override("separation", 8)
+    layout.add_child(hero)
 
     var title := Label.new()
-    title.text = "RUDI RĘDZINIAK"
+    title.text = "Rudi Rędziniak"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 30)
-    title.add_theme_color_override("font_color", Color("#68472d"))
-    column.add_child(title)
+    title.add_theme_font_size_override("font_size", 42)
+    title.add_theme_color_override("font_color", Color("#fff1b8"))
+    title.add_theme_color_override("font_shadow_color", Color("#54351f"))
+    title.add_theme_constant_override("shadow_offset_x", 3)
+    title.add_theme_constant_override("shadow_offset_y", 4)
+    hero.add_child(title)
 
     var subtitle := Label.new()
-    subtitle.text = "i Lisek z Rędzin • Wersja 0.2.0"
+    subtitle.text = "i Lisek z Rędzin"
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 17)
-    subtitle.add_theme_color_override("font_color", Color("#65734e"))
-    column.add_child(subtitle)
+    subtitle.add_theme_font_size_override("font_size", 20)
+    subtitle.add_theme_color_override("font_color", Color("#ffffff"))
+    hero.add_child(subtitle)
 
-    column.add_child(HSeparator.new())
+    var portrait := TextureRect.new()
+    if ResourceLoader.exists(RUDI_PORTRAIT_PATH):
+        portrait.texture = load(RUDI_PORTRAIT_PATH) as Texture2D
+    else:
+        portrait.texture = load("res://icon.png") as Texture2D
+    portrait.custom_minimum_size = Vector2(260, 300)
+    portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    hero.add_child(portrait)
 
-    var start_button := _make_menu_button("▶  START", Color("#47764a"))
+    var edition := Label.new()
+    edition.text = "EDUKACYJNA PRZYGODA • WERSJA 0.2.0"
+    edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    edition.add_theme_font_size_override("font_size", 13)
+    edition.add_theme_color_override("font_color", Color("#fff7d9"))
+    hero.add_child(edition)
+
+    var menu_panel := PanelContainer.new()
+    menu_panel.custom_minimum_size = Vector2(350, 0)
+    menu_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.20, 0.13, 0.08, 0.88)
+    panel_style.border_color = Color("#d9b477")
+    panel_style.set_border_width_all(4)
+    panel_style.set_corner_radius_all(22)
+    panel_style.content_margin_left = 20
+    panel_style.content_margin_right = 20
+    panel_style.content_margin_top = 24
+    panel_style.content_margin_bottom = 24
+    menu_panel.add_theme_stylebox_override("panel", panel_style)
+    layout.add_child(menu_panel)
+
+    var buttons := VBoxContainer.new()
+    buttons.add_theme_constant_override("separation", 16)
+    menu_panel.add_child(buttons)
+
+    var start_button := _make_menu_button("▶   START", Color("#3d963e"))
     start_button.pressed.connect(_on_start_pressed)
-    column.add_child(start_button)
+    buttons.add_child(start_button)
 
-    var reset_button := _make_menu_button("↻  RESETUJ I ZACZNIJ OD NOWA", Color("#a66b35"))
+    var reset_button := _make_menu_button("⟳   RESETUJ I ZACZNIJ OD NOWA", Color("#287fbd"))
+    reset_button.add_theme_font_size_override("font_size", 16)
     reset_button.pressed.connect(_on_reset_pressed)
-    column.add_child(reset_button)
+    buttons.add_child(reset_button)
 
-    var exit_button := _make_menu_button("EXIT", Color("#80504a"))
+    var exit_button := _make_menu_button("⇥   WYJDŹ", Color("#b94332"))
     exit_button.pressed.connect(_on_exit_pressed)
-    column.add_child(exit_button)
+    buttons.add_child(exit_button)
 
     status_label = Label.new()
     status_label.text = "Postępy zapisują się na tym urządzeniu."
     status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     status_label.add_theme_font_size_override("font_size", 12)
-    status_label.add_theme_color_override("font_color", Color("#6f6658"))
-    column.add_child(status_label)
+    status_label.add_theme_color_override("font_color", Color("#fff1d2"))
+    buttons.add_child(status_label)
 
+    _build_dialogs()
+
+func _make_menu_button(caption: String, button_color: Color) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(300, 68)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size", 21)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = button_color
+    normal.border_color = Color("#f1d49a")
+    normal.set_border_width_all(3)
+    normal.set_corner_radius_all(15)
+    normal.shadow_color = Color(0, 0, 0, 0.35)
+    normal.shadow_size = 5
+    normal.shadow_offset = Vector2(0, 3)
+    normal.content_margin_left = 12
+    normal.content_margin_right = 12
+    normal.content_margin_top = 10
+    normal.content_margin_bottom = 10
+    button.add_theme_stylebox_override("normal", normal)
+    var hover := normal.duplicate()
+    hover.bg_color = button_color.lightened(0.16)
+    button.add_theme_stylebox_override("hover", hover)
+    var pressed := normal.duplicate()
+    pressed.bg_color = button_color.darkened(0.18)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_color_override("font_color", Color.WHITE)
+    button.add_theme_color_override("font_hover_color", Color("#fff4c9"))
+    button.add_theme_color_override("font_pressed_color", Color.WHITE)
+    return button
+
+func _build_dialogs() -> void:
     start_dialog = ConfirmationDialog.new()
     start_dialog.title = "Wczytać zapisane postępy?"
     start_dialog.dialog_text = "Znaleziono zapisane postępy Rudiego.\n\nWybranie START wczyta poprzedni zapis gry z tego urządzenia. Nie usunie Twoich postępów."
@@ -109,45 +181,6 @@ func _build_menu() -> void:
     exit_dialog.title = "Wyjście z gry"
     exit_dialog.dialog_text = "Możesz bezpiecznie zamknąć okno lub kartę gry."
     add_child(exit_dialog)
-
-func _add_game_logo(parent: VBoxContainer) -> void:
-    if ResourceLoader.exists(GAME_LOGO_PATH):
-        var logo_texture := load(GAME_LOGO_PATH) as Texture2D
-        if logo_texture != null:
-            var logo := TextureRect.new()
-            logo.texture = logo_texture
-            logo.custom_minimum_size = Vector2(150, 150)
-            logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-            logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-            logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-            logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-            parent.add_child(logo)
-            return
-
-    # Awaryjny znak, gdyby zasób logo nie był dostępny w eksporcie.
-    var mascot := Label.new()
-    mascot.text = "🦊"
-    mascot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    mascot.add_theme_font_size_override("font_size", 62)
-    parent.add_child(mascot)
-
-func _make_menu_button(caption: String, button_color: Color) -> Button:
-    var button := Button.new()
-    button.text = caption
-    button.custom_minimum_size = Vector2(350, 54)
-    button.add_theme_font_size_override("font_size", 19)
-    var normal := StyleBoxFlat.new()
-    normal.bg_color = button_color
-    normal.set_corner_radius_all(10)
-    normal.content_margin_top = 8
-    normal.content_margin_bottom = 8
-    button.add_theme_stylebox_override("normal", normal)
-    var hover := normal.duplicate()
-    hover.bg_color = button_color.lightened(0.13)
-    button.add_theme_stylebox_override("hover", hover)
-    button.add_theme_color_override("font_color", Color.WHITE)
-    button.add_theme_color_override("font_hover_color", Color.WHITE)
-    return button
 
 func _on_start_pressed() -> void:
     if FileAccess.file_exists(GameState.SAVE_PATH):

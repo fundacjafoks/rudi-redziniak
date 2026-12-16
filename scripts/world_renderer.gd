@@ -175,6 +175,22 @@ func _draw() -> void:
 		var row: Array = terrain[y]
 		for x in range(row.size()):
 			_draw_tile(Vector2(x * TILE_SIZE, y * TILE_SIZE), str(row[x]))
+	if str(region_data.get("region_id", "")) == "redziny_start":
+		_draw_starting_grove()
+
+func _draw_starting_grove() -> void:
+	# Drzewa dekoracyjne przy polanie startowej są widoczne od pierwszej
+	# klatki, nawet jeśli zapis regionu pochodzi ze starszej wersji generatora.
+	var placements := [
+		Vector2(0.5, 3.2), Vector2(1.4, 6.8),
+		Vector2(8.7, 3.0), Vector2(9.8, 6.9),
+		Vector2(3.0, 1.2), Vector2(6.7, 1.0)
+	]
+	for index in range(placements.size()):
+		var texture: Texture2D = TREE_TEXTURES[index % TREE_TEXTURES.size()]
+		var center: Vector2 = placements[index] * TILE_SIZE
+		var size := Vector2(70.0, 86.0)
+		draw_texture_rect(texture, Rect2(center - Vector2(size.x * 0.5, size.y * 0.78), size), false)
 
 func _draw_tile(origin: Vector2, terrain: String) -> void:
 	var x := int(round(origin.x / TILE_SIZE))

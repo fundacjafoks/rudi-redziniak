@@ -254,7 +254,7 @@ func _daily_quest_templates(region_data: Dictionary = {}) -> Dictionary:
 func _build_world() -> void:
     # Przy wejściu do gry generujemy region automatycznie.
     # Pula mieszkańców jest wspólna dla świata, ale w pojedynczym regionie
-    # generator umieszcza maksymalnie dwie postacie.
+    # generator umieszcza mieszkańców regionu startowego w zasięgu kamery.
     var resident_pool: Array[String] = []
     for character in CHARACTER_CATALOG.list_characters():
         var character_id := str(character.get("id", ""))
@@ -366,7 +366,7 @@ func _build_resident() -> void:
     resident.set_script(TEDI_COMPANION_CONTROLLER)
     # Tedi czeka w oddalonej części regionu startowego. Nie podąża za
     # Rudim, dopóki gracz nie wykona jej pierwszego zadania.
-    resident.position = Vector2(1120, 760)
+    resident.position = Vector2(390, 320)
     # Samo odblokowanie Tedi jako przyjaciółki nie uruchamia podążania.
     # Towarzyszką zostaje dopiero po wybraniu komendy w rozmowie.
     resident.z_index = 2

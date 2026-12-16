@@ -3,6 +3,7 @@ extends Control
 
 const GAME_SCENE := "res://scenes/main.tscn"
 const CHARACTER_PROGRESS_PATH := "user://rudi_character_progress.json"
+const GAME_LOGO_PATH := "res://icon.png"
 
 var status_label: Label
 var start_dialog: ConfirmationDialog
@@ -50,11 +51,7 @@ func _build_menu() -> void:
     column.add_theme_constant_override("separation", 14)
     panel.add_child(column)
 
-    var mascot := Label.new()
-    mascot.text = "🦊"
-    mascot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    mascot.add_theme_font_size_override("font_size", 62)
-    column.add_child(mascot)
+    _add_game_logo(column)
 
     var title := Label.new()
     title.text = "RUDI RĘDZINIAK"
@@ -112,6 +109,27 @@ func _build_menu() -> void:
     exit_dialog.title = "Wyjście z gry"
     exit_dialog.dialog_text = "Możesz bezpiecznie zamknąć okno lub kartę gry."
     add_child(exit_dialog)
+
+func _add_game_logo(parent: VBoxContainer) -> void:
+    if ResourceLoader.exists(GAME_LOGO_PATH):
+        var logo_texture := load(GAME_LOGO_PATH) as Texture2D
+        if logo_texture != null:
+            var logo := TextureRect.new()
+            logo.texture = logo_texture
+            logo.custom_minimum_size = Vector2(150, 150)
+            logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+            logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+            logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+            logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            parent.add_child(logo)
+            return
+
+    # Awaryjny znak, gdyby zasób logo nie był dostępny w eksporcie.
+    var mascot := Label.new()
+    mascot.text = "🦊"
+    mascot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    mascot.add_theme_font_size_override("font_size", 62)
+    parent.add_child(mascot)
 
 func _make_menu_button(caption: String, button_color: Color) -> Button:
     var button := Button.new()

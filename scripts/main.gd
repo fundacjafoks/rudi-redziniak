@@ -1088,17 +1088,29 @@ func _refresh_inventory() -> void:
 func _create_item_icon(item_id: String, icon_size: Vector2 = Vector2(48, 48)) -> Control:
     var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
     var icon_value: Variant = item_data.get("icon", null)
-    if icon_value is Texture2D:
+    var icon_texture: Texture2D = icon_value as Texture2D
+    if icon_texture == null and icon_value is String and FileAccess.file_exists(str(icon_value)):
+        var svg_image := Image.new()
+        var svg_error: Error = svg_image.load_svg_from_string(FileAccess.get_file_as_string(str(icon_value)), 2.0)
+        if svg_error == OK:
+            icon_texture = ImageTexture.create_from_image(svg_image)
+    if icon_texture == null:
+        var category := str(item_data.get("category", "other"))
+        var category_icon := str(ITEM_CATALOG.get_category(category).get("icon", ""))
+        if not category_icon.is_empty() and FileAccess.file_exists(category_icon):
+            var category_image := Image.new()
+            if category_image.load_svg_from_string(FileAccess.get_file_as_string(category_icon), 1.0) == OK:
+                icon_texture = ImageTexture.create_from_image(category_image)
+    if icon_texture != null:
         var texture_rect := TextureRect.new()
-        texture_rect.texture = icon_value
+        texture_rect.texture = icon_texture
         texture_rect.custom_minimum_size = icon_size
         texture_rect.size = icon_size
         texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         return texture_rect
     var fallback := Label.new()
-    var category := str(item_data.get("category", "other"))
-    fallback.text = str(icon_value) if icon_value != null else str(ITEM_CATALOG.get_category(category).get("icon", "✨"))
+    fallback.text = "✦"
     fallback.custom_minimum_size = icon_size
     fallback.add_theme_font_size_override("font_size", int(icon_size.y * 0.62))
     fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

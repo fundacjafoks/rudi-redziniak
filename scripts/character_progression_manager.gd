@@ -29,6 +29,15 @@ var player_progress: Dictionary = {
 func _ready() -> void:
 	_load_progress()
 
+func _game_state() -> Variant:
+	# Odwołanie przez ścieżkę runtime pozwala także preładować menedżer w testach --script,
+	# gdzie autoloady nie są rejestrowane jako identyfikatory kompilatora.
+	return get_node_or_null("/root/GameState")
+
+func _game_clock() -> Variant:
+	# Autoload pobierany w runtime, aby skrypt dało się kompilować w testach --script.
+	return get_node_or_null("/root/GameClock")
+
 func get_class_definitions() -> Dictionary:
 	return CATALOG.CLASS_DEFINITIONS.duplicate(true)
 
@@ -187,7 +196,7 @@ func add_skill_experience(character_id: String, skill_id: String, amount: int, s
 		player_progress["skill_experience"] = xp
 		_save_progress()
 	else:
-		var memory: Dictionary = GameState.resident_memories.get(character_id, {}).duplicate(true)
+		var memory: Dictionary = _game_state().resident_memories.get(character_id, {}).duplicate(true)
 		var skills: Dictionary = memory.get("skill_experience", {}).duplicate(true)
 		var resident_reward_ids: Dictionary = memory.get("skill_reward_ids", {}).duplicate(true)
 		var resident_used_ids: Array = resident_reward_ids.get(skill_id, []).duplicate()
@@ -201,8 +210,8 @@ func add_skill_experience(character_id: String, skill_id: String, amount: int, s
 			memory["skill_reward_ids"] = resident_reward_ids
 		skills[skill_id] = int(skills.get(skill_id, 0)) + amount
 		memory["skill_experience"] = skills
-		GameState.resident_memories[character_id] = memory
-		GameState.save_game()
+		_game_state().resident_memories[character_id] = memory
+		_game_state().save_game()
 	progression_changed.emit(character_id)
 	return get_skill_level(character_id, skill_id)
 
@@ -211,7 +220,7 @@ func get_skill_level(character_id: String, skill_id: String) -> int:
 	if character_id == "rudi":
 		xp = int(player_progress.get("skill_experience", {}).get(skill_id, 0))
 	else:
-		xp = int(GameState.resident_memories.get(character_id, {}).get("skill_experience", {}).get(skill_id, 0))
+		xp = int(_game_state().resident_memories.get(character_id, {}).get("skill_experience", {}).get(skill_id, 0))
 	var level := 0
 	for threshold in CATALOG.SKILL_XP_THRESHOLDS:
 		if xp >= int(threshold):
@@ -221,41 +230,41 @@ func get_skill_level(character_id: String, skill_id: String) -> int:
 func get_skill_experience(character_id: String, skill_id: String) -> int:
 	if character_id == "rudi":
 		return int(player_progress.get("skill_experience", {}).get(skill_id, 0))
-	return int(GameState.resident_memories.get(character_id, {}).get("skill_experience", {}).get(skill_id, 0))
+	return int(_game_state().resident_memories.get(character_id, {}).get("skill_experience", {}).get(skill_id, 0))
 
 func assign_profession(resident_id: String, profession_id: String) -> bool:
 	if resident_id.is_empty() or not CATALOG.PROFESSION_DEFINITIONS.has(profession_id):
 		return false
-	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var memory: Dictionary = _game_state().resident_memories.get(resident_id, {}).duplicate(true)
 	if str(memory.get("profession_id", "")) == profession_id:
 		return true
 	memory["profession_id"] = profession_id
 	memory["profession_xp"] = 0
 	memory["profession_rank"] = 1
 	memory["profession_reward_ids"] = []
-	GameState.resident_memories[resident_id] = memory
-	GameState.save_game()
+	_game_state().resident_memories[resident_id] = memory
+	_game_state().save_game()
 	profession_changed.emit(resident_id, profession_id, 1)
 	return true
 
 func ensure_resident_profession(resident_id: String, occupation: String) -> Dictionary:
 	if resident_id.is_empty():
 		return {}
-	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var memory: Dictionary = _game_state().resident_memories.get(resident_id, {}).duplicate(true)
 	var profession_id := str(memory.get("profession_id", ""))
 	if profession_id.is_empty():
 		profession_id = CATALOG.profession_id_for_occupation(occupation)
 		memory["profession_id"] = profession_id
 		memory["profession_xp"] = int(memory.get("profession_xp", 0))
 		memory["profession_rank"] = int(CATALOG.profession_rank_for_xp(int(memory["profession_xp"])).get("rank", 1))
-		GameState.resident_memories[resident_id] = memory
-		GameState.save_game()
+		_game_state().resident_memories[resident_id] = memory
+		_game_state().save_game()
 	return get_profession_data(resident_id)
 
 func add_profession_experience(resident_id: String, amount: int, source_id: String = "") -> int:
 	if resident_id.is_empty() or amount <= 0:
 		return 1
-	var memory: Dictionary = GameState.resident_memories.get(resident_id, {}).duplicate(true)
+	var memory: Dictionary = _game_state().resident_memories.get(resident_id, {}).duplicate(true)
 	var rewards: Array = memory.get("profession_reward_ids", []).duplicate()
 	if not source_id.is_empty():
 		if source_id in rewards:
@@ -270,20 +279,20 @@ func add_profession_experience(resident_id: String, amount: int, source_id: Stri
 	var new_rank := int(rank_data.get("rank", 1))
 	memory["profession_xp"] = total
 	memory["profession_rank"] = new_rank
-	GameState.resident_memories[resident_id] = memory
-	GameState.save_game()
+	_game_state().resident_memories[resident_id] = memory
+	_game_state().save_game()
 	if new_rank != old_rank:
 		profession_changed.emit(resident_id, str(memory.get("profession_id", "generalist")), new_rank)
 	progression_changed.emit(resident_id)
 	return new_rank
 
 func get_profession_data(resident_id: String) -> Dictionary:
-	var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+	var memory: Dictionary = _game_state().resident_memories.get(resident_id, {})
 	var resident_record: Dictionary = {}
 	var profession_id := str(memory.get("profession_id", ""))
 	if profession_id.is_empty():
-		for region_id in GameState.world_regions:
-			var region: Dictionary = GameState.world_regions[region_id]
+		for region_id in _game_state().world_regions:
+			var region: Dictionary = _game_state().world_regions[region_id]
 			for resident in region.get("residents", []):
 				if str(resident.get("resident_id", "")) == resident_id:
 					resident_record = resident
@@ -327,10 +336,10 @@ func train_resident(mentor_id: String, trainee_id: String, skill_id: String, amo
 	if mentor_id == "rudi":
 		training_amount = int(ceil(float(amount) * (1.0 + get_ability_effect("friend", "training_bonus"))))
 	add_skill_experience(trainee_id, skill_id, training_amount)
-	var trainee_memory: Dictionary = GameState.resident_memories.get(trainee_id, {}).duplicate(true)
-	trainee_memory["last_training"] = {"mentor_id": mentor_id, "skill_id": skill_id, "day": GameClock.day_key()}
-	GameState.resident_memories[trainee_id] = trainee_memory
-	GameState.save_game()
+	var trainee_memory: Dictionary = _game_state().resident_memories.get(trainee_id, {}).duplicate(true)
+	trainee_memory["last_training"] = {"mentor_id": mentor_id, "skill_id": skill_id, "day": _game_clock().day_key()}
+	_game_state().resident_memories[trainee_id] = trainee_memory
+	_game_state().save_game()
 	return true
 
 func has_ability(tree_id: String, ability_id: String) -> bool:
@@ -359,7 +368,7 @@ func can_work_in_building(resident_id: String, building_type: String) -> bool:
 func record_profession_work(resident_id: String, work_units: int = 1, source_id: String = "") -> int:
 	if resident_id.is_empty() or work_units <= 0:
 		return get_profession_rank(resident_id)
-	var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+	var memory: Dictionary = _game_state().resident_memories.get(resident_id, {})
 	var reward_ids: Array = memory.get("profession_reward_ids", [])
 	if not source_id.is_empty() and source_id in reward_ids:
 		return get_profession_rank(resident_id)
@@ -374,14 +383,14 @@ func get_building_workforce(region_id: String, building_id: String) -> Array[Dic
 	var result: Array[Dictionary] = []
 	if region_id.is_empty() or building_id.is_empty():
 		return result
-	var region := GameState.get_region(region_id)
+	var region: Dictionary = _game_state().get_region(region_id)
 	for resident in region.get("residents", []):
 		if str(resident.get("work_building_id", "")) != building_id:
 			continue
 		var resident_id := str(resident.get("resident_id", ""))
 		if resident_id.is_empty():
 			continue
-		var memory: Dictionary = GameState.resident_memories.get(resident_id, {})
+		var memory: Dictionary = _game_state().resident_memories.get(resident_id, {})
 		var profession_id := str(memory.get("profession_id", resident.get("profession_id", "generalist")))
 		var definition := CATALOG.profession_definition(profession_id)
 		var rank_data := CATALOG.profession_rank_for_xp(int(memory.get("profession_xp", resident.get("profession_xp", 0))))
@@ -432,7 +441,7 @@ func get_character_profile(character_id: String) -> Dictionary:
 			"trees":get_class_definitions(),"unlocked_abilities":get_unlocked_abilities(),
 			"skills":player_progress.get("skill_experience", {}).duplicate(true)
 		}
-	var memory: Dictionary = GameState.resident_memories.get(character_id, {})
+	var memory: Dictionary = _game_state().resident_memories.get(character_id, {})
 	var profession := get_profession_data(character_id)
 	return {
 		"id":character_id,"name":str(memory.get("name", "Mieszkaniec")),

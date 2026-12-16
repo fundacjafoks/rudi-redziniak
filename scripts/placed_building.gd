@@ -2,11 +2,27 @@ extends Node2D
 ## Lekka grafika wektorowa i kolizje ścian budynku. Front pozostaje otwarty przy wejściu.
 
 const TILE := 64.0
+const BUILDING_TEXTURES := {
+	"cottage": preload("res://assets/world/buildings/cottage.svg"),
+	"workshop": preload("res://assets/world/buildings/workshop.svg"),
+	"barn": preload("res://assets/world/buildings/barn.svg"),
+	"shed": preload("res://assets/world/buildings/shed.svg"),
+	"coop": preload("res://assets/world/buildings/coop.svg"),
+	"well": preload("res://assets/world/buildings/well.svg"),
+	"school": preload("res://assets/world/buildings/school.svg"),
+	"fire_station": preload("res://assets/world/buildings/fire_station.svg"),
+	"shop": preload("res://assets/world/buildings/shop.svg"),
+	"clinic": preload("res://assets/world/buildings/clinic.svg"),
+	"town_hall": preload("res://assets/world/buildings/town_hall.svg"),
+	"windmill": preload("res://assets/world/buildings/windmill.svg"),
+	"inn": preload("res://assets/world/buildings/inn.svg")
+}
 var data: Dictionary = {}
 
 func configure(definition: Dictionary) -> void:
 	data = definition.duplicate(true)
 	_build_collisions()
+	_build_visual()
 	queue_redraw()
 
 func _build_collisions() -> void:
@@ -34,7 +50,31 @@ func _add_wall(parent: Node, point: Vector2, dimensions: Vector2) -> void:
 	collision.position = point
 	parent.add_child(collision)
 
+var _has_sprite := false
+
+func _build_visual() -> void:
+	var size: Vector2i = data.get("size", Vector2i.ONE)
+	var width := maxf(float(size.x) * TILE, TILE)
+	var height := maxf(float(size.y) * TILE, TILE)
+	var kind := str(data.get("kind", "cottage"))
+	var texture: Texture2D = BUILDING_TEXTURES.get(kind, BUILDING_TEXTURES["cottage"])
+	if texture == null:
+		return
+	var fit_scale := minf(width / texture.get_width(), height / texture.get_height())
+	var sprite := Sprite2D.new()
+	sprite.name = "BuildingSprite"
+	sprite.texture = texture
+	sprite.centered = true
+	sprite.position = Vector2(width * 0.5, height - texture.get_height() * fit_scale * 0.5)
+	sprite.scale = Vector2.ONE * fit_scale
+	add_child(sprite)
+	_has_sprite = true
+
 func _draw() -> void:
+	if not _has_sprite:
+		_draw_fallback()
+
+func _draw_fallback() -> void:
 	var size: Vector2i = data.get("size",Vector2i.ONE)
 	var w := float(size.x)*TILE
 	var h := float(size.y)*TILE

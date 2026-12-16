@@ -191,8 +191,13 @@ func _draw_starting_grove() -> void:
 		Vector2(8.7, 3.0), Vector2(9.8, 6.9),
 		Vector2(3.0, 1.2), Vector2(6.7, 1.0)
 	]
+	# Losowy, ale deterministyczny przydział gatunków: układ nie zmienia się
+	# przy każdym redraw, a różne uruchomienia gry pokazują tę samą polanę.
+	var grove_rng := RandomNumberGenerator.new()
+	grove_rng.seed = absi(hash("rudi-starting-grove:" + str(region_data.get("region_id", "redziny_start"))))
 	for index in range(placements.size()):
-		var texture: Texture2D = TREE_TEXTURES[index % TREE_TEXTURES.size()]
+		var variant := grove_rng.randi_range(0, TREE_TEXTURES.size() - 1)
+		var texture: Texture2D = TREE_TEXTURES[variant]
 		var center: Vector2 = placements[index] * TILE_SIZE
 		var size := Vector2(112.0, 138.0)
 		draw_texture_rect(texture, Rect2(center - Vector2(size.x * 0.5, size.y * 0.78), size), false)

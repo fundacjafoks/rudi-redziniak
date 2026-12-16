@@ -4,7 +4,7 @@ extends Node
 
 const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
-const MAX_RESIDENTS_PER_REGION := 2
+const MAX_RESIDENTS_PER_REGION := 5
 const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
 const REGION_VERSION := 5
 
@@ -92,7 +92,7 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
     var residents: Array[Dictionary] = []
     var pool: Array = resident_pool.duplicate()
     pool.shuffle()
-    var desired_count := rng.randi_range(1, MAX_RESIDENTS_PER_REGION)
+    var desired_count := rng.randi_range(3, MAX_RESIDENTS_PER_REGION)
     var occupied: Array[Vector2i] = []
     var used_names: Array[String] = []
     for i in range(mini(desired_count, pool.size())):
@@ -209,7 +209,7 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
     # Zachowujemy istniejące profile i identyfikatory, korygując wyłącznie ich
     # pozycje startowe. Dzięki temu stare zapisy nie wymagają resetowania.
     if region_id == "redziny_start":
-        var starter_cells: Array[Vector2i] = [Vector2i(6, 4), Vector2i(5, 6)]
+        var starter_cells: Array[Vector2i] = [Vector2i(6, 4), Vector2i(5, 6), Vector2i(9, 4), Vector2i(10, 6)]
         var pool: Array = resident_pool.duplicate()
         pool.sort()
         var used_character_ids: Array[String] = []
@@ -219,7 +219,7 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
             used_names.append(str(resident_data.get("name", "")))
 
         var changed := false
-        for index in range(mini(MAX_RESIDENTS_PER_REGION, starter_cells.size())):
+        for index in range(mini(4, starter_cells.size())):
             var cell: Vector2i = starter_cells[index]
             if index < residents.size():
                 var existing: Dictionary = residents[index]

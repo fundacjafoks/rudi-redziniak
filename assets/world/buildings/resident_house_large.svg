@@ -1,1 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384"><ellipse cx="256" cy="350" rx="225" ry="20" fill="#26351f" opacity=".24"/><path d="M35 173 256 28 477 173 455 210 256 78 57 210Z" fill="#7b4c39" stroke="#50372e" stroke-width="10"/><path d="M68 178h376v157H68z" fill="#c98f64" stroke="#6b4934" stroke-width="9"/><path d="M86 197h340v138H86z" fill="#e6bd8b"/><path d="M100 214h57v58h-57zM355 214h57v58h-57z" fill="#7dbac8" stroke="#684a36" stroke-width="8"/><path d="M128 216v54m-26-27h53m255-27v54m-26-27h53" stroke="#f8e8c6" stroke-width="7"/><path d="M217 238q39-30 78 0v97h-78z" fill="#68452f" stroke="#4d3529" stroke-width="8"/><circle cx="278" cy="291" r="5" fill="#f0cd7d"/><path d="M380 61h35v97h-35z" fill="#a96c4d" stroke="#5d4031" stroke-width="8"/><path d="M70 337h372" stroke="#d9b47d" stroke-width="8"/><g fill="#4f8849"><circle cx="46" cy="325" r="23"/><circle cx="73" cy="314" r="15"/><circle cx="466" cy="325" r="23"/><circle cx="439" cy="314" r="15"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#fff0ca"/><stop offset="1" stop-color="#e8c39a"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#c17b4d"/><stop offset="1" stop-color="#87513a"/></linearGradient>
+ <linearGradient id="wood" x2="1"><stop stop-color="#5a3827"/><stop offset=".5" stop-color="#a56c3d"/><stop offset="1" stop-color="#573827"/></linearGradient>
+ <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#c5f0ff"/><stop offset=".55" stop-color="#4f9bd0"/><stop offset="1" stop-color="#235b9b"/></linearGradient>
+ <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#e5d6b7"/><stop offset="1" stop-color="#9f8b70"/></linearGradient>
+</defs>
+<ellipse cx="256" cy="350" rx="220" ry="19" fill="#26351f" opacity=".27"/>
+<path d="M37 337h438" stroke="#d7b783" stroke-width="13" stroke-linecap="round"/>
+<path d="M73 184h366v151H73z" fill="url(#wall)" stroke="#62432f" stroke-width="10"/>
+<path d="M88 198h336v137H88z" fill="#fff0cb" opacity=".25"/>
+<!-- chimney -->
+<path d="M363 54h46v117h-46z" fill="#a9a295" stroke="#665c50" stroke-width="8"/>
+<path d="M356 51h60v17h-60z" fill="#d4c7b2" stroke="#665c50" stroke-width="7"/>
+<path d="M368 85h36M368 111h36M368 137h36" stroke="#847d72" stroke-width="5" opacity=".8"/>
+<path d="M381 42q-18-18 0-30 17 12 0 30M401 30q-10-13 3-23" fill="none" stroke="#e5e5dd" stroke-width="8" opacity=".7" stroke-linecap="round"/>
+<!-- roof -->
+<path d="M42 181L256 34 470 181 450 215 256 84 62 215Z" fill="url(#roof)" stroke="#59392d" stroke-width="11" stroke-linejoin="round"/>
+<path d="M61 178L256 49 451 178" fill="none" stroke="#ffd08b" stroke-width="8" opacity=".8"/>
+<path d="M256 49v35" stroke="#6b3f2d" stroke-width="7"/>
+<g fill="none" stroke="#713e2e" stroke-width="4" opacity=".75">
+ <path d="M88 160l26 34M126 134l28 41M164 108l30 42M202 82l29 44M240 57l16 27"/>
+ <path d="M424 160l-26 34M386 134l-28 41M348 108l-30 42M310 82l-29 44M272 57l-16 27"/>
+ <path d="M72 190l18 13M112 166l20 14M153 139l21 15M194 112l22 16M235 86l21 15M277 86l-21 15M318 112l-22 16M359 139l-21 15M400 166l-20 14M440 190l-18 13"/>
+</g>
+<path d="M82 211h348" stroke="#6b432f" stroke-width="13"/>
+<!-- timber framing -->
+<path d="M98 206v129M414 206v129M98 213l92 54 66-39 66 39 92-54" fill="none" stroke="url(#wood)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- windows -->
+<g stroke="#62432f" stroke-width="9">
+ <rect x="119" y="224" width="66" height="69" rx="7" fill="url(#glass)"/>
+ <rect x="327" y="224" width="66" height="69" rx="7" fill="url(#glass)"/>
+</g>
+<g stroke="#eaf4e8" stroke-width="7"><path d="M152 228v61M123 258h58M360 228v61M331 258h58"/></g>
+<g fill="#87513a" stroke="#62432f" stroke-width="5"><path d="M111 216h82v12h-82zM319 216h82v12h-82z"/></g>
+<!-- flower boxes -->
+<g><path d="M111 296h83v14h-83zM319 296h83v14h-83z" fill="#80502f" stroke="#583b2a" stroke-width="5"/>
+ <g fill="#4d9a45"><path d="M115 296q-4-25 13-27 12 12 4 27M139 296q-1-26 15-27 12 15 1 27M166 296q-1-24 13-25 11 14 2 25M322 296q-3-24 13-26 12 13 3 26M348 296q-2-26 14-27 12 15 1 27M375 296q-1-23 13-24 11 13 2 24"/></g>
+ <g fill="#f3d45e"><circle cx="127" cy="274" r="6"/><circle cx="153" cy="276" r="6"/><circle cx="177" cy="277" r="6"/><circle cx="335" cy="274" r="6"/><circle cx="362" cy="276" r="6"/><circle cx="385" cy="276" r="6"/></g>
+ <g fill="#e75a4a"><circle cx="139" cy="285" r="5"/><circle cx="169" cy="286" r="5"/><circle cx="348" cy="285" r="5"/><circle cx="378" cy="285" r="5"/></g>
+</g>
+<!-- arched door -->
+<path d="M218 335v-75q38-51 76 0v75z" fill="#71452f" stroke="#4e382a" stroke-width="10"/>
+<path d="M227 335v-73q29-39 58 0v73" fill="none" stroke="#c38a50" stroke-width="6"/>
+<path d="M256 258v76" stroke="#4b3529" stroke-width="5"/>
+<circle cx="281" cy="297" r="5" fill="#f4d17e"/>
+<path d="M216 260q38-51 80 0" fill="none" stroke="#d8b27d" stroke-width="8"/>
+<!-- steps -->
+<path d="M207 337h98l-9 12h-80z" fill="url(#stone)" stroke="#8f7a60" stroke-width="4"/>
+<path d="M192 350h128l-8 9H200z" fill="#b9a181" stroke="#89765d" stroke-width="3"/>
+<!-- garden bushes and flowers -->
+<g fill="#4d8c49" stroke="#32663a" stroke-width="4"><circle cx="60" cy="324" r="24"/><circle cx="85" cy="315" r="19"/><circle cx="443" cy="323" r="25"/><circle cx="419" cy="315" r="18"/></g>
+<g fill="#b8df65"><circle cx="54" cy="315" r="7"/><circle cx="80" cy="306" r="6"/><circle cx="449" cy="314" r="7"/><circle cx="421" cy="307" r="6"/></g>
+<g fill="#f4d45f"><circle cx="45" cy="341" r="6"/><circle cx="95" cy="342" r="5"/><circle cx="421" cy="343" r="5"/><circle cx="466" cy="340" r="6"/></g>
+<!-- stones -->
+<g fill="url(#stone)" stroke="#9c896e" stroke-width="3"><ellipse cx="166" cy="349" rx="18" ry="8"/><ellipse cx="192" cy="357" rx="13" ry="6"/><ellipse cx="342" cy="350" rx="17" ry="8"/></g>
+</svg>

@@ -104,6 +104,9 @@ jobs:
       - name: Smoke-test rigs and animations of all animals
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/all_animal_rigs_smoke_test.gd ALL_ANIMAL_RIGS_SMOKE_TEST_OK all-animal-rigs-test.log
 
+      - name: Smoke-test Tedi companion behavior
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/tedi_companion_smoke_test.gd TEDI_COMPANION_SMOKE_TEST_OK tedi-companion-test.log
+
       - name: Smoke-test resident dialogue responses
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/resident_dialogue_smoke_test.gd RESIDENT_DIALOGUE_SMOKE_TEST_OK resident-dialogue-test.log
 

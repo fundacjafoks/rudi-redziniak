@@ -66,61 +66,35 @@ func _build_generated_buildings() -> void:
 		building.set_meta("building_type", str(building_data.get("type", "")))
 		building.set_meta("building_name", str(building_data.get("name", "Budynek")))
 
-		var body := Polygon2D.new()
-		body.name = "Walls"
-		body.polygon = PackedVector2Array([
-			Vector2(5, 23), Vector2(width - 5, 23),
-			Vector2(width - 5, height), Vector2(5, height)
-		])
 		var kind := str(building_data.get("type", "house"))
-		match kind:
-			"workshop": body.color = Color("#a77a4d")
-			"shop": body.color = Color("#d0b16d")
-			"farm": body.color = Color("#b58a54")
-			"inn": body.color = Color("#b76d4b")
-			_: body.color = Color("#c58c5a")
-		building.add_child(body)
-
-		var roof := Polygon2D.new()
-		roof.name = "Roof"
-		roof.polygon = PackedVector2Array([
-			Vector2(0, 27), Vector2(width * 0.5, 2),
-			Vector2(width, 27), Vector2(width - 4, 39),
-			Vector2(4, 39)
-		])
-		match kind:
-			"workshop": roof.color = Color("#536d48")
-			"shop": roof.color = Color("#8d543c")
-			"farm": roof.color = Color("#8c4739")
-			"inn": roof.color = Color("#6d493e")
-			_: roof.color = Color("#874b35")
-		building.add_child(roof)
-
-		var door := Polygon2D.new()
-		door.name = "Door"
-		var door_x := width * 0.5 - 8.0
-		door.polygon = PackedVector2Array([
-			Vector2(door_x, height - 27), Vector2(door_x + 16, height - 27),
-			Vector2(door_x + 16, height), Vector2(door_x, height)
-		])
-		door.color = Color("#593b2b")
-		building.add_child(door)
-
-		for window_x in [width * 0.22, width * 0.72]:
-			var window := Polygon2D.new()
-			window.polygon = PackedVector2Array([
-				Vector2(window_x - 7, height - 48), Vector2(window_x + 7, height - 48),
-				Vector2(window_x + 7, height - 34), Vector2(window_x - 7, height - 34)
-			])
-			window.color = Color("#a9d8df")
-			building.add_child(window)
+		var sprite_by_kind := {
+			"workshop": "workshop", "shop": "shop", "farm": "barn",
+			"inn": "cottage", "house": "cottage", "cottage": "cottage",
+			"school": "school", "fire_station": "fire_station",
+			"clinic": "clinic", "town_hall": "town_hall",
+			"barn": "barn", "shed": "shed", "coop": "coop", "well": "well",
+			"windmill": "windmill"
+		}
+		var sprite_name := str(sprite_by_kind.get(kind, "cottage"))
+		var texture := load("res://assets/world/buildings/" + sprite_name + ".svg") as Texture2D
+		if texture != null:
+			var target_width := minf(maxf(width + 24.0, 128.0), 248.0)
+			var target_height := target_width
+			var sprite := Sprite2D.new()
+			sprite.name = "BuildingSprite"
+			sprite.texture = texture
+			sprite.centered = true
+			sprite.position = Vector2(width * 0.5, height - target_height * 0.875)
+			sprite.scale = Vector2(target_width / 256.0, target_height / 256.0)
+			sprite.z_index = 0
+			building.add_child(sprite)
 
 		var sign := Label.new()
 		sign.text = str(building_data.get("name", "Budynek"))
-		sign.position = Vector2(0, -13)
-		sign.size = Vector2(width, 18)
+		sign.position = Vector2(0, -22)
+		sign.size = Vector2(width, 20)
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sign.add_theme_font_size_override("font_size", 9)
+		sign.add_theme_font_size_override("font_size", 10)
 		sign.add_theme_color_override("font_color", Color("#fff4d6"))
 		sign.add_theme_color_override("font_outline_color", Color("#3d3026"))
 		sign.add_theme_constant_override("outline_size", 3)

@@ -60,3 +60,30 @@ static func _species_key(character_id: String) -> String:
 	if key in ["zyrafa", "wilk", "borsuk", "dzik", "jez", "kret", "krolik", "los", "niedzwiedz", "rys", "sarna", "sowa", "szop", "wiewiorka", "wydra", "zajac", "zubr"]:
 		return key
 	return "inne"
+
+
+## Słownik nazwisk jest wspólny dla wszystkich gatunków.
+## Rodzina otrzymuje nazwisko na podstawie family_id, niezależnie od gatunku.
+const SURNAMES := [
+	"Leśny", "Polny", "Dębowy", "Brzozowski", "Sosnowy", "Wierzbicki", "Jaworski", "Klonowski",
+	"Strumyk", "Potok", "Rzeczny", "Źródlak", "Jagodowy", "Malinowski", "Jeżynowski", "Borowiec",
+	"Rędziński", "Rudnicki", "Łąkowy", "Górski", "Dolniak", "Mostowski", "Stawicki", "Młyński",
+	"Zielonka", "Kwiatkowski", "Kłos", "Zbożowy", "Słoneczny", "Poranny", "Wieczorek", "Chmurka",
+	"Kamienny", "Skalny", "Piaskowski", "Żwirowy", "Miodowy", "Pszczółka", "Woskowy", "Plaster",
+	"Srebrnouchy", "Złotogon", "Bystrook", "Szyszkiewicz", "Orzeszkiewicz", "Kasztanowski", "Korytkowski", "Piórkowski",
+	"Puchalski", "Skrzydłowski", "Lotny", "Wędrownik", "Cichosz", "Wesołek", "Dobrosz", "Pracowity",
+	"Majowy", "Lipowy", "Leszczynowy", "Olszewski", "Topolowy", "Jarzębski", "Bukowski", "Grabowski",
+	"Zając", "Borsukowski", "Bobrowski", "Sowiński", "Wydrzyński", "Lisowski", "Myszkowski", "Królikowski",
+	"Radosny", "Szumilas", "Leśniczak", "Polanek", "Kalinowski", "Poziomkowy", "Borówka", "Czereśniak",
+	"Makowy", "Chabrowy", "Liliowy", "Paprotka", "Mechowicz", "Rosik", "Mglisty", "Tęczowy",
+	"Brzask", "Zacharski", "Północny", "Wschodni", "Zachodni", "Południk", "Wiatrowski", "Deszczowy"
+]
+
+static func generate_surname(resident_id: String, seed_value: int, family_id: String = "") -> String:
+	var stable_key := family_id if not family_id.is_empty() else resident_id
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash("rudi-surname:" + stable_key + ":" + str(seed_value if family_id.is_empty() else 0)))
+	return str(SURNAMES[rng.randi_range(0, SURNAMES.size() - 1)])
+
+static func generate_full_name(first_name: String, resident_id: String, seed_value: int, family_id: String = "") -> String:
+	return first_name + " " + generate_surname(resident_id, seed_value, family_id)

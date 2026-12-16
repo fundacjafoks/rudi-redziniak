@@ -1,10 +1,12 @@
 extends Control
-## Menu główne gry. Zachowuje dotychczasowe zasady zapisu, resetu i wyjścia.
+## Menu główne w stylu zatwierdzonej planszy przygodowej.
+## Grafiki postaci i tła są osobnymi zasobami, a przyciski pozostają natywnymi kontrolkami.
 
 const GAME_SCENE := "res://scenes/main.tscn"
 const CHARACTER_PROGRESS_PATH := "user://rudi_character_progress.json"
 const BACKGROUND_PATH := "res://assets/ui/menu/menu_background.svg"
 const RUDI_PORTRAIT_PATH := "res://assets/characters/lisek/portraits/rudi_portrait.png"
+const TEDI_PORTRAIT_PATH := "res://assets/characters/BAZOWE_POSTACIE/myszka_tedi_baza.png"
 
 var status_label: Label
 var start_dialog: ConfirmationDialog
@@ -27,96 +29,116 @@ func _build_menu() -> void:
     add_child(background)
 
     var shade := ColorRect.new()
-    shade.color = Color(0.06, 0.12, 0.08, 0.25)
+    shade.color = Color(0.025, 0.075, 0.035, 0.12)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(shade)
 
-    var margin := MarginContainer.new()
-    margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    margin.add_theme_constant_override("margin_left", 28)
-    margin.add_theme_constant_override("margin_right", 28)
-    margin.add_theme_constant_override("margin_top", 20)
-    margin.add_theme_constant_override("margin_bottom", 20)
-    add_child(margin)
-
-    var layout := HBoxContainer.new()
-    layout.add_theme_constant_override("separation", 24)
-    margin.add_child(layout)
-
-    var hero := VBoxContainer.new()
-    hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    hero.size_flags_stretch_ratio = 1.25
-    hero.alignment = BoxContainer.ALIGNMENT_CENTER
-    hero.add_theme_constant_override("separation", 8)
-    layout.add_child(hero)
+    # Górny, drewniany szyld z logo gry.
+    var title_panel := PanelContainer.new()
+    title_panel.anchor_left = 0.22
+    title_panel.anchor_right = 0.78
+    title_panel.anchor_top = 0.025
+    title_panel.anchor_bottom = 0.245
+    title_panel.offset_left = 0
+    title_panel.offset_right = 0
+    title_panel.offset_top = 0
+    title_panel.offset_bottom = 0
+    var title_style := StyleBoxFlat.new()
+    title_style.bg_color = Color("#70401f")
+    title_style.border_color = Color("#d6a65e")
+    title_style.set_border_width_all(5)
+    title_style.set_corner_radius_all(28)
+    title_style.content_margin_left = 16
+    title_style.content_margin_right = 16
+    title_style.content_margin_top = 4
+    title_style.content_margin_bottom = 4
+    title_panel.add_theme_stylebox_override("panel", title_style)
+    add_child(title_panel)
 
     var title := Label.new()
     title.text = "Rudi Rędziniak"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 42)
-    title.add_theme_color_override("font_color", Color("#fff1b8"))
-    title.add_theme_color_override("font_shadow_color", Color("#54351f"))
+    title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 48)
+    title.add_theme_color_override("font_color", Color("#ffbd32"))
+    title.add_theme_color_override("font_shadow_color", Color("#3d1c0c"))
     title.add_theme_constant_override("shadow_offset_x", 3)
     title.add_theme_constant_override("shadow_offset_y", 4)
-    hero.add_child(title)
+    title_panel.add_child(title)
 
     var subtitle := Label.new()
     subtitle.text = "i Lisek z Rędzin"
+    subtitle.anchor_left = 0.28
+    subtitle.anchor_right = 0.72
+    subtitle.anchor_top = 0.205
+    subtitle.anchor_bottom = 0.265
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 20)
-    subtitle.add_theme_color_override("font_color", Color("#ffffff"))
-    hero.add_child(subtitle)
+    subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 18)
+    subtitle.add_theme_color_override("font_color", Color("#fff8df"))
+    subtitle.add_theme_color_override("font_shadow_color", Color("#254c2b"))
+    subtitle.add_theme_constant_override("shadow_offset_y", 2)
+    add_child(subtitle)
 
-    var portrait := TextureRect.new()
+    # Bohaterowie zajmują lewą stronę planszy.
+    var rudi := TextureRect.new()
     if ResourceLoader.exists(RUDI_PORTRAIT_PATH):
-        portrait.texture = load(RUDI_PORTRAIT_PATH) as Texture2D
-    else:
-        portrait.texture = load("res://icon.png") as Texture2D
-    portrait.custom_minimum_size = Vector2(260, 300)
-    portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    hero.add_child(portrait)
+        rudi.texture = load(RUDI_PORTRAIT_PATH) as Texture2D
+    rudi.anchor_left = 0.015
+    rudi.anchor_right = 0.48
+    rudi.anchor_top = 0.25
+    rudi.anchor_bottom = 1.0
+    rudi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    rudi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    rudi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(rudi)
 
-    var edition := Label.new()
-    edition.text = "EDUKACYJNA PRZYGODA • WERSJA 0.2.0"
-    edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    edition.add_theme_font_size_override("font_size", 13)
-    edition.add_theme_color_override("font_color", Color("#fff7d9"))
-    hero.add_child(edition)
+    var tedi := TextureRect.new()
+    if ResourceLoader.exists(TEDI_PORTRAIT_PATH):
+        tedi.texture = load(TEDI_PORTRAIT_PATH) as Texture2D
+    tedi.anchor_left = 0.30
+    tedi.anchor_right = 0.54
+    tedi.anchor_top = 0.54
+    tedi.anchor_bottom = 0.99
+    tedi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    tedi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    tedi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(tedi)
 
-    var menu_panel := PanelContainer.new()
-    menu_panel.custom_minimum_size = Vector2(350, 0)
-    menu_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = Color(0.20, 0.13, 0.08, 0.88)
-    panel_style.border_color = Color("#d9b477")
-    panel_style.set_border_width_all(4)
-    panel_style.set_corner_radius_all(22)
-    panel_style.content_margin_left = 20
-    panel_style.content_margin_right = 20
-    panel_style.content_margin_top = 24
-    panel_style.content_margin_bottom = 24
-    menu_panel.add_theme_stylebox_override("panel", panel_style)
-    layout.add_child(menu_panel)
+    # Drewniana tablica po prawej. Każdy przycisk jest osobnym,
+    # dostępnym dotykowo elementem, a nie częścią grafiki tła.
+    var board := PanelContainer.new()
+    board.anchor_left = 0.49
+    board.anchor_right = 0.985
+    board.anchor_top = 0.34
+    board.anchor_bottom = 0.985
+    var board_style := StyleBoxFlat.new()
+    board_style.bg_color = Color("#70401f")
+    board_style.border_color = Color("#e0ad65")
+    board_style.set_border_width_all(5)
+    board_style.set_corner_radius_all(28)
+    board_style.content_margin_left = 12
+    board_style.content_margin_right = 12
+    board_style.content_margin_top = 12
+    board_style.content_margin_bottom = 12
+    board.add_theme_stylebox_override("panel", board_style)
+    add_child(board)
 
     var buttons := VBoxContainer.new()
-    buttons.add_theme_constant_override("separation", 16)
-    menu_panel.add_child(buttons)
+    buttons.add_theme_constant_override("separation", 12)
+    board.add_child(buttons)
 
-    var start_button := _make_menu_button("▶   START", Color("#3d963e"))
+    var start_button := _make_menu_button("▶   START", Color("#258d26"))
     start_button.pressed.connect(_on_start_pressed)
     buttons.add_child(start_button)
 
-    var reset_button := _make_menu_button("⟳   RESETUJ I ZACZNIJ OD NOWA", Color("#287fbd"))
-    reset_button.add_theme_font_size_override("font_size", 16)
+    var reset_button := _make_menu_button("⟳   RESETUJ\nI ZACZNIJ OD NOWA", Color("#176db3"))
+    reset_button.add_theme_font_size_override("font_size", 19)
     reset_button.pressed.connect(_on_reset_pressed)
     buttons.add_child(reset_button)
 
-    var exit_button := _make_menu_button("⇥   WYJDŹ", Color("#b94332"))
+    var exit_button := _make_menu_button("⇥   WYJDŹ", Color("#a92d1e"))
     exit_button.pressed.connect(_on_exit_pressed)
     buttons.add_child(exit_button)
 
@@ -133,21 +155,22 @@ func _build_menu() -> void:
 func _make_menu_button(caption: String, button_color: Color) -> Button:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(300, 68)
+    button.custom_minimum_size = Vector2(300, 82)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    button.add_theme_font_size_override("font_size", 21)
+    button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size", 28)
     var normal := StyleBoxFlat.new()
     normal.bg_color = button_color
-    normal.border_color = Color("#f1d49a")
-    normal.set_border_width_all(3)
-    normal.set_corner_radius_all(15)
-    normal.shadow_color = Color(0, 0, 0, 0.35)
-    normal.shadow_size = 5
-    normal.shadow_offset = Vector2(0, 3)
+    normal.border_color = Color("#f6d69a")
+    normal.set_border_width_all(4)
+    normal.set_corner_radius_all(22)
+    normal.shadow_color = Color(0, 0, 0, 0.38)
+    normal.shadow_size = 6
+    normal.shadow_offset = Vector2(0, 4)
     normal.content_margin_left = 12
     normal.content_margin_right = 12
-    normal.content_margin_top = 10
-    normal.content_margin_bottom = 10
+    normal.content_margin_top = 8
+    normal.content_margin_bottom = 8
     button.add_theme_stylebox_override("normal", normal)
     var hover := normal.duplicate()
     hover.bg_color = button_color.lightened(0.16)
@@ -155,7 +178,7 @@ func _make_menu_button(caption: String, button_color: Color) -> Button:
     var pressed := normal.duplicate()
     pressed.bg_color = button_color.darkened(0.18)
     button.add_theme_stylebox_override("pressed", pressed)
-    button.add_theme_color_override("font_color", Color.WHITE)
+    button.add_theme_color_override("font_color", Color("#fff8e5"))
     button.add_theme_color_override("font_hover_color", Color("#fff4c9"))
     button.add_theme_color_override("font_pressed_color", Color.WHITE)
     return button

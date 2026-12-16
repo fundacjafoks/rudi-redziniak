@@ -6,7 +6,7 @@ const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
 const MAX_RESIDENTS_PER_REGION := 5
 const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
-const REGION_VERSION := 5
+const REGION_VERSION := 6
 
 func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary:
     if region_id.is_empty():
@@ -21,6 +21,7 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         if saved_region.has("terrain") and saved_region.get("terrain") is Array:
             if not saved_region.has("resources"):
                 saved_region["resources"] = _generate_resources(region_id, saved_region.get("terrain", []))
+            saved_region["residents"] = _ensure_resident_surnames(saved_region.get("residents", []), region_id)
             saved_region["region_version"] = REGION_VERSION
             GameState.save_region(region_id, saved_region)
             return saved_region
@@ -111,15 +112,22 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         if not found_position:
             continue
         occupied.append(pos)
-        var resident_name := NAME_GENERATOR.generate_name(str(pool[i]), rng.randi(), used_names)
-        used_names.append(resident_name)
+        var resident_seed := rng.randi()
+        var resident_id := region_id + ":" + str(pool[i]) + ":" + str(i)
+        var first_name := NAME_GENERATOR.generate_name(str(pool[i]), resident_seed, used_names)
+        var family_id := region_id + ":family:" + str(int(i / 2))
+        var surname := NAME_GENERATOR.generate_surname(resident_id, resident_seed, family_id)
+        used_names.append(first_name)
         residents.append({
             "character_id": str(pool[i]),
-            "resident_id": region_id + ":" + str(pool[i]) + ":" + str(i),
-            "name": resident_name,
+            "resident_id": resident_id,
+            "first_name": first_name,
+            "surname": surname,
+            "family_id": family_id,
+            "name": first_name + " " + surname,
             "cell": [pos.x, pos.y],
             "workplace": _pick_workplace(rng),
-            "resident_seed": rng.randi()
+            "resident_seed": resident_seed
         })
 
     var region := {
@@ -204,6 +212,9 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
 
     var residents: Array = region.get("residents", []).duplicate(true)
     var region_id := str(region.get("region_id", ""))
+    residents = _ensure_resident_surnames(residents, region_id)
+    region["residents"] = residents
+    GameState.save_region(region_id, region)
 
     # W regionie startowym mieszkańcy muszą być widoczni od razu po rozpoczęciu gry.
     # Zachowujemy istniejące profile i identyfikatory, korygując wyłącznie ich
@@ -239,10 +250,17 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
                 break
 
             var seed_value := absi(hash("rudi-starter:" + region_id + ":" + selected_id))
-            var name := NAME_GENERATOR.generate_name(selected_id, seed_value, used_names)
+            var resident_id := region_id + ":" + selected_id + ":starter:" + str(index)
+            var first_name := NAME_GENERATOR.generate_name(selected_id, seed_value, used_names)
+            var family_id := region_id + ":starter_family:" + str(int(index / 2))
+            var surname := NAME_GENERATOR.generate_surname(resident_id, seed_value, family_id)
+            var name := first_name + " " + surname
             residents.append({
                 "character_id": selected_id,
-                "resident_id": region_id + ":" + selected_id + ":starter:" + str(index),
+                "resident_id": resident_id,
+                "first_name": first_name,
+                "surname": surname,
+                "family_id": family_id,
                 "name": name,
                 "cell": [cell.x, cell.y],
                 "workplace": "stragan" if index == 0 else "warsztat",
@@ -258,6 +276,8 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
         return region
 
     if not residents.is_empty():
+        region["residents"] = residents
+        GameState.save_region(region_id, region)
         return region
 
     var rng := RandomNumberGenerator.new()
@@ -285,15 +305,22 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
             continue
 
         var character_id := str(pool[index])
-        var resident_name := NAME_GENERATOR.generate_name(character_id, rng.randi(), generated_names)
-        generated_names.append(resident_name)
+        var resident_seed := rng.randi()
+        var resident_id := region_id + ":" + character_id + ":wild:" + str(index)
+        var first_name := NAME_GENERATOR.generate_name(character_id, resident_seed, generated_names)
+        var family_id := region_id + ":wild_family:" + str(int(index / 2))
+        var surname := NAME_GENERATOR.generate_surname(resident_id, resident_seed, family_id)
+        generated_names.append(first_name)
         residents.append({
             "character_id": character_id,
-            "resident_id": region_id + ":" + character_id + ":wild:" + str(index),
-            "name": resident_name,
+            "resident_id": resident_id,
+            "first_name": first_name,
+            "surname": surname,
+            "family_id": family_id,
+            "name": first_name + " " + surname,
             "cell": [position.x, position.y],
             "workplace": _pick_workplace(rng),
-            "resident_seed": rng.randi()
+            "resident_seed": resident_seed
         })
 
     if not residents.is_empty():
@@ -304,3 +331,31 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
 func _pick_workplace(rng: RandomNumberGenerator) -> String:
     var workplaces := ["warsztat", "ogród", "stragan", "biblioteka", "gospodarstwo", "punkt_obserwacyjny"]
     return workplaces[rng.randi_range(0, workplaces.size() - 1)]
+
+
+func _ensure_resident_surnames(source: Array, region_id: String) -> Array:
+    var residents: Array = source.duplicate(true)
+    for index in range(residents.size()):
+        if not residents[index] is Dictionary:
+            continue
+        var resident: Dictionary = residents[index]
+        var resident_id := str(resident.get("resident_id", region_id + ":resident:" + str(index)))
+        var first_name := str(resident.get("first_name", resident.get("name", "Mieszkaniec")))
+        if resident.has("surname") and not str(resident.get("surname", "")).is_empty():
+            continue
+        if first_name.contains(" "):
+            var name_parts := first_name.split(" ", false, 1)
+            if name_parts.size() == 2:
+                resident["first_name"] = name_parts[0]
+                resident["surname"] = name_parts[1]
+                resident["name"] = first_name
+                residents[index] = resident
+                continue
+        var resident_seed := int(resident.get("resident_seed", absi(hash(resident_id))))
+        var family_id := str(resident.get("family_id", ""))
+        var surname := NAME_GENERATOR.generate_surname(resident_id, resident_seed, family_id)
+        resident["first_name"] = first_name
+        resident["surname"] = surname
+        resident["name"] = first_name + " " + surname
+        residents[index] = resident
+    return residents

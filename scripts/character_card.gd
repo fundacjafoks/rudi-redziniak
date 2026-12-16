@@ -157,7 +157,12 @@ func _build_portrait_column(parent: HBoxContainer) -> void:
     frame_style.set_corner_radius_all(10)
     portrait_frame.add_theme_stylebox_override("panel", frame_style)
     column.add_child(portrait_frame)
-    var texture := CHARACTER_CATALOG.find_texture("lisek")
+    const PORTRAIT_PATH := "res://assets/characters/lisek/portraits/rudi_portrait.png"
+    var texture: Texture2D = null
+    if ResourceLoader.exists(PORTRAIT_PATH):
+        texture = load(PORTRAIT_PATH) as Texture2D
+    if texture == null:
+        texture = CHARACTER_CATALOG.find_texture("lisek")
     if texture != null:
         var portrait := TextureRect.new()
         portrait.texture = texture

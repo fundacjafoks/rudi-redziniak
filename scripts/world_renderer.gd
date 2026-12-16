@@ -46,7 +46,26 @@ func _build_resource_nodes() -> void:
 		node.set_meta("region_id", str(region_data.get("region_id", "")))
 		node.set_meta("item_id", str(resource_data.get("item_id", "")))
 		node.set_meta("amount", int(resource_data.get("amount", 1)))
-		node.set_meta("reqfunc _build_generated_buildings() -> void:
+		node.set_meta("required_tool", str(resource_data.get("required_tool", "")))
+		node.set_meta("prompt", str(resource_data.get("prompt", "Zbierz surowiec")))
+		var marker := Polygon2D.new()
+		marker.polygon = PackedVector2Array([Vector2(0, -12), Vector2(10, -2), Vector2(7, 10), Vector2(-7, 10), Vector2(-10, -2)])
+		var resource_type := str(resource_data.get("type", ""))
+		match resource_type:
+			"branch": marker.color = Color("#8b5a32")
+			"loose_stone", "rock_vein": marker.color = Color("#a6aaa8")
+			"herb": marker.color = Color("#4b9b52")
+			"berries": marker.color = Color("#a73568")
+			"tree": marker.color = Color("#397b42")
+		node.add_child(marker)
+		var highlight := Polygon2D.new()
+		highlight.polygon = PackedVector2Array([Vector2(0, -25), Vector2(3, -20), Vector2(8, -20), Vector2(4, -16), Vector2(5, -11), Vector2(0, -14), Vector2(-5, -11), Vector2(-4, -16), Vector2(-8, -20), Vector2(-3, -20)])
+		highlight.color = Color("#fff1a8")
+		node.add_child(highlight)
+		add_child(node)
+
+
+func _build_generated_buildings() -> void:
 	for building_data in region_data.get("buildings", []):
 		if not bool(building_data.get("built", true)):
 			continue
@@ -82,33 +101,6 @@ func _build_resource_nodes() -> void:
 		sign.size = Vector2(width + 48.0, 20.0)
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sign.add_theme_font_size_override("font_size", 10)
-		sign.add_theme_color_override("font_color", Color("#fff4d6"))
-		sign.add_theme_color_override("font_outline_color", Color("#3d3026"))
-		sign.add_theme_constant_override("outline_size", 3)
-		building.add_child(sign)
-		add_child(building)
-
-ght - 27),
-			Vector2(door_x + 16, height), Vector2(door_x, height)
-		])
-		door.color = Color("#593b2b")
-		building.add_child(door)
-
-		for window_x in [width * 0.22, width * 0.72]:
-			var window := Polygon2D.new()
-			window.polygon = PackedVector2Array([
-				Vector2(window_x - 7, height - 48), Vector2(window_x + 7, height - 48),
-				Vector2(window_x + 7, height - 34), Vector2(window_x - 7, height - 34)
-			])
-			window.color = Color("#a9d8df")
-			building.add_child(window)
-
-		var sign := Label.new()
-		sign.text = str(building_data.get("name", "Budynek"))
-		sign.position = Vector2(0, -13)
-		sign.size = Vector2(width, 18)
-		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sign.add_theme_font_size_override("font_size", 9)
 		sign.add_theme_color_override("font_color", Color("#fff4d6"))
 		sign.add_theme_color_override("font_outline_color", Color("#3d3026"))
 		sign.add_theme_constant_override("outline_size", 3)

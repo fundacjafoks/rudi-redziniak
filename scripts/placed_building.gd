@@ -12,7 +12,7 @@ const BUILDING_TEXTURES := {
 	"school": preload("res://assets/world/buildings/School.png"),
 	"fire_station": preload("res://assets/world/buildings/fire_station.png"),
 	"shop": preload("res://assets/world/buildings/shop.png"),
-	"clinic": preload("res://assets/world/buildings/clinic.svg"),
+	"clinic": preload("res://assets/world/buildings/clinic.png"),
 	"town_hall": preload("res://assets/world/buildings/town_hall.png"),
 	"windmill": preload("res://assets/world/buildings/windmill.png"),
 	"inn": preload("res://assets/world/buildings/inn.png")

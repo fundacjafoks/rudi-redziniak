@@ -18,7 +18,7 @@ const BUILDING_TEXTURES := {
 	"inn": preload("res://assets/world/buildings/inn.png"),
 	"school": preload("res://assets/world/buildings/School.png"),
 	"fire_station": preload("res://assets/world/buildings/fire_station.png"),
-	"clinic": preload("res://assets/world/buildings/clinic.svg"),
+	"clinic": preload("res://assets/world/buildings/clinic.png"),
 	"town_hall": preload("res://assets/world/buildings/town_hall.png"),
 	"barn": preload("res://assets/world/buildings/barn.png"),
 	"shed": preload("res://assets/world/buildings/shed.png"),

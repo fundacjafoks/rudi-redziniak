@@ -31,14 +31,14 @@ func _fail(message: String) -> void:
 
 func _run_test() -> void:
 	for sprite_name in SPRITES:
-		var filename := str({"cottage": "cotagge.png", "school": "School.png", "clinic": "clinic.svg"}.get(sprite_name, sprite_name + ".png"))
+		var filename := str({"cottage": "cotagge.png", "school": "School.png", "clinic": "clinic.png"}.get(sprite_name, sprite_name + ".png"))
 		var path: String = "res://assets/world/buildings/" + filename
 		if not ResourceLoader.exists(path):
 			_fail("Brak sprite'a budynku: " + path)
 			return
 		var texture := load(path) as Texture2D
 		if texture == null or texture.get_width() <= 0 or texture.get_height() <= 0:
-			_fail("Niepoprawny import sprite'a 512x384: " + path)
+			_fail("Niepoprawny import sprite'a budynku: " + path)
 			return
 
 	for sprite_name in TREE_SPRITES:

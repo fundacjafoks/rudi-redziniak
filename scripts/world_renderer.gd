@@ -7,24 +7,24 @@ const TILE_SIZE := 64.0
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water", "building"]
 const BUILDING_TEXTURES := {
-	"house": preload("res://assets/world/buildings/cottage.svg"),
-	"resident_house_small": preload("res://assets/world/buildings/resident_house_small.svg"),
-	"resident_house_medium": preload("res://assets/world/buildings/resident_house_medium.svg"),
-	"resident_house_large": preload("res://assets/world/buildings/resident_house_large.svg"),
-	"cottage": preload("res://assets/world/buildings/cottage.svg"),
-	"workshop": preload("res://assets/world/buildings/workshop.svg"),
-	"shop": preload("res://assets/world/buildings/shop.svg"),
-	"farm": preload("res://assets/world/buildings/barn.svg"),
-	"inn": preload("res://assets/world/buildings/inn.svg"),
-	"school": preload("res://assets/world/buildings/school.svg"),
-	"fire_station": preload("res://assets/world/buildings/fire_station.svg"),
-	"clinic": preload("res://assets/world/buildings/clinic.svg"),
-	"town_hall": preload("res://assets/world/buildings/town_hall.svg"),
-	"barn": preload("res://assets/world/buildings/barn.svg"),
-	"shed": preload("res://assets/world/buildings/shed.svg"),
-	"coop": preload("res://assets/world/buildings/coop.svg"),
-	"well": preload("res://assets/world/buildings/well.svg"),
-	"windmill": preload("res://assets/world/buildings/windmill.svg")
+	"house": preload("res://assets/world/buildings/cottage.png"),
+	"resident_house_small": preload("res://assets/world/buildings/resident_house_small.png"),
+	"resident_house_medium": preload("res://assets/world/buildings/resident_house_medium.png"),
+	"resident_house_large": preload("res://assets/world/buildings/resident_house_large.png"),
+	"cottage": preload("res://assets/world/buildings/cottage.png"),
+	"workshop": preload("res://assets/world/buildings/workshop.png"),
+	"shop": preload("res://assets/world/buildings/shop.png"),
+	"farm": preload("res://assets/world/buildings/barn.png"),
+	"inn": preload("res://assets/world/buildings/inn.png"),
+	"school": preload("res://assets/world/buildings/school.png"),
+	"fire_station": preload("res://assets/world/buildings/fire_station.png"),
+	"clinic": preload("res://assets/world/buildings/clinic.png"),
+	"town_hall": preload("res://assets/world/buildings/town_hall.png"),
+	"barn": preload("res://assets/world/buildings/barn.png"),
+	"shed": preload("res://assets/world/buildings/shed.png"),
+	"coop": preload("res://assets/world/buildings/coop.png"),
+	"well": preload("res://assets/world/buildings/well.png"),
+	"windmill": preload("res://assets/world/buildings/windmill.png")
 }
 const TREE_TEXTURES := [
 	preload("res://assets/world/trees/oak.png"),

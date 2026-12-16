@@ -67,6 +67,7 @@ func _build_generated_buildings() -> void:
 		building.set_meta("building_name", str(building_data.get("name", "Budynek")))
 
 		var kind := str(building_data.get("type", "house"))
+		var label_y := -22.0
 		var sprite_by_kind := {
 			"workshop": "workshop", "shop": "shop", "farm": "barn",
 			"inn": "cottage", "house": "cottage", "cottage": "cottage",
@@ -85,14 +86,15 @@ func _build_generated_buildings() -> void:
 			sprite.texture = texture
 			sprite.centered = true
 			sprite.position = Vector2(width * 0.5, height - target_height * 0.875)
+			label_y = sprite.position.y - target_height * 0.5 - 18.0
 			sprite.scale = Vector2(target_width / 256.0, target_height / 256.0)
 			sprite.z_index = 0
 			building.add_child(sprite)
 
 		var sign := Label.new()
 		sign.text = str(building_data.get("name", "Budynek"))
-		sign.position = Vector2(0, -22)
-		sign.size = Vector2(width, 20)
+		sign.position = Vector2(-24, label_y)
+		sign.size = Vector2(width + 48, 20)
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sign.add_theme_font_size_override("font_size", 10)
 		sign.add_theme_color_override("font_color", Color("#fff4d6"))

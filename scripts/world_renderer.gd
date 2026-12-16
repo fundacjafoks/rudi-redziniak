@@ -4,6 +4,7 @@ extends Node2D
 ## aby ograniczyć liczbę węzłów fizyki na Web i Androidzie.
 
 const TILE_SIZE := 64.0
+const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water", "building"]
 const BUILDING_TEXTURES := {
 	"house": preload("res://assets/world/buildings/cottage.svg"),
@@ -63,6 +64,19 @@ func _build_resource_nodes() -> void:
 			"herb": marker.color = Color("#4b9b52")
 			"berries": marker.color = Color("#a73568")
 			"tree": marker.color = Color("#397b42")
+		var item_id := str(resource_data.get("item_id", ""))
+		var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
+		var icon_path := str(item_data.get("icon", ""))
+		var icon_texture := load(icon_path) as Texture2D if not icon_path.is_empty() and ResourceLoader.exists(icon_path) else null
+		if icon_texture != null:
+			marker.visible = false
+			var item_sprite := Sprite2D.new()
+			item_sprite.name = "WorldItemSprite"
+			item_sprite.texture = icon_texture
+			item_sprite.scale = Vector2(0.34, 0.34)
+			item_sprite.position = Vector2(0, -5)
+			item_sprite.z_index = 2
+			node.add_child(item_sprite)
 		node.add_child(marker)
 		var highlight := Polygon2D.new()
 		highlight.polygon = PackedVector2Array([Vector2(0, -25), Vector2(3, -20), Vector2(8, -20), Vector2(4, -16), Vector2(5, -11), Vector2(0, -14), Vector2(-5, -11), Vector2(-4, -16), Vector2(-8, -20), Vector2(-3, -20)])

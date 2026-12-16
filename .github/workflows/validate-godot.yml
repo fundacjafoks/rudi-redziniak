@@ -124,3 +124,6 @@ jobs:
 
       - name: Smoke-test settlement generation and travelers
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/settlement_smoke_test.gd SETTLEMENT_SMOKE_TEST_OK settlement-test.log
+      
+      - name: Smoke-test world collectibles and item graphics
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/world_collectibles_smoke_test.gd WORLD_COLLECTIBLES_SMOKE_TEST_OK world-collectibles-test.log

@@ -202,6 +202,11 @@ func _run_test() -> void:
 	if not has_house or not has_workplace:
 		_fail("Osada musi zawierać domy i co najmniej jedno miejsce pracy.")
 		return
+	for building in buildings:
+		if str(building.get("type", "")) == "house":
+			if str(building.get("visual_variant", "")) not in ["resident_house_small", "resident_house_medium", "resident_house_large"]:
+				_fail("Dom mieszkańca nie otrzymał dedykowanego wariantu graficznego.")
+				return
 
 	var residents: Array = generated.get("residents", [])
 	if residents.size() != 2:

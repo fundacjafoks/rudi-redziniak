@@ -213,6 +213,8 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
     var residents: Array = region.get("residents", []).duplicate(true)
     var region_id := str(region.get("region_id", ""))
     residents = _ensure_resident_surnames(residents, region_id)
+    region["residents"] = residents
+    GameState.save_region(region_id, region)
 
     # W regionie startowym mieszkańcy muszą być widoczni od razu po rozpoczęciu gry.
     # Zachowujemy istniejące profile i identyfikatory, korygując wyłącznie ich
@@ -274,6 +276,8 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
         return region
 
     if not residents.is_empty():
+        region["residents"] = residents
+        GameState.save_region(region_id, region)
         return region
 
     var rng := RandomNumberGenerator.new()

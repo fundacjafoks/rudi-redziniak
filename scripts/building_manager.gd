@@ -105,7 +105,7 @@ func open_menu() -> void:
 	heading.add_theme_font_size_override("font_size",19)
 	column.add_child(heading)
 	var hint := Label.new()
-	hint.text = "Wybierz gotowy zestaw z plecaka. Potem wskaż wolne miejsce na mapie."
+	hint.text = "Wybierz gotowy zestaw z plecaka. Potem wskaż wolne miejsce na mapie.\nTrwające budowy: %d/3." % GameState.get_active_construction_count()
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
 	for kit in DEFINITIONS:
@@ -188,6 +188,10 @@ func _try_place() -> void:
 	if not preview_valid:
 		return
 	var kit := selected_kit
+	if GameState.get_active_construction_count() >= GameState.MAX_CONCURRENT_CONSTRUCTIONS:
+		_show_hint("Możesz prowadzić maksymalnie 3 budowy jednocześnie. Poczekaj na ukończenie jednej.")
+		cancel_placement()
+		return
 	if not GameState.has_item(kit,1):
 		_show_hint("Brakuje zestawu budowlanego w plecaku.")
 		cancel_placement()

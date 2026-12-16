@@ -364,13 +364,17 @@ func _build_resident() -> void:
     resident = Area2D.new()
     resident.name = "Myszka Tedi"
     resident.set_script(TEDI_COMPANION_CONTROLLER)
-    # Tedi czeka w oddalonej części regionu startowego. Nie podąża za
-    # Rudim, dopóki gracz nie wykona jej pierwszego zadania.
-    resident.position = Vector2(1120, 760)
-    # Samo odblokowanie Tedi jako przyjaciółki nie uruchamia podążania.
-    # Towarzyszką zostaje dopiero po wybraniu komendy w rozmowie.
+    # Po odblokowaniu Tedi pojawia się obok Rudiego i od razu wykonuje
+    # wybraną komendę „Podążaj za mną”. Limit aktywnych towarzyszy nadal wynosi 1.
+    if GameState.tedi_recruited and is_instance_valid(player):
+        resident.position = player.position + Vector2(72.0, 0.0)
+    else:
+        resident.position = Vector2(1120, 760)
     resident.z_index = 2
     add_child(resident)
+    if GameState.tedi_recruited and is_instance_valid(player):
+        resident.configure(player)
+        resident.command_follow()
 
     # Tedi korzysta z nowego riga warstwowego z animacjami idle/walk.
     var tedi_rig := MYSZ_RIG_SCENE.instantiate() as Node2D

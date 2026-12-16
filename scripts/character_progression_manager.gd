@@ -379,7 +379,7 @@ func get_building_workforce(region_id: String, building_id: String) -> Array[Dic
 	var result: Array[Dictionary] = []
 	if region_id.is_empty() or building_id.is_empty():
 		return result
-	var region := _game_state().get_region(region_id)
+	var region: Dictionary = _game_state().get_region(region_id)
 	for resident in region.get("residents", []):
 		if str(resident.get("work_building_id", "")) != building_id:
 			continue

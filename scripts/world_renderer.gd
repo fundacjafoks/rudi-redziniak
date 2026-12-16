@@ -27,10 +27,10 @@ const BUILDING_TEXTURES := {
 	"windmill": preload("res://assets/world/buildings/windmill.svg")
 }
 const TREE_TEXTURES := [
-	preload("res://assets/world/trees/oak.svg"),
-	preload("res://assets/world/trees/birch.svg"),
-	preload("res://assets/world/trees/pine.svg"),
-	preload("res://assets/world/trees/apple.svg")
+	preload("res://assets/world/trees/oak.png"),
+	preload("res://assets/world/trees/birch.png"),
+	preload("res://assets/world/trees/pine.png"),
+	preload("res://assets/world/trees/apple.png")
 ]
 var region_data: Dictionary = {}
 
@@ -194,7 +194,7 @@ func _draw_starting_grove() -> void:
 	for index in range(placements.size()):
 		var texture: Texture2D = TREE_TEXTURES[index % TREE_TEXTURES.size()]
 		var center: Vector2 = placements[index] * TILE_SIZE
-		var size := Vector2(70.0, 86.0)
+		var size := Vector2(112.0, 138.0)
 		draw_texture_rect(texture, Rect2(center - Vector2(size.x * 0.5, size.y * 0.78), size), false)
 
 func _draw_tile(origin: Vector2, terrain: String) -> void:
@@ -255,7 +255,7 @@ func _draw_flower_patch(origin: Vector2, rng: RandomNumberGenerator) -> void:
 func _draw_tree(origin: Vector2, center: Vector2, scale: float, variant: int) -> void:
 	var c := origin + center
 	var texture: Texture2D = TREE_TEXTURES[posmod(variant, TREE_TEXTURES.size())]
-	var tree_size := Vector2(48.0, 60.0) * scale
+	var tree_size := Vector2(64.0, 80.0) * scale
 	draw_texture_rect(texture, Rect2(c + Vector2(-tree_size.x * 0.5, -tree_size.y * 0.66), tree_size), false)
 
 func _draw_rock(origin: Vector2, rng: RandomNumberGenerator) -> void:

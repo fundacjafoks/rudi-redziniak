@@ -20,7 +20,7 @@ func _run_test() -> void:
     tedi.position = Vector2(1120.0, 760.0)
     root.add_child(tedi)
 
-    if tedi.follow_target != null:
+    if tedi.get("follow_target") != null:
         _fail("Tedi nie może automatycznie podążać bez wybrania komendy.")
         return
 
@@ -31,19 +31,19 @@ func _run_test() -> void:
         _fail("Tedi poruszyła się przed wydaniem komendy.")
         return
 
-    if float(tedi.follow_distance) < 80.0:
+    if float(tedi.get("follow_distance")) < 80.0:
         _fail("Odstęp Tedi od Rudiego jest zbyt mały.")
         return
 
-    tedi.configure(target)
-    tedi.command_follow()
+    tedi.call("configure", target)
+    tedi.call("command_follow")
     await process_frame
     await process_frame
     if tedi.global_position.distance_to(target.global_position) < 500.0:
         _fail("Tedi teleportuje się do Rudiego zamiast dojść pieszo.")
         return
 
-    tedi.command_stay()
+    tedi.call("command_stay")
     var stay_position := tedi.global_position
     await process_frame
     await process_frame

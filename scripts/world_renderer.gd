@@ -22,6 +22,12 @@ const BUILDING_TEXTURES := {
 	"well": preload("res://assets/world/buildings/well.svg"),
 	"windmill": preload("res://assets/world/buildings/windmill.svg")
 }
+const TREE_TEXTURES := [
+	preload("res://assets/world/trees/oak.svg"),
+	preload("res://assets/world/trees/birch.svg"),
+	preload("res://assets/world/trees/pine.svg"),
+	preload("res://assets/world/trees/apple.svg")
+]
 var region_data: Dictionary = {}
 
 func setup(data: Dictionary) -> void:
@@ -172,7 +178,7 @@ func _draw_tile(origin: Vector2, terrain: String) -> void:
 		"forest":
 			_draw_grass_details(origin, rng)
 			var tree_scale := rng.randf_range(0.82, 1.12)
-			_draw_tree(origin, Vector2(rng.randf_range(25.0, 39.0), rng.randf_range(23.0, 35.0)), tree_scale, rng.randi_range(0, 2))
+			_draw_tree(origin, Vector2(rng.randf_range(25.0, 39.0), rng.randf_range(23.0, 35.0)), tree_scale, rng.randi_range(0, TREE_TEXTURES.size() - 1))
 		"water", "river":
 			_draw_water(origin, rng)
 		"rock":
@@ -211,6 +217,12 @@ func _draw_flower_patch(origin: Vector2, rng: RandomNumberGenerator) -> void:
 
 func _draw_tree(origin: Vector2, center: Vector2, scale: float, variant: int) -> void:
 	var c := origin + center
+	var texture: Texture2D = TREE_TEXTURES[posmod(variant, TREE_TEXTURES.size())]
+	var tree_size := Vector2(48.0, 60.0) * scale
+	draw_texture_rect(texture, Rect2(c + Vector2(-tree_size.x * 0.5, -tree_size.y * 0.66), tree_size), false)
+	return
+
+	# Awaryjny wariant proceduralny pozostaje jako fallback przy braku tekstury.
 	var trunk_width := 7.0 * scale
 	# Cień i pień są rysowane przed koroną, dzięki czemu drzewo ma czytelną głębię.
 	draw_colored_polygon(PackedVector2Array([

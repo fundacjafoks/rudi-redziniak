@@ -333,7 +333,7 @@ func train_resident(mentor_id: String, trainee_id: String, skill_id: String, amo
 		training_amount = int(ceil(float(amount) * (1.0 + get_ability_effect("friend", "training_bonus"))))
 	add_skill_experience(trainee_id, skill_id, training_amount)
 	var trainee_memory: Dictionary = _game_state().resident_memories.get(trainee_id, {}).duplicate(true)
-	trainee_memory["last_training"] = {"mentor_id": mentor_id, "skill_id": skill_id, "day": GameClock.day_key()}
+	trainee_memory["last_training"] = {"mentor_id": mentor_id, "skill_id": skill_id, "day": _game_clock().day_key()}
 	_game_state().resident_memories[trainee_id] = trainee_memory
 	_game_state().save_game()
 	return true

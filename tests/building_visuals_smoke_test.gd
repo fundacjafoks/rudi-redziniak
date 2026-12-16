@@ -6,7 +6,8 @@ const PLACED_BUILDING = preload("res://scripts/placed_building.gd")
 const TREE_SPRITES := ["oak", "birch", "pine", "apple"]
 const SPRITES := [
 	"cottage", "workshop", "school", "fire_station", "shop", "barn",
-	"clinic", "town_hall", "shed", "coop", "well", "windmill", "inn"
+	"clinic", "town_hall", "shed", "coop", "well", "windmill", "inn",
+	"resident_house_small", "resident_house_medium", "resident_house_large"
 ]
 const GENERATED_TYPES := [
 	"house", "workshop", "shop", "farm", "inn", "school",

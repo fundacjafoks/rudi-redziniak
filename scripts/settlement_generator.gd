@@ -77,13 +77,6 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 				family_home_ids[existing_family_id] = existing_home
 				break
 	next_home_index = family_home_ids.size()
-	for building in buildings:
-		var kind := str(building.get("type", ""))
-		if kind == "house":
-			homes.append(building)
-		elif kind in ["workshop", "shop", "farm", "inn"]:
-			workplaces.append(building)
-
 	for index in range(residents.size()):
 		var resident: Dictionary = residents[index].duplicate(true)
 		if not resident.has("occupation") or str(resident.get("occupation", "")).is_empty():

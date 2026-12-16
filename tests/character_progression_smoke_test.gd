@@ -15,6 +15,20 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	# Każda z 15 zdolności musi mieć własną, poprawnie importowaną ikonę SVG.
+	for tree_id in ["explorer", "sage", "friend"]:
+		for node in classes[tree_id].get("nodes", []):
+			var icon_path := "res://assets/ui/skills/%s.svg" % str(node.get("id", ""))
+			if not ResourceLoader.exists(icon_path):
+				push_error("Brak ikony umiejętności: " + icon_path)
+				quit(1)
+				return
+			var icon_texture := load(icon_path) as Texture2D
+			if icon_texture == null or icon_texture.get_width() != 128 or icon_texture.get_height() != 128:
+				push_error("Niepoprawny import ikony umiejętności: " + icon_path)
+				quit(1)
+				return
+
 	var manager = PROGRESSION_MANAGER.new()
 	manager.player_progress = {
 		"total_experience": 1300,

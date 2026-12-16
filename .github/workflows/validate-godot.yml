@@ -6,6 +6,11 @@ on:
     paths-ignore:
       - "README.md"
       - ".github/workflows/update-android-version-readme.yml"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+      - ".github/workflows/update-android-version-readme.yml"
   workflow_dispatch:
 
 permissions:

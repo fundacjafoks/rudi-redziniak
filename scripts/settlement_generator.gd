@@ -52,14 +52,38 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 	var homes: Array = []
 	var workplaces: Array = []
 	for building in buildings:
+		if str(building.get("type", "")) == "house":
+			if not building.has("visual_variant"):
+				var styles := ["resident_house_small", "resident_house_medium", "resident_house_large"]
+				var style_index := posmod(int(hash(str(building.get("building_id", "")))), styles.size())
+				building["visual_variant"] = styles[style_index]
+				building["household_capacity"] = int(building.get("household_capacity", 4))
+				changed = true
+		elif str(building.get("type", "")) in ["workshop", "shop", "farm", "inn"]:
+			workplaces.append(building)
+		if str(building.get("type", "")) == "house":
+			homes.append(building)
+	var family_home_ids: Dictionary = {}
+	var next_home_index := 0
+	for resident_data in residents:
+		if str(resident_data.get("resident_type", "settler")) != "settler":
+			continue
+		var existing_home_id := str(resident_data.get("home_building_id", ""))
+		if existing_home_id.is_empty():
+			continue
+		var existing_family_id := str(resident_data.get("family_id", resident_data.get("resident_id", "")))
+		for existing_home in homes:
+			if str(existing_home.get("building_id", "")) == existing_home_id:
+				family_home_ids[existing_family_id] = existing_home
+				break
+	next_home_index = family_home_ids.size()
+	for building in buildings:
 		var kind := str(building.get("type", ""))
 		if kind == "house":
 			homes.append(building)
 		elif kind in ["workshop", "shop", "farm", "inn"]:
 			workplaces.append(building)
 
-	var family_home_ids: Dictionary = {}
-	var next_home_index := 0
 	for index in range(residents.size()):
 		var resident: Dictionary = residents[index].duplicate(true)
 		if not resident.has("occupation") or str(resident.get("occupation", "")).is_empty():

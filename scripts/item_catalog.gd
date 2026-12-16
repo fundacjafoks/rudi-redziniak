@@ -39,7 +39,7 @@ const ITEMS := {
 	"magnifying_glass": {"name": "Lupa", "category": "other", "icon": "res://assets/items/magnifying_glass.jpg", "description": "Przyrząd do dokładnego oglądania śladów i znalezisk."},
 	"torch": {"name": "Pochodnia", "category": "other", "icon": "res://assets/items/torch.jpg", "description": "Źródło światła przydatne w ciemnych miejscach."},
 	"shovel": {"name": "Łopata", "category": "tools", "icon": "res://assets/items/shovel.jpg", "description": "Narzędzie do kopania i przenoszenia ziemi."},
-	"seeds": {"name": "Nasiona", "category": "plants", "icon": "res://assets/items/seeds.png", "description": "Nasiona, które można wykorzystać do zakładania upraw."}
+	"seeds": {"name": "Nasiona", "category": "plants", "icon": "res://assets/items/seeds.png", "description": "Nasiona, które można wykorzystać do zakładania upraw."},
 	"wood": {"name": "Drewno", "category": "materials", "icon": "res://assets/items/wood.svg", "description": "Podstawowy surowiec do budowania i rzemiosła."},
 	"plank": {"name": "Deska", "category": "materials", "icon": "res://assets/items/plank.svg", "description": "Przetworzone drewno wykorzystywane do budowy."},
 	"house_kit": {"name": "Dom — zestaw konstrukcyjny", "category": "furniture", "icon": "res://assets/items/house_kit.svg", "description": "Zestaw materiałów przygotowany do późniejszego wzniesienia domu."},

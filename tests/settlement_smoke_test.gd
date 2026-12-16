@@ -78,6 +78,21 @@ func _run_test() -> void:
 	game_state.set("daily_quests", saved_building_quests)
 	game_state.call("save_game")
 
+	# Rudi może prowadzić najwyżej trzy budowy jednocześnie.
+	var saved_limit_projects: Array = game_state.get("construction_projects").duplicate(true)
+	game_state.set("construction_projects", [])
+	for i in range(3):
+		var limit_project_id: String = game_state.call("start_construction_project", "well_kit", [float(i * 128), 900.0], 300)
+		if limit_project_id.is_empty():
+			_fail("Jedna z trzech dozwolonych budów nie została rozpoczęta.")
+			return
+	var rejected_project_id: String = game_state.call("start_construction_project", "well_kit", [512.0, 900.0], 300)
+	if not rejected_project_id.is_empty() or game_state.call("get_active_construction_count") != 3:
+		_fail("System pozwolił rozpocząć więcej niż trzy budowy jednocześnie.")
+		return
+	game_state.set("construction_projects", saved_limit_projects)
+	game_state.call("save_game")
+
 	# Budynek nie pojawia się natychmiast: projekt musi odczekać wymagany czas.
 	var saved_projects: Array = game_state.get("construction_projects").duplicate(true)
 	var saved_placed_buildings: Array = game_state.get("placed_buildings").duplicate(true)

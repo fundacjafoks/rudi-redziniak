@@ -83,7 +83,7 @@ func _run_test() -> void:
 	var saved_limit_projects: Array = game_state.get("construction_projects").duplicate(true)
 	var saved_daily_period := str(game_state.get("construction_daily_period"))
 	var saved_daily_starts := int(game_state.get("construction_starts_today"))
-	game_state.set("construction_projects", [])
+	game_state.get("construction_projects").clear()
 	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
 	game_state.set("construction_starts_today", 0)
 	for i in range(3):
@@ -101,7 +101,7 @@ func _run_test() -> void:
 	game_state.call("save_game")
 
 	# Dzienny limit pozostaje wykorzystany nawet po zwolnieniu miejsc budowy.
-	game_state.set("construction_projects", [])
+	game_state.get("construction_projects").clear()
 	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
 	game_state.set("construction_starts_today", 0)
 	for i in range(3):
@@ -109,7 +109,7 @@ func _run_test() -> void:
 		if daily_project_id.is_empty():
 			_fail("Dzienny limit zablokował jedną z trzech dozwolonych budów.")
 			return
-		game_state.set("construction_projects", [])
+		game_state.get("construction_projects").clear()
 	var fourth_daily_project: String = game_state.call("start_construction_project", "well_kit", [256.0, 700.0], 300)
 	if not fourth_daily_project.is_empty() or game_state.call("get_construction_starts_today") != 3:
 		_fail("System pozwolił rozpocząć więcej niż trzy budowy w jednej dobie gry.")
@@ -131,12 +131,11 @@ func _run_test() -> void:
 	var saved_placed_buildings: Array = game_state.get("placed_buildings").duplicate(true)
 	var saved_construction_period := str(game_state.get("construction_daily_period"))
 	var saved_construction_starts := int(game_state.get("construction_starts_today"))
-	game_state.set("construction_projects", [])
+	game_state.get("construction_projects").clear()
 	# Wymuś synchronizację licznika przez tę samą publiczną ścieżkę,
 	# z której korzysta gra, zamiast zakładać, że zapisany okres jest aktualny.
 	game_state.set("construction_daily_period", "")
 	game_state.set("construction_starts_today", 0)
-	var construction_starts_before: int = game_state.call("get_construction_starts_today")
 	var construction_id: String = game_state.call("start_construction_project", "workshop_kit", [640.0, 640.0], 60)
 	if construction_id.is_empty():
 		_fail("Nie udało się rozpocząć projektu budowlanego. aktywne=%d, starty_dzisiaj=%d, okres=%s, okres_zegara=%s, zegar_zaufany=%s" % [game_state.call("get_active_construction_count"), game_state.call("get_construction_starts_today"), str(game_state.get("construction_daily_period")), str(game_clock.call("daily_period_key")), str(game_clock.call("is_time_trusted"))])

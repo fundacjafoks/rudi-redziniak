@@ -29,6 +29,18 @@ const TREE_TEXTURES := [
 	preload("res://assets/world/trees/pine.svg"),
 	preload("res://assets/world/trees/apple.svg")
 ]
+const TERRAIN_TEXTURES := {
+	"grass": preload("res://assets/world/terrain/grass.svg"),
+	"flower": preload("res://assets/world/terrain/meadow.svg"),
+	"forest": preload("res://assets/world/terrain/grass.svg"),
+	"water": preload("res://assets/world/terrain/water.svg"),
+	"river": preload("res://assets/world/terrain/water.svg"),
+	"rock": preload("res://assets/world/terrain/rock.svg"),
+	"mountain": preload("res://assets/world/terrain/mountain.svg"),
+	"road": preload("res://assets/world/terrain/path.svg"),
+	"path": preload("res://assets/world/terrain/path.svg"),
+	"bridge": preload("res://assets/world/terrain/bridge.svg")
+}
 var region_data: Dictionary = {}
 
 func setup(data: Dictionary) -> void:
@@ -198,33 +210,18 @@ func _draw_tile(origin: Vector2, terrain: String) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int((x * 73856093) ^ (y * 19349663))
 	var rect := Rect2(origin, Vector2(TILE_SIZE, TILE_SIZE))
-	# Podłoże ma delikatne różnice tonalne, żeby duże połacie nie wyglądały płasko.
-	var grass_tone := rng.randf_range(-0.025, 0.025)
-	draw_rect(rect, Color(0.47 + grass_tone, 0.67 + grass_tone, 0.37 + grass_tone))
+	var texture: Texture2D = TERRAIN_TEXTURES.get(terrain, TERRAIN_TEXTURES["grass"])
+	draw_texture_rect(texture, rect, false)
 	match terrain:
-		"grass":
-			_draw_grass_details(origin, rng)
 		"flower":
-			_draw_grass_details(origin, rng)
 			_draw_flower_patch(origin, rng)
 		"forest":
-			_draw_grass_details(origin, rng)
 			var tree_scale := rng.randf_range(0.82, 1.12)
 			_draw_tree(origin, Vector2(rng.randf_range(25.0, 39.0), rng.randf_range(23.0, 35.0)), tree_scale, rng.randi_range(0, TREE_TEXTURES.size() - 1))
-		"water", "river":
-			_draw_water(origin, rng)
 		"rock":
-			_draw_grass_details(origin, rng)
 			_draw_rock(origin, rng)
 		"mountain":
-			_draw_grass_details(origin, rng)
 			_draw_mountain(origin, rng)
-		"road", "path":
-			_draw_road(origin, rng)
-		"bridge":
-			_draw_bridge(origin)
-		_:
-			_draw_grass_details(origin, rng)
 
 func _draw_grass_details(origin: Vector2, rng: RandomNumberGenerator) -> void:
 	for i in range(5):

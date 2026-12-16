@@ -132,11 +132,14 @@ func _run_test() -> void:
 	var saved_construction_period := str(game_state.get("construction_daily_period"))
 	var saved_construction_starts := int(game_state.get("construction_starts_today"))
 	game_state.set("construction_projects", [])
-	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
+	# Wymuś synchronizację licznika przez tę samą publiczną ścieżkę,
+	# z której korzysta gra, zamiast zakładać, że zapisany okres jest aktualny.
+	game_state.set("construction_daily_period", "")
 	game_state.set("construction_starts_today", 0)
+	var construction_starts_before: int = game_state.call("get_construction_starts_today")
 	var construction_id: String = game_state.call("start_construction_project", "workshop_kit", [640.0, 640.0], 60)
 	if construction_id.is_empty():
-		_fail("Nie udało się rozpocząć projektu budowlanego.")
+		_fail("Nie udało się rozpocząć projektu budowlanego. aktywne=%d, starty_dzisiaj=%d, okres=%s, okres_zegara=%s, zegar_zaufany=%s" % [game_state.call("get_active_construction_count"), game_state.call("get_construction_starts_today"), str(game_state.get("construction_daily_period")), str(game_clock.call("daily_period_key")), str(game_clock.call("is_time_trusted"))])
 		return
 	var projects: Array = game_state.get("construction_projects")
 	var project: Dictionary = projects[projects.size() - 1]

@@ -220,35 +220,6 @@ func _draw_tree(origin: Vector2, center: Vector2, scale: float, variant: int) ->
 	var texture: Texture2D = TREE_TEXTURES[posmod(variant, TREE_TEXTURES.size())]
 	var tree_size := Vector2(48.0, 60.0) * scale
 	draw_texture_rect(texture, Rect2(c + Vector2(-tree_size.x * 0.5, -tree_size.y * 0.66), tree_size), false)
-	return
-
-	# Awaryjny wariant proceduralny pozostaje jako fallback przy braku tekstury.
-	var trunk_width := 7.0 * scale
-	# Cień i pień są rysowane przed koroną, dzięki czemu drzewo ma czytelną głębię.
-	draw_colored_polygon(PackedVector2Array([
-		c + Vector2(-17, 15) * scale, c + Vector2(17, 15) * scale,
-		c + Vector2(22, 21) * scale, c + Vector2(-20, 21) * scale
-	]), Color(0.22, 0.30, 0.18, 0.24))
-	draw_rect(Rect2(c + Vector2(-trunk_width * 0.5, 0), Vector2(trunk_width, 22.0 * scale)), Color("#80502f"))
-	draw_line(c + Vector2(-1, 5) * scale, c + Vector2(-2, 20) * scale, Color("#b17a45"), 2.0 * scale)
-	var canopy := Color("#347b43")
-	var light := Color("#55a34e")
-	var highlight := Color("#80bd55")
-	if variant == 1:
-		canopy = Color("#286b45")
-		light = Color("#3d8d52")
-		highlight = Color("#69aa62")
-	elif variant == 2:
-		canopy = Color("#477f3e")
-		light = Color("#68a94b")
-		highlight = Color("#9acb5d")
-	draw_circle(c + Vector2(0, -9) * scale, 21.0 * scale, Color("#285f39"))
-	draw_circle(c + Vector2(-11, -7) * scale, 12.5 * scale, canopy)
-	draw_circle(c + Vector2(11, -7) * scale, 13.5 * scale, light)
-	draw_circle(c + Vector2(0, -19) * scale, 13.5 * scale, canopy)
-	draw_circle(c + Vector2(-5, -21) * scale, 7.0 * scale, highlight)
-	draw_circle(c + Vector2(10, -15) * scale, 5.0 * scale, highlight)
-	draw_circle(c + Vector2(-14, -2) * scale, 5.0 * scale, light)
 
 func _draw_rock(origin: Vector2, rng: RandomNumberGenerator) -> void:
 	var offset := Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-2.0, 3.0))

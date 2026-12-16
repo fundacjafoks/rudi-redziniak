@@ -125,8 +125,15 @@ func _run_test() -> void:
 	game_state.call("save_game")
 
 	# Budynek nie pojawia się natychmiast: projekt musi odczekać wymagany czas.
+	# Ten scenariusz ma własny licznik dzienny — nie może dziedziczyć
+	# trzech startów wykorzystanych w poprzednim teście limitu.
 	var saved_projects: Array = game_state.get("construction_projects").duplicate(true)
 	var saved_placed_buildings: Array = game_state.get("placed_buildings").duplicate(true)
+	var saved_construction_period := str(game_state.get("construction_daily_period"))
+	var saved_construction_starts := int(game_state.get("construction_starts_today"))
+	game_state.set("construction_projects", [])
+	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
+	game_state.set("construction_starts_today", 0)
 	var construction_id: String = game_state.call("start_construction_project", "workshop_kit", [640.0, 640.0], 60)
 	if construction_id.is_empty():
 		_fail("Nie udało się rozpocząć projektu budowlanego.")
@@ -150,6 +157,8 @@ func _run_test() -> void:
 		return
 	game_state.set("construction_projects", saved_projects)
 	game_state.set("placed_buildings", saved_placed_buildings)
+	game_state.set("construction_daily_period", saved_construction_period)
+	game_state.set("construction_starts_today", saved_construction_starts)
 	game_state.call("save_game")
 
 	var terrain: Array = []

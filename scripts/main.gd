@@ -15,7 +15,7 @@ const RESIDENT_DIALOGUE_MANAGER = preload("res://scripts/resident_dialogue_manag
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
-const MAX_ACTIVE_TRAVELERS := 2
+const MAX_ACTIVE_TRAVELERS := 4
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
 
 var rudi_reference_height: float = 82.0

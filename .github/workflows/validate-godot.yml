@@ -64,6 +64,17 @@ jobs:
             exit 1
           fi
 
+      - name: Run full game integration smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . res://tests/game_integration_smoke_test.tscn 2>&1 | tee game-integration.log
+          grep -q "GAME_INTEGRATION_SMOKE_TEST_OK" game-integration.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed to create an autoload" game-integration.log; then
+            echo "Błąd podczas uruchamiania pełnej sceny gry."
+            exit 1
+          fi
+
       - name: Smoke-test shared local game clock
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/game_clock_smoke_test.gd GAME_CLOCK_SMOKE_TEST_OK game-clock-test.log
 

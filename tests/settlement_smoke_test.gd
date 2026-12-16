@@ -78,6 +78,34 @@ func _run_test() -> void:
 	game_state.set("daily_quests", saved_building_quests)
 	game_state.call("save_game")
 
+	# Budynek nie pojawia się natychmiast: projekt musi odczekać wymagany czas.
+	var saved_projects: Array = game_state.get("construction_projects").duplicate(true)
+	var saved_placed_buildings: Array = game_state.get("placed_buildings").duplicate(true)
+	var construction_id: String = game_state.call("start_construction_project", "workshop_kit", [640.0, 640.0], 60)
+	if construction_id.is_empty():
+		_fail("Nie udało się rozpocząć projektu budowlanego.")
+		return
+	var projects: Array = game_state.get("construction_projects")
+	var project: Dictionary = projects[projects.size() - 1]
+	if not game_state.get("placed_buildings").is_empty() and game_state.get("placed_buildings").size() > saved_placed_buildings.size():
+		_fail("Budynek został dodany do świata natychmiast po rozpoczęciu budowy.")
+		return
+	project["started_unix"] = GameClock.now_unix() - 120
+	projects[projects.size() - 1] = project
+	game_state.set("construction_projects", projects)
+	if game_state.call("get_ready_construction_projects").is_empty():
+		_fail("Zakończony czasowo projekt nie został oznaczony jako gotowy.")
+		return
+	if not game_state.call("finish_construction_project", construction_id):
+		_fail("Nie udało się zakończyć budowy po upływie wymaganego czasu.")
+		return
+	if game_state.get("placed_buildings").size() != saved_placed_buildings.size() + 1:
+		_fail("Ukończony budynek nie został zapisany w świecie.")
+		return
+	game_state.set("construction_projects", saved_projects)
+	game_state.set("placed_buildings", saved_placed_buildings)
+	game_state.call("save_game")
+
 	var terrain: Array = []
 	for y in range(16):
 		var row: Array = []

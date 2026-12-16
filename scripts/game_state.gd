@@ -194,6 +194,27 @@ func collect_daily_quest_item(cid: String) -> bool:
     state_changed.emit()
     return true
 
+func record_building_placement(kit_id: String) -> int:
+    if kit_id.is_empty():
+        return 0
+    var completed_count := 0
+    for resident_id in daily_quests.keys():
+        var quest: Dictionary = daily_quests[resident_id]
+        if str(quest.get("status", "")) != "started":
+            continue
+        if str(quest.get("target_building_kit", "")) != kit_id:
+            continue
+        if bool(quest.get("collected", false)):
+            continue
+        quest["collected"] = true
+        quest["built_kit"] = kit_id
+        daily_quests[resident_id] = quest
+        completed_count += 1
+    if completed_count > 0:
+        save_game()
+        state_changed.emit()
+    return completed_count
+
 func has_region(region_id: String) -> bool:
     return world_regions.has(region_id)
 

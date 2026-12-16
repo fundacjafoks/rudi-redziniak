@@ -110,6 +110,9 @@ jobs:
       - name: Smoke-test resident dialogue responses
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/resident_dialogue_smoke_test.gd RESIDENT_DIALOGUE_SMOKE_TEST_OK resident-dialogue-test.log
 
+      - name: Smoke-test Tedi adventure dialogue and clues
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/tedi_adventure_smoke_test.gd TEDI_ADVENTURE_SMOKE_TEST_OK tedi-adventure-test.log
+
       - name: Smoke-test quest catalog and generator
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/quest_manager_smoke_test.gd QUEST_MANAGER_SMOKE_TEST_OK quest-manager-test.log
 

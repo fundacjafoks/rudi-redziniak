@@ -116,6 +116,9 @@ jobs:
       - name: Smoke-test RPG progression, abilities and professions
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/character_progression_smoke_test.gd CHARACTER_PROGRESSION_SMOKE_TEST_OK character-progression-test.log
 
+      - name: Smoke-test terrain textures and landscape display
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/terrain_visuals_smoke_test.gd TERRAIN_VISUALS_SMOKE_TEST_OK terrain-visuals-test.log
+
       - name: Smoke-test detailed building sprites and integration
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/building_visuals_smoke_test.gd BUILDING_VISUALS_SMOKE_TEST_OK building-visuals-test.log
 

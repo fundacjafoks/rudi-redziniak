@@ -1,21 +1,21 @@
 extends Node2D
-## Lekka grafika wektorowa i kolizje ścian budynku. Front pozostaje otwarty przy wejściu.
+## Grafiki PNG budynków i kolizje ścian. Front pozostaje otwarty przy wejściu.
 
 const TILE := 64.0
 const BUILDING_TEXTURES := {
-	"cottage": preload("res://assets/world/buildings/cottage.svg"),
-	"workshop": preload("res://assets/world/buildings/workshop.svg"),
-	"barn": preload("res://assets/world/buildings/barn.svg"),
-	"shed": preload("res://assets/world/buildings/shed.svg"),
-	"coop": preload("res://assets/world/buildings/coop.svg"),
-	"well": preload("res://assets/world/buildings/well.svg"),
-	"school": preload("res://assets/world/buildings/school.svg"),
-	"fire_station": preload("res://assets/world/buildings/fire_station.svg"),
-	"shop": preload("res://assets/world/buildings/shop.svg"),
+	"cottage": preload("res://assets/world/buildings/cotagge.png"),
+	"workshop": preload("res://assets/world/buildings/workshop.png"),
+	"barn": preload("res://assets/world/buildings/barn.png"),
+	"shed": preload("res://assets/world/buildings/shed.png"),
+	"coop": preload("res://assets/world/buildings/coop.png"),
+	"well": preload("res://assets/world/buildings/well.png"),
+	"school": preload("res://assets/world/buildings/School.png"),
+	"fire_station": preload("res://assets/world/buildings/fire_station.png"),
+	"shop": preload("res://assets/world/buildings/shop.png"),
 	"clinic": preload("res://assets/world/buildings/clinic.svg"),
-	"town_hall": preload("res://assets/world/buildings/town_hall.svg"),
-	"windmill": preload("res://assets/world/buildings/windmill.svg"),
-	"inn": preload("res://assets/world/buildings/inn.svg")
+	"town_hall": preload("res://assets/world/buildings/town_hall.png"),
+	"windmill": preload("res://assets/world/buildings/windmill.png"),
+	"inn": preload("res://assets/world/buildings/inn.png")
 }
 var data: Dictionary = {}
 

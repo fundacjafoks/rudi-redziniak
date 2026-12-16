@@ -262,15 +262,32 @@ func _build_skills_tab(tabs: TabContainer) -> void:
         tree_page.add_theme_constant_override("separation", 6)
         tree_tabs.add_child(tree_page)
 
+        var intro_row := HBoxContainer.new()
+        intro_row.add_theme_constant_override("separation", 10)
+        tree_page.add_child(intro_row)
+
+        var tree_icon_path := "res://assets/ui/skills/tree_%s.svg" % tree_id
+        if ResourceLoader.exists(tree_icon_path):
+            var tree_icon_texture := load(tree_icon_path) as Texture2D
+            if tree_icon_texture != null:
+                var tree_icon := TextureRect.new()
+                tree_icon.texture = tree_icon_texture
+                tree_icon.custom_minimum_size = Vector2(52, 52)
+                tree_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+                tree_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+                tree_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+                intro_row.add_child(tree_icon)
+
         var intro := Label.new()
         intro.text = "%s  •  Poziom ścieżki: %d\n%s" % [
             str(definition.get("name", tree_id)),
             CharacterProgressionManager.get_tree_level(tree_id),
             str(definition.get("description", ""))
         ]
+        intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         intro.add_theme_font_size_override("font_size", 12)
-        tree_page.add_child(intro)
+        intro_row.add_child(intro)
 
         var scroll := ScrollContainer.new()
         scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

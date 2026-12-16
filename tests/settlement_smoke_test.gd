@@ -114,6 +114,11 @@ func _run_test() -> void:
 	if not fourth_daily_project.is_empty() or game_state.call("get_construction_starts_today") != 3:
 		_fail("System pozwolił rozpocząć więcej niż trzy budowy w jednej dobie gry.")
 		return
+	game_state.set("construction_daily_period", "previous-game-period")
+	game_state.set("construction_starts_today", 3)
+	if game_state.call("get_construction_starts_today") != 0:
+		_fail("Limit budów nie odnowił się po rozpoczęciu nowego okresu dziennego.")
+		return
 	game_state.set("construction_projects", saved_limit_projects)
 	game_state.set("construction_daily_period", saved_daily_period)
 	game_state.set("construction_starts_today", saved_daily_starts)

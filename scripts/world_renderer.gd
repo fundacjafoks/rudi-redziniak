@@ -67,7 +67,9 @@ func _build_resource_nodes() -> void:
 		var item_id := str(resource_data.get("item_id", ""))
 		var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
 		var icon_path := str(item_data.get("icon", ""))
-		var icon_texture := load(icon_path) as Texture2D if not icon_path.is_empty() and ResourceLoader.exists(icon_path) else null
+		var icon_texture: Texture2D = null
+		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+			icon_texture = load(icon_path) as Texture2D
 		if icon_texture != null:
 			marker.visible = false
 			var item_sprite := Sprite2D.new()

@@ -3,6 +3,7 @@ extends SceneTree
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const PLACED_BUILDING = preload("res://scripts/placed_building.gd")
 
+const TREE_SPRITES := ["oak", "birch", "pine", "apple"]
 const SPRITES := [
 	"cottage", "workshop", "school", "fire_station", "shop", "barn",
 	"clinic", "town_hall", "shed", "coop", "well", "windmill", "inn"
@@ -36,6 +37,16 @@ func _run_test() -> void:
 		var texture := load(path) as Texture2D
 		if texture == null or texture.get_width() != 512 or texture.get_height() != 384:
 			_fail("Niepoprawny import sprite'a 512x384: " + path)
+			return
+
+	for sprite_name in TREE_SPRITES:
+		var tree_path := "res://assets/world/trees/" + sprite_name + ".svg"
+		if not ResourceLoader.exists(tree_path):
+			_fail("Brak sprite'a drzewa: " + tree_path)
+			return
+		var tree_texture := load(tree_path) as Texture2D
+		if tree_texture == null or tree_texture.get_width() != 256 or tree_texture.get_height() != 320:
+			_fail("Niepoprawny import sprite'a drzewa: " + tree_path)
 			return
 
 	var terrain: Array = []
@@ -105,5 +116,5 @@ func _run_test() -> void:
 			return
 		placed.queue_free()
 
-	print("BUILDING_VISUALS_SMOKE_TEST_OK: 12 SVG, 12 typów osad, 6 zestawów gracza, proporcje i kolizje")
+	print("BUILDING_VISUALS_SMOKE_TEST_OK: 13 budynków, 4 drzewa, 12 typów osad, 6 zestawów gracza, proporcje i kolizje")
 	quit(0)

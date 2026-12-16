@@ -631,8 +631,17 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
                 var sprite := Sprite2D.new()
                 sprite.name = "Grafika_" + character_id
                 sprite.texture = texture
-                sprite.set_script(load("res://scripts/character_visual.gd"))
+                # Grafika zastępcza również otrzymuje kontroler ruchu.
+                # Kontroler na dziecku porusza nadrzędnym Area2D mieszkańca.
+                sprite.set_script(NPC_RIG_CONTROLLER)
                 CHARACTER_SIZE_MANAGER.fit_sprite_to_height(sprite, rudi_reference_height, _get_character_size_factor(character_id))
+                sprite.set("patrol_radius_cells", 5.0 if resident_type == "traveler" else 2.0)
+                sprite.call("configure_patrol", region_data.get("terrain", []), 64.0, world_position)
+                var fallback_work_cell: Array = resident_data.get("work_cell", [])
+                var fallback_work_position := world_position + Vector2(12, 9)
+                if resident_type == "settler" and fallback_work_cell.size() >= 2:
+                    fallback_work_position = Vector2((int(fallback_work_cell[0]) + 0.5) * 64.0, (int(fallback_work_cell[1]) + 0.5) * 64.0)
+                sprite.call("configure_daily_routine", str(profile.get("workplace", "warsztat")), resident_id, profile_seed, fallback_work_position, resident_type)
                 npc.add_child(sprite)
 
         var name_tag := Label.new()

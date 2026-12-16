@@ -41,6 +41,21 @@ func _draw() -> void:
 	var base: Color = data.get("color",Color("#a8794d"))
 	var roof: Color = data.get("roof",Color("#75452f"))
 	var kind := str(data.get("kind","cottage"))
+	var sprite_names := {
+		"cottage": "cottage", "workshop": "workshop", "barn": "barn",
+		"shed": "shed", "coop": "coop", "well": "well"
+	}
+	var sprite_name := str(sprite_names.get(kind, "cottage"))
+	var sprite := load("res://assets/world/buildings/" + sprite_name + ".svg") as Texture2D
+	if sprite != null:
+		var sprite_width := minf(w + 24.0, 256.0)
+		var sprite_height := minf(h + 24.0, 240.0)
+		var sprite_rect := Rect2(
+			Vector2((w - sprite_width) * 0.5, h - sprite_height * 0.875),
+			Vector2(sprite_width, sprite_height)
+		)
+		draw_texture_rect(sprite, sprite_rect, false)
+		return
 	if kind == "well":
 		draw_circle(Vector2(w*0.5,h*0.57),w*0.36,Color("#6b7778"))
 		draw_circle(Vector2(w*0.5,h*0.55),w*0.27,Color("#aeb8b3"))

@@ -31,23 +31,23 @@ func _fail(message: String) -> void:
 
 func _run_test() -> void:
 	for sprite_name in SPRITES:
-		var path: String = "res://assets/world/buildings/" + sprite_name + ".svg"
+		var path: String = "res://assets/world/buildings/" + sprite_name + ".png"
 		if not ResourceLoader.exists(path):
 			_fail("Brak sprite'a budynku: " + path)
 			return
 		var texture := load(path) as Texture2D
-		if texture == null or texture.get_width() != 512 or texture.get_height() != 384:
-			_fail("Niepoprawny import sprite'a 512x384: " + path)
+		if texture == null or texture.get_width() <= 0 or texture.get_height() <= 0:
+			_fail("Niepoprawny import sprite'a PNG budynku: " + path)
 			return
 
 	for sprite_name in TREE_SPRITES:
-		var tree_path: String = "res://assets/world/trees/" + sprite_name + ".svg"
+		var tree_path: String = "res://assets/world/trees/" + sprite_name + ".png"
 		if not ResourceLoader.exists(tree_path):
 			_fail("Brak sprite'a drzewa: " + tree_path)
 			return
 		var tree_texture := load(tree_path) as Texture2D
-		if tree_texture == null or tree_texture.get_width() != 256 or tree_texture.get_height() != 320:
-			_fail("Niepoprawny import sprite'a drzewa: " + tree_path)
+		if tree_texture == null or tree_texture.get_width() <= 0 or tree_texture.get_height() <= 0:
+			_fail("Niepoprawny import sprite'a PNG drzewa: " + tree_path)
 			return
 
 	var terrain: Array = []

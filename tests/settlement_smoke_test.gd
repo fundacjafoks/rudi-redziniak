@@ -81,7 +81,11 @@ func _run_test() -> void:
 
 	# Rudi może prowadzić najwyżej trzy budowy jednocześnie.
 	var saved_limit_projects: Array = game_state.get("construction_projects").duplicate(true)
+	var saved_daily_period := str(game_state.get("construction_daily_period"))
+	var saved_daily_starts := int(game_state.get("construction_starts_today"))
 	game_state.set("construction_projects", [])
+	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
+	game_state.set("construction_starts_today", 0)
 	for i in range(3):
 		var limit_project_id: String = game_state.call("start_construction_project", "well_kit", [float(i * 128), 900.0], 300)
 		if limit_project_id.is_empty():
@@ -92,6 +96,27 @@ func _run_test() -> void:
 		_fail("System pozwolił rozpocząć więcej niż trzy budowy jednocześnie.")
 		return
 	game_state.set("construction_projects", saved_limit_projects)
+	game_state.set("construction_daily_period", saved_daily_period)
+	game_state.set("construction_starts_today", saved_daily_starts)
+	game_state.call("save_game")
+
+	# Dzienny limit pozostaje wykorzystany nawet po zwolnieniu miejsc budowy.
+	game_state.set("construction_projects", [])
+	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
+	game_state.set("construction_starts_today", 0)
+	for i in range(3):
+		var daily_project_id: String = game_state.call("start_construction_project", "well_kit", [float(i * 64), 700.0], 300)
+		if daily_project_id.is_empty():
+			_fail("Dzienny limit zablokował jedną z trzech dozwolonych budów.")
+			return
+		game_state.set("construction_projects", [])
+	var fourth_daily_project: String = game_state.call("start_construction_project", "well_kit", [256.0, 700.0], 300)
+	if not fourth_daily_project.is_empty() or game_state.call("get_construction_starts_today") != 3:
+		_fail("System pozwolił rozpocząć więcej niż trzy budowy w jednej dobie gry.")
+		return
+	game_state.set("construction_projects", saved_limit_projects)
+	game_state.set("construction_daily_period", saved_daily_period)
+	game_state.set("construction_starts_today", saved_daily_starts)
 	game_state.call("save_game")
 
 	# Budynek nie pojawia się natychmiast: projekt musi odczekać wymagany czas.

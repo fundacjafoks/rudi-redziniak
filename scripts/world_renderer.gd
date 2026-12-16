@@ -7,30 +7,30 @@ const TILE_SIZE := 64.0
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const BLOCKED_TERRAIN := ["forest", "mountain", "rock", "river", "water", "building"]
 const BUILDING_TEXTURES := {
-	"house": preload("res://assets/world/buildings/cottage.svg"),
-	"resident_house_small": preload("res://assets/world/buildings/resident_house_small.svg"),
-	"resident_house_medium": preload("res://assets/world/buildings/resident_house_medium.svg"),
-	"resident_house_large": preload("res://assets/world/buildings/resident_house_large.svg"),
-	"cottage": preload("res://assets/world/buildings/cottage.svg"),
-	"workshop": preload("res://assets/world/buildings/workshop.svg"),
-	"shop": preload("res://assets/world/buildings/shop.svg"),
-	"farm": preload("res://assets/world/buildings/barn.svg"),
-	"inn": preload("res://assets/world/buildings/inn.svg"),
-	"school": preload("res://assets/world/buildings/school.svg"),
-	"fire_station": preload("res://assets/world/buildings/fire_station.svg"),
-	"clinic": preload("res://assets/world/buildings/clinic.svg"),
-	"town_hall": preload("res://assets/world/buildings/town_hall.svg"),
-	"barn": preload("res://assets/world/buildings/barn.svg"),
-	"shed": preload("res://assets/world/buildings/shed.svg"),
-	"coop": preload("res://assets/world/buildings/coop.svg"),
-	"well": preload("res://assets/world/buildings/well.svg"),
-	"windmill": preload("res://assets/world/buildings/windmill.svg")
+	"house": preload("res://assets/world/buildings/cottage.png"),
+	"resident_house_small": preload("res://assets/world/buildings/resident_house_small.png"),
+	"resident_house_medium": preload("res://assets/world/buildings/resident_house_medium.png"),
+	"resident_house_large": preload("res://assets/world/buildings/resident_house_large.png"),
+	"cottage": preload("res://assets/world/buildings/cottage.png"),
+	"workshop": preload("res://assets/world/buildings/workshop.png"),
+	"shop": preload("res://assets/world/buildings/shop.png"),
+	"farm": preload("res://assets/world/buildings/barn.png"),
+	"inn": preload("res://assets/world/buildings/inn.png"),
+	"school": preload("res://assets/world/buildings/school.png"),
+	"fire_station": preload("res://assets/world/buildings/fire_station.png"),
+	"clinic": preload("res://assets/world/buildings/clinic.png"),
+	"town_hall": preload("res://assets/world/buildings/town_hall.png"),
+	"barn": preload("res://assets/world/buildings/barn.png"),
+	"shed": preload("res://assets/world/buildings/shed.png"),
+	"coop": preload("res://assets/world/buildings/coop.png"),
+	"well": preload("res://assets/world/buildings/well.png"),
+	"windmill": preload("res://assets/world/buildings/windmill.png")
 }
 const TREE_TEXTURES := [
-	preload("res://assets/world/trees/oak.svg"),
-	preload("res://assets/world/trees/birch.svg"),
-	preload("res://assets/world/trees/pine.svg"),
-	preload("res://assets/world/trees/apple.svg")
+	preload("res://assets/world/trees/oak.png"),
+	preload("res://assets/world/trees/birch.png"),
+	preload("res://assets/world/trees/pine.png"),
+	preload("res://assets/world/trees/apple.png")
 ]
 var region_data: Dictionary = {}
 
@@ -191,10 +191,15 @@ func _draw_starting_grove() -> void:
 		Vector2(8.7, 3.0), Vector2(9.8, 6.9),
 		Vector2(3.0, 1.2), Vector2(6.7, 1.0)
 	]
+	# Losowy, ale deterministyczny przydział gatunków: układ nie zmienia się
+	# przy każdym redraw, a różne uruchomienia gry pokazują tę samą polanę.
+	var grove_rng := RandomNumberGenerator.new()
+	grove_rng.seed = absi(hash("rudi-starting-grove:" + str(region_data.get("region_id", "redziny_start"))))
 	for index in range(placements.size()):
-		var texture: Texture2D = TREE_TEXTURES[index % TREE_TEXTURES.size()]
+		var variant := grove_rng.randi_range(0, TREE_TEXTURES.size() - 1)
+		var texture: Texture2D = TREE_TEXTURES[variant]
 		var center: Vector2 = placements[index] * TILE_SIZE
-		var size := Vector2(70.0, 86.0)
+		var size := Vector2(112.0, 138.0)
 		draw_texture_rect(texture, Rect2(center - Vector2(size.x * 0.5, size.y * 0.78), size), false)
 
 func _draw_tile(origin: Vector2, terrain: String) -> void:
@@ -255,7 +260,7 @@ func _draw_flower_patch(origin: Vector2, rng: RandomNumberGenerator) -> void:
 func _draw_tree(origin: Vector2, center: Vector2, scale: float, variant: int) -> void:
 	var c := origin + center
 	var texture: Texture2D = TREE_TEXTURES[posmod(variant, TREE_TEXTURES.size())]
-	var tree_size := Vector2(48.0, 60.0) * scale
+	var tree_size := Vector2(64.0, 80.0) * scale
 	draw_texture_rect(texture, Rect2(c + Vector2(-tree_size.x * 0.5, -tree_size.y * 0.66), tree_size), false)
 
 func _draw_rock(origin: Vector2, rng: RandomNumberGenerator) -> void:

@@ -21,6 +21,7 @@ var tedi_last_quest_period: String = ""
 var tedi_recruited: bool = false
 var world_regions: Dictionary = {}
 var placed_buildings: Array[Dictionary] = []
+var construction_projects: Array[Dictionary] = []
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
@@ -215,6 +216,47 @@ func record_building_placement(kit_id: String) -> int:
         state_changed.emit()
     return completed_count
 
+func start_construction_project(kit_id: String, position: Array, duration_seconds: int) -> String:
+    if kit_id.is_empty() or position.size() < 2 or duration_seconds <= 0:
+        return ""
+    var project_id := "%s-%d-%d" % [kit_id, GameClock.now_unix(), construction_projects.size()]
+    construction_projects.append({
+        "project_id": project_id,
+        "kit": kit_id,
+        "position": position.duplicate(),
+        "started_unix": GameClock.now_unix(),
+        "duration_seconds": duration_seconds
+    })
+    save_game()
+    state_changed.emit()
+    return project_id
+
+func get_ready_construction_projects() -> Array[Dictionary]:
+    var ready: Array[Dictionary] = []
+    for project in construction_projects:
+        var started_unix := int(project.get("started_unix", 0))
+        var duration := int(project.get("duration_seconds", 0))
+        if started_unix > 0 and duration > 0 and GameClock.elapsed_since(started_unix, 86400) >= duration:
+            ready.append(project.duplicate(true))
+    return ready
+
+func finish_construction_project(project_id: String) -> bool:
+    for index in range(construction_projects.size()):
+        var project: Dictionary = construction_projects[index]
+        if str(project.get("project_id", "")) != project_id:
+            continue
+        var kit_id := str(project.get("kit", ""))
+        if not GameClock.elapsed_since(int(project.get("started_unix", 0)), 86400) >= int(project.get("duration_seconds", 0)):
+            return false
+        placed_buildings.append({"kit": kit_id, "position": project.get("position", [])})
+        construction_projects.remove_at(index)
+        StatsManager.record_stat("buildings_built", 1)
+        record_building_placement(kit_id)
+        save_game()
+        state_changed.emit()
+        return true
+    return false
+
 func has_region(region_id: String) -> bool:
     return world_regions.has(region_id)
 
@@ -368,6 +410,7 @@ func save_game() -> bool:
         "tedi_recruited": tedi_recruited,
         "world_regions": world_regions,
         "placed_buildings": placed_buildings,
+        "construction_projects": construction_projects,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
         "tool_durability": tool_durability,
@@ -419,6 +462,10 @@ func load_game() -> bool:
     for building in parsed.get("placed_buildings", []):
         if typeof(building) == TYPE_DICTIONARY:
             placed_buildings.append(building)
+    construction_projects.clear()
+    for project in parsed.get("construction_projects", []):
+        if typeof(project) == TYPE_DICTIONARY:
+            construction_projects.append(project)
     inventory = parsed.get("inventory", {})
     tool_durability = parsed.get("tool_durability", {})
     equipped_tool = str(parsed.get("equipped_tool", ""))
@@ -463,6 +510,7 @@ func reset_demo() -> void:
     tedi_recruited = false
     world_regions.clear()
     placed_buildings.clear()
+    construction_projects.clear()
     inventory.clear()
     discovered_item_ids.clear()
     tool_durability.clear()

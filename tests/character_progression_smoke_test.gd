@@ -15,6 +15,19 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	# Trzy ścieżki RPG mają osobne emblematy.
+	for tree_id in ["explorer", "sage", "friend"]:
+		var emblem_path := "res://assets/ui/skills/tree_%s.svg" % tree_id
+		if not ResourceLoader.exists(emblem_path):
+			push_error("Brak emblematu ścieżki rozwoju: " + emblem_path)
+			quit(1)
+			return
+		var emblem_texture := load(emblem_path) as Texture2D
+		if emblem_texture == null or emblem_texture.get_width() != 128 or emblem_texture.get_height() != 128:
+			push_error("Niepoprawny import emblematu ścieżki: " + emblem_path)
+			quit(1)
+			return
+
 	# Każda z 15 zdolności musi mieć własną, poprawnie importowaną ikonę SVG.
 	for tree_id in ["explorer", "sage", "friend"]:
 		for node in classes[tree_id].get("nodes", []):

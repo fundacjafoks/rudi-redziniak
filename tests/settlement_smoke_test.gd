@@ -61,6 +61,23 @@ func _run_test() -> void:
 	game_state.set("daily_quest_date", saved_daily_quest_date)
 	game_state.call("save_game")
 
+	# Zadanie budowlane zalicza się wyłącznie po postawieniu wskazanego zestawu.
+	var saved_building_quests: Dictionary = game_state.get("daily_quests").duplicate(true)
+	game_state.set("daily_quests", {
+		"smoke_builder": {"title": "Zbuduj warsztat", "status": "started", "target_building_kit": "workshop_kit", "collected": false},
+		"smoke_other": {"title": "Zbuduj chatkę", "status": "started", "target_building_kit": "cottage_kit", "collected": false}
+	})
+	var completed_building_quests: int = game_state.call("record_building_placement", "workshop_kit")
+	var building_quests: Dictionary = game_state.get("daily_quests")
+	if completed_building_quests != 1 or not bool(building_quests["smoke_builder"].get("collected", false)):
+		_fail("Postawienie warsztatu nie zaliczyło właściwego zadania budowlanego.")
+		return
+	if bool(building_quests["smoke_other"].get("collected", false)):
+		_fail("Postawienie warsztatu zaliczyło zadanie wymagające innego budynku.")
+		return
+	game_state.set("daily_quests", saved_building_quests)
+	game_state.call("save_game")
+
 	var terrain: Array = []
 	for y in range(16):
 		var row: Array = []

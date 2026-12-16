@@ -357,8 +357,8 @@ func _build_resident() -> void:
     # Tedi czeka w oddalonej części regionu startowego. Nie podąża za
     # Rudim, dopóki gracz nie wykona jej pierwszego zadania.
     resident.position = Vector2(1120, 760)
-    if GameState.tedi_recruited:
-        resident.configure(player)
+    # Samo odblokowanie Tedi jako przyjaciółki nie uruchamia podążania.
+    # Towarzyszką zostaje dopiero po wybraniu komendy w rozmowie.
     resident.z_index = 2
     add_child(resident)
 
@@ -1663,10 +1663,10 @@ func _recruit_tedi() -> void:
     if GameState.tedi_recruited:
         return
     GameState.tedi_recruited = true
-    if is_instance_valid(resident) and is_instance_valid(player) and resident.has_method("configure"):
-        resident.configure(player)
+    # Rekrutacja odblokowuje możliwość zaproszenia Tedi do wyprawy,
+    # ale nie włącza automatycznego podążania bez decyzji gracza.
     GameState.save_game()
-    _show_message("Tedi dołącza do Rudiego! Od teraz będzie Ci towarzyszyć podczas wypraw.")
+    _show_message("Tedi została Twoją przyjaciółką! Możesz zaprosić ją do wspólnej wyprawy, wydając komendę „Podążaj za mną”.")
 
 
 func _get_resident_activity(cid: String) -> String:
@@ -2069,7 +2069,10 @@ func _on_tedi_dialogue_choice(action: String) -> void:
         _handle_tedi_conversation()
     elif action == "check_quest":
         _close_resident_dialogue()
-        _handle_tedi_conversation()
+        if GameState.tedi_quest.is_empty():
+            _show_message("Myszka Tedi: Nie masz teraz aktywnej misji. Jeśli chcesz, możesz przyjąć nową podczas rozmowy.")
+        else:
+            _handle_tedi_conversation()
     elif action == "commands":
         _show_tedi_command_options()
     elif action in ["follow", "stay", "come"]:
@@ -2096,12 +2099,14 @@ func _execute_tedi_command(command: String) -> void:
         return
     match command:
         "follow":
+            resident.configure(player)
             resident.command_follow()
             dialogue_body.text = "Jasne! Będę za Tobą podążać."
         "stay":
             resident.command_stay()
             dialogue_body.text = "Dobrze, poczekam tutaj."
         "come":
+            resident.configure(player)
             resident.command_come()
             dialogue_body.text = "Już do Ciebie idę!"
     _populate_tedi_command_confirmation()

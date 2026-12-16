@@ -238,6 +238,16 @@ func _daily_quest_templates(region_data: Dictionary = {}) -> Dictionary:
                 "item": task_item,
                 "description": "Jako " + job + " potrzebuję: " + task_item + ". Pomożesz mi?"
             })
+        # Zadania budowlane są dostępne u mieszkańców każdej osady.
+        # Postęp zalicza się dopiero po faktycznym postawieniu wskazanego budynku.
+        options.append_array([
+            {"title": "Zbuduj małą chatkę", "item": "ZESTAW: MAŁA CHATKA", "description": "Potrzebujemy nowego domu w osadzie. Wytwórz zestaw chatki i postaw ją w bezpiecznym, wolnym miejscu.", "target_building_kit": "cottage_kit"},
+            {"title": "Postaw szopę na zapasy", "item": "ZESTAW: SZOPA", "description": "Brakuje nam miejsca na narzędzia i zapasy. Wytwórz zestaw szopy i postaw budynek.", "target_building_kit": "shed_kit"},
+            {"title": "Zbuduj warsztat", "item": "ZESTAW: WARSZTAT", "description": "Osada potrzebuje warsztatu. Przygotuj zestaw warsztatu i postaw go na wolnym terenie.", "target_building_kit": "workshop_kit"},
+            {"title": "Postaw stodołę", "item": "ZESTAW: STODOŁA", "description": "Pomóż osadzie zyskać miejsce na plony. Wytwórz zestaw stodoły i ją postaw.", "target_building_kit": "barn_kit"},
+            {"title": "Zbuduj kurnik", "item": "ZESTAW: KURNIK", "description": "Przyda się bezpieczne miejsce dla kur. Wytwórz zestaw kurnika i go postaw.", "target_building_kit": "coop_kit"},
+            {"title": "Zbuduj studnię", "item": "ZESTAW: STUDNIA", "description": "Osada potrzebuje dodatkowego źródła wody. Wytwórz zestaw studni i postaw ją.", "target_building_kit": "well_kit"}
+        ])
         templates[resident_id] = options
     return templates
 
@@ -1889,11 +1899,14 @@ func _handle_animal_quest(cid: String) -> void:
         _show_message(greeting + thanks)
     elif status == "available":
         GameState.set_daily_quest_status(cid, "started")
-        _spawn_daily_pickup(cid)
+        if str(quest.get("target_building_kit", "")).is_empty():
+            _spawn_daily_pickup(cid)
         var mission_text := str(quest.get("description", ""))
         mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
         if not mission_text.contains("Jako "):
             mission_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + mission_text
+        if not str(quest.get("target_building_kit", "")).is_empty():
+            mission_text += " Po postawieniu właściwego budynku wróć do mnie, aby odebrać podziękowanie."
         _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text + story_hint)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
@@ -1901,12 +1914,16 @@ func _handle_animal_quest(cid: String) -> void:
         StatsManager.record_mission_completed("daily_quest:" + GameState.daily_quest_date + ":" + cid, "daily")
         _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
-        _spawn_daily_pickup(cid)
+        if str(quest.get("target_building_kit", "")).is_empty():
+            _spawn_daily_pickup(cid)
         var followup_text := str(quest.get("description", ""))
         followup_text = followup_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
         if not followup_text.contains("Jako "):
             followup_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + followup_text
-        _show_message(greeting + followup_text + " Przedmiot czeka przy moim stanowisku." + story_hint)
+        var followup_suffix := " Przedmiot czeka przy moim stanowisku."
+        if not str(quest.get("target_building_kit", "")).is_empty():
+            followup_suffix = " Gdy postawisz wskazany budynek, wróć do mnie."
+        _show_message(greeting + followup_text + followup_suffix + story_hint)
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()

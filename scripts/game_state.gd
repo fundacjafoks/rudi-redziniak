@@ -7,6 +7,7 @@ signal night_event(message: String)
 
 const SAVE_PATH := "user://rudi_save.json"
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
+const MAX_CONCURRENT_CONSTRUCTIONS := 3
 
 var player_name: String = "Rudi Rędziniak"
 var apples: int = 0

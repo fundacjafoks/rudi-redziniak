@@ -8,6 +8,7 @@ signal night_event(message: String)
 const SAVE_PATH := "user://rudi_save.json"
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const MAX_CONCURRENT_CONSTRUCTIONS := 3
+const MAX_CONSTRUCTION_STARTS_PER_PERIOD := 3
 
 var player_name: String = "Rudi Rędziniak"
 var apples: int = 0
@@ -23,6 +24,8 @@ var tedi_recruited: bool = false
 var world_regions: Dictionary = {}
 var placed_buildings: Array[Dictionary] = []
 var construction_projects: Array[Dictionary] = []
+var construction_daily_period: String = ""
+var construction_starts_today: int = 0
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
@@ -217,6 +220,19 @@ func record_building_placement(kit_id: String) -> int:
         state_changed.emit()
     return completed_count
 
+func _sync_construction_daily_limit() -> void:
+    var current_period := GameClock.daily_period_key()
+    if construction_daily_period != current_period:
+        construction_daily_period = current_period
+        construction_starts_today = 0
+
+func get_construction_starts_today() -> int:
+    _sync_construction_daily_limit()
+    return construction_starts_today
+
+func get_remaining_construction_starts_today() -> int:
+    return maxi(0, MAX_CONSTRUCTION_STARTS_PER_PERIOD - get_construction_starts_today())
+
 func get_active_construction_count() -> int:
     # Każdy niezakończony projekt zajmuje jedno z trzech miejsc budowy.
     return construction_projects.size()
@@ -225,7 +241,10 @@ func start_construction_project(kit_id: String, position: Array, duration_second
     if kit_id.is_empty() or position.size() < 2 or duration_seconds <= 0:
         return ""
     # Limit egzekwujemy centralnie, niezależnie od tego, skąd wywołano budowę.
+    _sync_construction_daily_limit()
     if get_active_construction_count() >= MAX_CONCURRENT_CONSTRUCTIONS:
+        return ""
+    if construction_starts_today >= MAX_CONSTRUCTION_STARTS_PER_PERIOD:
         return ""
     var started_unix := GameClock.now_unix()
     var project_id := "%s-%d-%d" % [kit_id, started_unix, construction_projects.size()]
@@ -236,6 +255,7 @@ func start_construction_project(kit_id: String, position: Array, duration_second
         "started_unix": started_unix,
         "duration_seconds": duration_seconds
     })
+    construction_starts_today += 1
     save_game()
     state_changed.emit()
     return project_id
@@ -420,6 +440,8 @@ func save_game() -> bool:
         "world_regions": world_regions,
         "placed_buildings": placed_buildings,
         "construction_projects": construction_projects,
+        "construction_daily_period": construction_daily_period,
+        "construction_starts_today": construction_starts_today,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
         "tool_durability": tool_durability,
@@ -475,6 +497,9 @@ func load_game() -> bool:
     for project in parsed.get("construction_projects", []):
         if typeof(project) == TYPE_DICTIONARY:
             construction_projects.append(project)
+    construction_daily_period = str(parsed.get("construction_daily_period", ""))
+    construction_starts_today = clampi(int(parsed.get("construction_starts_today", 0)), 0, MAX_CONSTRUCTION_STARTS_PER_PERIOD)
+    _sync_construction_daily_limit()
     inventory = parsed.get("inventory", {})
     tool_durability = parsed.get("tool_durability", {})
     equipped_tool = str(parsed.get("equipped_tool", ""))
@@ -520,6 +545,8 @@ func reset_demo() -> void:
     world_regions.clear()
     placed_buildings.clear()
     construction_projects.clear()
+    construction_daily_period = GameClock.daily_period_key()
+    construction_starts_today = 0
     inventory.clear()
     discovered_item_ids.clear()
     tool_durability.clear()

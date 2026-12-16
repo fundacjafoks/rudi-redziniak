@@ -241,62 +241,125 @@ func _build_stats_tab(tabs: TabContainer) -> void:
 
 func _build_skills_tab(tabs: TabContainer) -> void:
     var page := VBoxContainer.new()
-    page.name = "Umiejętności"
+    page.name = "Drzewko rozwoju"
+    page.add_theme_constant_override("separation", 7)
     tabs.add_child(page)
-    var scroll := ScrollContainer.new()
-    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    page.add_child(scroll)
-    var content := VBoxContainer.new()
-    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    content.add_theme_constant_override("separation", 7)
-    scroll.add_child(content)
-    _add_page_heading(content, "Umiejętności praktyczne")
-    var skill_definitions: Dictionary = CharacterProgressionManager.get_skill_definitions()
-    var skill_ids: Array = skill_definitions.keys()
-    skill_ids.sort()
-    for skill_id_value in skill_ids:
-        var skill_id := str(skill_id_value)
-        var skill: Dictionary = skill_definitions[skill_id]
-        var xp := CharacterProgressionManager.get_skill_experience("rudi", skill_id)
-        var level := CharacterProgressionManager.get_skill_level("rudi", skill_id)
-        var line := Label.new()
-        line.text = "%s  •  poziom %d  •  %d PD" % [str(skill.get("name", skill_id)), level, xp]
-        line.add_theme_font_size_override("font_size", 12)
-        content.add_child(line)
-    _add_page_heading(content, "Trzy drzewka zdolności")
+    _add_page_heading(page, "Drzewko rozwoju Rudiego")
     var points := Label.new()
-    points.text = "Dostępne punkty: %d  •  Nowy punkt co 3 poziomy" % _get_available_skill_points()
-    content.add_child(points)
+    points.text = "Dostępne punkty: %d  •  1 punkt co 3 poziomy postaci" % _get_available_skill_points()
+    points.add_theme_color_override("font_color", Color("#386b45"))
+    page.add_child(points)
+
+    var tree_tabs := TabContainer.new()
+    tree_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    tree_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    page.add_child(tree_tabs)
     var class_definitions: Dictionary = CharacterProgressionManager.get_class_definitions()
     for tree_id in ["explorer", "sage", "friend"]:
         var definition: Dictionary = class_definitions.get(tree_id, {})
-        var section := VBoxContainer.new()
-        section.add_theme_constant_override("separation", 3)
-        content.add_child(section)
-        var heading := Label.new()
-        heading.text = "%s  •  poziom drzewka %d" % [str(definition.get("name", tree_id)), CharacterProgressionManager.get_tree_level(tree_id)]
-        heading.add_theme_font_size_override("font_size", 16)
-        section.add_child(heading)
-        var description := Label.new()
-        description.text = str(definition.get("description", ""))
-        description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        description.add_theme_font_size_override("font_size", 11)
-        description.add_theme_color_override("font_color", Color("#6f6658"))
-        section.add_child(description)
-        for node in CharacterProgressionManager.get_tree_nodes(tree_id):
-            var state := "Odblokowana" if bool(node.get("unlocked", false)) else ("Dostępna" if bool(node.get("available", false)) else "Zablokowana")
-            var item := Label.new()
-            item.text = "• %s — %s (poz. %d)" % [str(node.get("name", "")), state, int(node.get("level", 1))]
-            item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-            item.add_theme_font_size_override("font_size", 11)
-            section.add_child(item)
-        var unlock := Button.new()
-        unlock.text = "Odblokuj kolejną zdolność"
-        unlock.disabled = _get_available_skill_points() <= 0 or _find_next_unlock(tree_id).is_empty()
-        unlock.pressed.connect(_upgrade_skill.bind(tree_id))
-        section.add_child(unlock)
-        content.add_child(HSeparator.new())
+        var tree_page := VBoxContainer.new()
+        tree_page.name = str(definition.get("name", tree_id))
+        tree_page.add_theme_constant_override("separation", 6)
+        tree_tabs.add_child(tree_page)
 
+        var intro := Label.new()
+        intro.text = "%s  •  Poziom ścieżki: %d\n%s" % [
+            str(definition.get("name", tree_id)),
+            CharacterProgressionManager.get_tree_level(tree_id),
+            str(definition.get("description", ""))
+        ]
+        intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        intro.add_theme_font_size_override("font_size", 12)
+        tree_page.add_child(intro)
+
+        var scroll := ScrollContainer.new()
+        scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+        tree_page.add_child(scroll)
+        var nodes_column := VBoxContainer.new()
+        nodes_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        nodes_column.add_theme_constant_override("separation", 3)
+        scroll.add_child(nodes_column)
+
+        var nodes: Array[Dictionary] = CharacterProgressionManager.get_tree_nodes(tree_id)
+        for index in range(nodes.size()):
+            var node: Dictionary = nodes[index]
+            var unlocked := bool(node.get("unlocked", false))
+            var available := bool(node.get("available", false))
+            var node_card := PanelContainer.new()
+            var node_style := StyleBoxFlat.new()
+            node_style.bg_color = Color("#dcebd5") if unlocked else (Color("#fff4d8") if available else Color("#e7e2d7"))
+            node_style.border_color = Color("#548052") if unlocked else (Color("#bd8b38") if available else Color("#b5aa98"))
+            node_style.set_border_width_all(2)
+            node_style.set_corner_radius_all(8)
+            node_style.content_margin_left = 9
+            node_style.content_margin_right = 9
+            node_style.content_margin_top = 6
+            node_style.content_margin_bottom = 6
+            node_card.add_theme_stylebox_override("panel", node_style)
+            nodes_column.add_child(node_card)
+
+            var node_content := VBoxContainer.new()
+            node_content.add_theme_constant_override("separation", 3)
+            node_card.add_child(node_content)
+            var node_header := HBoxContainer.new()
+            node_content.add_child(node_header)
+            var node_title := Label.new()
+            node_title.text = "%d. %s" % [index + 1, str(node.get("name", "Zdolność"))]
+            node_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            node_title.add_theme_font_size_override("font_size", 14)
+            node_title.add_theme_color_override("font_color", Color("#315b39") if unlocked else Color("#68472d"))
+            node_header.add_child(node_title)
+            var state := Label.new()
+            state.text = "✓ ODBLOKOWANA" if unlocked else ("● DO ODBLOKOWANIA" if available else "🔒 ZABLOKOWANA")
+            state.add_theme_font_size_override("font_size", 10)
+            state.add_theme_color_override("font_color", Color("#386b45") if unlocked else (Color("#94651e") if available else Color("#777064")))
+            node_header.add_child(state)
+
+            var description := Label.new()
+            description.text = str(node.get("description", ""))
+            description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            description.add_theme_font_size_override("font_size", 11)
+            node_content.add_child(description)
+
+            var requirement := Label.new()
+            requirement.text = "Wymagany poziom Rudiego: %d  •  Koszt: %d pkt" % [
+                int(node.get("level", 1)), int(node.get("cost", 1))
+            ]
+            requirement.add_theme_font_size_override("font_size", 10)
+            requirement.add_theme_color_override("font_color", Color("#6f6658"))
+            node_content.add_child(requirement)
+
+            if unlocked:
+                var unlocked_label := Label.new()
+                unlocked_label.text = "Ta umiejętność jest już aktywna."
+                unlocked_label.add_theme_font_size_override("font_size", 10)
+                unlocked_label.add_theme_color_override("font_color", Color("#386b45"))
+                node_content.add_child(unlocked_label)
+            elif available:
+                var unlock_button := Button.new()
+                unlock_button.text = "Odblokuj tę zdolność"
+                unlock_button.custom_minimum_size.y = 34
+                unlock_button.pressed.connect(_unlock_specific_ability.bind(tree_id, str(node.get("id", ""))))
+                node_content.add_child(unlock_button)
+            else:
+                var locked_hint := Label.new()
+                locked_hint.text = "Najpierw spełnij wymagania wcześniejszych etapów i zdobądź odpowiedni poziom oraz punkty."
+                locked_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+                locked_hint.add_theme_font_size_override("font_size", 10)
+                locked_hint.add_theme_color_override("font_color", Color("#777064"))
+                node_content.add_child(locked_hint)
+
+            if index < nodes.size() - 1:
+                var connector := Label.new()
+                connector.text = "                         ↓"
+                connector.add_theme_color_override("font_color", Color("#92734b"))
+                nodes_column.add_child(connector)
+
+func _unlock_specific_ability(tree_id: String, ability_id: String) -> void:
+    if tree_id not in ["explorer", "sage", "friend"] or ability_id.is_empty():
+        return
+    if CharacterProgressionManager.unlock_ability(tree_id, ability_id):
+        _refresh_card()
 func _find_next_unlock(tree_id: String) -> String:
     for node in CharacterProgressionManager.get_tree_nodes(tree_id):
         if bool(node.get("available", false)):

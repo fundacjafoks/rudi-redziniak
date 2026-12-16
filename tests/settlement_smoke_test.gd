@@ -24,6 +24,7 @@ func _run_test() -> void:
 	# Zadania mieszkańców z odwiedzanych regionów muszą się dopisywać,
 	# a rozpoczęte zadanie nie może zniknąć po wejściu do kolejnego regionu.
 	var game_state := root.get_node_or_null("GameState")
+	var game_clock := root.get_node_or_null("GameClock")
 	if game_state == null:
 		_fail("Brak autoloadu GameState w teście zadań dziennych.")
 		return
@@ -105,7 +106,7 @@ func _run_test() -> void:
 	if not game_state.get("placed_buildings").is_empty() and game_state.get("placed_buildings").size() > saved_placed_buildings.size():
 		_fail("Budynek został dodany do świata natychmiast po rozpoczęciu budowy.")
 		return
-	project["started_unix"] = GameClock.now_unix() - 120
+	project["started_unix"] = int(game_clock.call("now_unix")) - 120
 	projects[projects.size() - 1] = project
 	game_state.set("construction_projects", projects)
 	if game_state.call("get_ready_construction_projects").is_empty():

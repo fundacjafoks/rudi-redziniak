@@ -303,6 +303,19 @@ func _build_skills_tab(tabs: TabContainer) -> void:
             node_card.add_child(node_content)
             var node_header := HBoxContainer.new()
             node_content.add_child(node_header)
+
+            var skill_icon_path := "res://assets/ui/skills/%s.svg" % str(node.get("id", ""))
+            if ResourceLoader.exists(skill_icon_path):
+                var skill_icon_texture := load(skill_icon_path) as Texture2D
+                if skill_icon_texture != null:
+                    var skill_icon := TextureRect.new()
+                    skill_icon.texture = skill_icon_texture
+                    skill_icon.custom_minimum_size = Vector2(42, 42)
+                    skill_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+                    skill_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+                    skill_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+                    node_header.add_child(skill_icon)
+
             var node_title := Label.new()
             node_title.text = "%d. %s" % [index + 1, str(node.get("name", "Zdolność"))]
             node_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL

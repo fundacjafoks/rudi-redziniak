@@ -34,6 +34,10 @@ func _game_state() -> Variant:
 	# gdzie autoloady nie są rejestrowane jako identyfikatory kompilatora.
 	return get_node_or_null("/root/GameState")
 
+func _game_clock() -> Variant:
+	# Autoload pobierany w runtime, aby skrypt dało się kompilować w testach --script.
+	return get_node_or_null("/root/GameClock")
+
 func get_class_definitions() -> Dictionary:
 	return CATALOG.CLASS_DEFINITIONS.duplicate(true)
 

@@ -3,6 +3,15 @@ extends Node2D
 ## Budynki i ich pozycje są zapisywane w GameState.
 
 const TILE := 64.0
+# Czas rzeczywisty; projekty postępują również po zamknięciu gry.
+const CONSTRUCTION_MINUTES := {
+	"well_kit": 5,
+	"coop_kit": 10,
+	"shed_kit": 15,
+	"cottage_kit": 20,
+	"workshop_kit": 30,
+	"barn_kit": 40
+}
 const DEFINITIONS := {
 	"cottage_kit": {"name":"Mała chatka","size":Vector2i(3,3),"color":Color("#b87945"),"roof":Color("#87452f"),"kind":"cottage"},
 	"shed_kit": {"name":"Szopa","size":Vector2i(2,3),"color":Color("#a9794d"),"roof":Color("#66513b"),"kind":"shed"},
@@ -28,13 +37,32 @@ func initialize(manager: Node2D, player_node: CharacterBody2D) -> void:
 		var saved_position: Array = entry.get("position",[0.0,0.0])
 		if saved_position.size() >= 2:
 			_spawn_building(str(entry.get("kit","")), Vector2(float(saved_position[0]),float(saved_position[1])), false)
+	for project in GameState.construction_projects:
+		var pending_kit := str(project.get("kit", ""))
+		var pending_position: Array = project.get("position", [])
+		if not DEFINITIONS.has(pending_kit) or pending_position.size() < 2:
+			continue
+		_reserve_footprint(pending_kit, Vector2(float(pending_position[0]), float(pending_position[1])))
 
 func _process(_delta: float) -> void:
+	_process_construction_projects()
 	if selected_kit.is_empty():
 		return
 	preview_position = _snap_position(get_global_mouse_position(), selected_kit)
 	preview_valid = _can_place(selected_kit, preview_position)
 	queue_redraw()
+
+func _process_construction_projects() -> void:
+	for project in GameState.get_ready_construction_projects():
+		var project_id := str(project.get("project_id", ""))
+		var kit := str(project.get("kit", ""))
+		var position_data: Array = project.get("position", [])
+		if project_id.is_empty() or not DEFINITIONS.has(kit) or position_data.size() < 2:
+			continue
+		var top_left := Vector2(float(position_data[0]), float(position_data[1]))
+		if GameState.finish_construction_project(project_id):
+			_spawn_building(kit, top_left, false)
+			_show_hint("Ukończono budowę: " + str(DEFINITIONS[kit].name) + "!")
 
 func _input(event: InputEvent) -> void:
 	if selected_kit.is_empty():
@@ -166,9 +194,25 @@ func _try_place() -> void:
 		return
 	if not GameState.remove_item(kit,1):
 		return
-	_spawn_building(kit,preview_position,true)
-	_show_hint("Postawiono: "+str(DEFINITIONS[kit].name)+".")
+	var duration_minutes := int(CONSTRUCTION_MINUTES.get(kit, 20))
+	var project_id := GameState.start_construction_project(kit, [preview_position.x, preview_position.y], duration_minutes * 60)
+	if project_id.is_empty():
+		GameState.add_item(kit, 1)
+		_show_hint("Nie udało się rozpocząć budowy. Zestaw zwrócono do plecaka.")
+		cancel_placement()
+		return
+	_reserve_footprint(kit, preview_position)
+	_show_hint("Rozpoczęto budowę: " + str(DEFINITIONS[kit].name) + ". Czas: " + str(duration_minutes) + " min.")
 	cancel_placement()
+
+func _reserve_footprint(kit: String, top_left: Vector2) -> void:
+	if not DEFINITIONS.has(kit):
+		return
+	var size: Vector2i = DEFINITIONS[kit].size
+	var start := Vector2i(floori(top_left.x / TILE), floori(top_left.y / TILE))
+	for y in range(size.y):
+		for x in range(size.x):
+			occupied["%d,%d" % [start.x + x, start.y + y]] = true
 
 func _spawn_building(kit: String, top_left: Vector2, save_it: bool) -> void:
 	if not DEFINITIONS.has(kit):

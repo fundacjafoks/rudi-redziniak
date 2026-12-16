@@ -181,7 +181,7 @@ func _try_socialize() -> void:
 
 func _set_path_to_world_position(world_position: Vector2) -> void:
     _path.clear()
-    if _grid == null or _npc_root == null:
+    if _npc_root == null:
         return
     var current_cell := Vector2i(
         floori(_npc_root.position.x / _tile_size),
@@ -191,6 +191,12 @@ func _set_path_to_world_position(world_position: Vector2) -> void:
         floori(world_position.x / _tile_size),
         floori(world_position.y / _tile_size)
     )
+    if _grid == null:
+        if current_cell != target_cell:
+            _path.append(world_position)
+        else:
+            _wait_remaining = _routine_pause()
+        return
     if not _grid.region.has_point(current_cell) or not _grid.region.has_point(target_cell):
         _choose_next_target()
         return
@@ -239,13 +245,23 @@ func _build_navigation_grid() -> void:
 
 func _choose_next_target() -> void:
     _path.clear()
-    if _grid == null or _npc_root == null:
+    if _npc_root == null:
         return
 
     var current_cell := Vector2i(
         floori(_npc_root.position.x / _tile_size),
         floori(_npc_root.position.y / _tile_size)
     )
+    if _grid == null:
+        for attempt in range(12):
+            var angle := _rng.randf_range(0.0, TAU)
+            var distance := _rng.randf_range(1.0, maxf(1.0, patrol_radius_cells)) * _tile_size
+            var target := _home_position + Vector2(cos(angle), sin(angle)) * distance
+            if target.distance_to(_npc_root.position) >= 24.0:
+                _path.append(target)
+                return
+        _wait_remaining = _routine_pause()
+        return
     if not _grid.region.has_point(current_cell):
         return
     _grid.set_point_solid(current_cell, false)

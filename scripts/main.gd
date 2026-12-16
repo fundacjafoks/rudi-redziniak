@@ -12,6 +12,7 @@ const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const WORLD_CHUNK_MANAGER = preload("res://scripts/world_chunk_manager.gd")
 const RESIDENT_PROFILE_GENERATOR = preload("res://scripts/resident_profile_generator.gd")
 const RESIDENT_DIALOGUE_MANAGER = preload("res://scripts/resident_dialogue_manager.gd")
+const TEDI_ADVENTURE_MANAGER = preload("res://scripts/tedi_adventure_manager.gd")
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
@@ -1800,6 +1801,10 @@ func _populate_resident_dialogue_options(memory: Dictionary) -> void:
         promise_note.add_theme_color_override("font_color", Color("#76552e"))
         dialogue_options_column.add_child(promise_note)
     _add_resident_dialogue_option(dialogue_options_column, "Masz dla mnie zadanie?", "quest")
+    if GameState.tedi_recruited:
+        _add_resident_dialogue_option(dialogue_options_column, "Tedi, co o tym myślisz?", "tedi:conversation")
+        _add_resident_dialogue_option(dialogue_options_column, "Tedi, masz pomysł na zagadkę?", "tedi:puzzle")
+        _add_resident_dialogue_option(dialogue_options_column, "Tedi, co sądzisz o zadaniu?", "tedi:quest")
 
 func _get_friendship_stage(friendship: int) -> String:
     if friendship >= 75:
@@ -1822,6 +1827,11 @@ func _add_resident_dialogue_option(parent: VBoxContainer, caption: String, topic
 
 func _on_resident_dialogue_option(topic: String) -> void:
     if dialogue_resident_id.is_empty() or not is_instance_valid(dialogue_body):
+        return
+    if topic.begins_with("tedi:"):
+        var tedi_topic := topic.trim_prefix("tedi:")
+        var tedi_profile: Dictionary = animal_profiles.get(dialogue_resident_id, {})
+        dialogue_body.text = TEDI_ADVENTURE_MANAGER.get_dialogue_comment(tedi_profile, tedi_topic)
         return
     if topic == "quest":
         var target_id := dialogue_resident_id

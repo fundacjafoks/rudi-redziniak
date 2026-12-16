@@ -15,7 +15,9 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 	var buildings: Array = region.get("buildings", []).duplicate(true)
 	var terrain: Array = region.get("terrain", []).duplicate(true)
 
-	if not bool(region.get("settlement_generated", false)):
+	# Starsze zapisy mogły oznaczyć osadę jako wygenerowaną, mimo że
+	# lista budynków była pusta. Odtwarzamy wtedy zabudowę regionu startowego.
+	if not bool(region.get("settlement_generated", false)) or (region_id == "redziny_start" and buildings.is_empty()):
 		buildings = _generate_buildings(region_id, terrain, region.get("residents", []))
 		region["buildings"] = buildings
 		region["settlement_generated"] = true

@@ -27,10 +27,10 @@ const BUILDING_TEXTURES := {
 	"windmill": preload("res://assets/world/buildings/windmill.svg")
 }
 const TREE_TEXTURES := [
-	preload("res://assets/world/trees/oak.svg"),
-	preload("res://assets/world/trees/birch.svg"),
-	preload("res://assets/world/trees/pine.svg"),
-	preload("res://assets/world/trees/apple.svg")
+	preload("res://assets/world/trees/oak_storybook.svg"),
+	preload("res://assets/world/trees/birch_storybook.svg"),
+	preload("res://assets/world/trees/pine_storybook.svg"),
+	preload("res://assets/world/trees/apple_storybook.svg")
 ]
 var region_data: Dictionary = {}
 

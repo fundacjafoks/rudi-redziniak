@@ -6,7 +6,7 @@ const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
 const MAX_RESIDENTS_PER_REGION := 5
 const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
-const REGION_VERSION := 6
+const REGION_VERSION := 7
 
 func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary:
     if region_id.is_empty():
@@ -19,8 +19,17 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         # Migracja istniejącego regionu bez ponownego generowania terenu,
         # mieszkańców, budynków ani postępów gracza.
         if saved_region.has("terrain") and saved_region.get("terrain") is Array:
-            if not saved_region.has("resources"):
-                saved_region["resources"] = _generate_resources(region_id, saved_region.get("terrain", []))
+            # Uzupełnij starsze zapisy o nowe znajdźki. Zachowaj zebrane
+            # zasoby i ich identyfikatory, aby migracja nie cofała postępów.
+            var saved_resources: Array = saved_region.get("resources", []).duplicate(true)
+            var known_resource_ids: Dictionary = {}
+            for saved_resource in saved_resources:
+                known_resource_ids[str(saved_resource.get("id", ""))] = true
+            for generated_resource in _generate_resources(region_id, saved_region.get("terrain", [])):
+                var generated_id := str(generated_resource.get("id", ""))
+                if not known_resource_ids.has(generated_id):
+                    saved_resources.append(generated_resource)
+            saved_region["resources"] = saved_resources
             saved_region["residents"] = _ensure_resident_surnames(saved_region.get("residents", []), region_id)
             saved_region["region_version"] = REGION_VERSION
             GameState.save_region(region_id, saved_region)
@@ -168,7 +177,12 @@ func _generate_resources(region_id: String, terrain: Array) -> Array:
         {"type": "herb", "item_id": "herb", "amount": 1, "count": 3, "terrain": "flower", "tool": "", "prompt": "Zbierz zioła"},
         {"type": "berries", "item_id": "berries", "amount": 2, "count": 2, "terrain": "grass", "tool": "", "prompt": "Zbierz jagody"},
         {"type": "tree", "item_id": "wood", "amount": 4, "count": 2, "terrain": "forest", "tool": "axe", "prompt": " zetnij drzewo siekierą"},
-        {"type": "rock_vein", "item_id": "stone", "amount": 3, "count": 2, "terrain": "rock", "tool": "pickaxe", "prompt": "Rozbij skałę kilofem"}
+        {"type": "rock_vein", "item_id": "stone", "amount": 3, "count": 2, "terrain": "rock", "tool": "pickaxe", "prompt": "Rozbij skałę kilofem"},
+        # Nowe znajdźki są dopisane na końcu, aby zachować stare identyfikatory.
+        {"type": "fallen_apples", "item_id": "apple", "amount": 1, "count": 3, "terrain": "grass", "tool": "", "prompt": "Zbierz jabłka"},
+        {"type": "forest_mushrooms", "item_id": "mushroom", "amount": 1, "count": 3, "terrain": "forest", "tool": "", "prompt": "Zbierz grzyby"},
+        {"type": "fallen_nuts", "item_id": "nuts", "amount": 2, "count": 2, "terrain": "forest", "tool": "", "prompt": "Zbierz orzechy"},
+        {"type": "wild_carrots", "item_id": "carrot", "amount": 1, "count": 2, "terrain": "grass", "tool": "", "prompt": "Zbierz marchew"}
     ]
     for definition in definitions:
         var pool: Array = candidates.get(str(definition["terrain"]), []).duplicate()

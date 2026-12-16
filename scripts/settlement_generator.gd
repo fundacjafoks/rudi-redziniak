@@ -59,6 +59,7 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 			workplaces.append(building)
 
 	var family_home_ids: Dictionary = {}
+	var next_home_index := 0
 	for index in range(residents.size()):
 		var resident: Dictionary = residents[index].duplicate(true)
 		if not resident.has("occupation") or str(resident.get("occupation", "")).is_empty():
@@ -87,28 +88,17 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 			if not resident.has("home_building_id") or str(resident.get("home_building_id", "")).is_empty():
 				var family_id := str(resident.get("family_id", resident.get("resident_id", index)))
 				if family_home_ids.has(family_id):
-					var home_for_family: Dictionary = family_home_ids[family_id]
-					resident["home_building_id"] = str(home_for_family.get("building_id", ""))
-					resident["home_cell"] = _get_access_cell(home_for_family, terrain)
+					var family_home: Dictionary = family_home_ids[family_id]
+					resident["home_building_id"] = str(family_home.get("building_id", ""))
+					resident["home_cell"] = _get_access_cell(family_home, terrain)
 					resident.erase("position")
-				else:
-					var available_home: Dictionary = {}
-					for candidate_home in homes:
-						var assigned := false
-						for family_home in family_home_ids.values():
-							if str(family_home.get("building_id", "")) == str(candidate_home.get("building_id", "")):
-							assigned = true
-							break
-						if assigned:
-							break
-					if not assigned:
-						available_home = candidate_home
-						break
-					if not available_home.is_empty():
-						family_home_ids[family_id] = available_home
-						resident["home_building_id"] = str(available_home.get("building_id", ""))
-						resident["home_cell"] = _get_access_cell(available_home, terrain)
-						resident.erase("position")
+				elif next_home_index < homes.size():
+					var assigned_home: Dictionary = homes[next_home_index]
+					next_home_index += 1
+					family_home_ids[family_id] = assigned_home
+					resident["home_building_id"] = str(assigned_home.get("building_id", ""))
+					resident["home_cell"] = _get_access_cell(assigned_home, terrain)
+					resident.erase("position")
 				else:
 					# Bez wolnego domu postać staje się wędrowcem, a nie bezdomnym osadnikiem.
 					resident["resident_type"] = "traveler"

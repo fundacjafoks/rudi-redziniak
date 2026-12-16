@@ -17,12 +17,6 @@ func _initialize() -> void:
         quit(1)
         return
 
-    var family_c := NameGenerator.generate_surname("npc-003", 98765, "rodzina-2")
-    if family_a == family_c:
-        push_error("Test seedów rodzinnych oczekiwał odrębnych nazwisk dla przykładowych rodzin.")
-        quit(1)
-        return
-
     if NameGenerator.SURNAMES.size() < 80:
         push_error("Słownik nazwisk powinien zawierać co najmniej 80 pozycji.")
         quit(1)

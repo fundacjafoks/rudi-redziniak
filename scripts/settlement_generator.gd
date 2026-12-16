@@ -15,7 +15,12 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 	var buildings: Array = region.get("buildings", []).duplicate(true)
 	var terrain: Array = region.get("terrain", []).duplicate(true)
 
-	if not bool(region.get("settlement_generated", false)):
+	# Naprawa starszych zapisów: część regionów miała znacznik
+	# settlement_generated, ale pustą listę budynków. W takim przypadku
+	# osadę trzeba wygenerować ponownie, bez resetowania terenu ani postępów.
+	var settlement_was_generated := bool(region.get("settlement_generated", false))
+	var needs_building_repair := region_id == "redziny_start" and buildings.is_empty()
+	if not settlement_was_generated or needs_building_repair:
 		buildings = _generate_buildings(region_id, terrain, region.get("residents", []))
 		region["buildings"] = buildings
 		region["settlement_generated"] = true

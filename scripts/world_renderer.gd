@@ -55,14 +55,24 @@ func _build_resource_nodes() -> void:
 		node.set_meta("amount", int(resource_data.get("amount", 1)))
 		node.set_meta("required_tool", str(resource_data.get("required_tool", "")))
 		node.set_meta("prompt", str(resource_data.get("prompt", "Zbierz surowiec")))
+		# Cień i delikatna podstawa sprawiają, że znajdźki są czytelne
+		# na trawie i nie zlewają się z detalami podłoża.
+		var ground_shadow := Polygon2D.new()
+		ground_shadow.name = "ResourceShadow"
+		ground_shadow.polygon = PackedVector2Array([Vector2(-13, 5), Vector2(-8, -1), Vector2(8, -1), Vector2(13, 5), Vector2(8, 9), Vector2(-8, 9)])
+		ground_shadow.color = Color(0.12, 0.16, 0.10, 0.42)
+		ground_shadow.z_index = 0
+		node.add_child(ground_shadow)
 		var marker := Polygon2D.new()
+		marker.name = "ResourceFallbackMarker"
 		marker.polygon = PackedVector2Array([Vector2(0, -12), Vector2(10, -2), Vector2(7, 10), Vector2(-7, 10), Vector2(-10, -2)])
+		marker.z_index = 1
 		var resource_type := str(resource_data.get("type", ""))
 		match resource_type:
 			"branch": marker.color = Color("#8b5a32")
 			"loose_stone", "rock_vein": marker.color = Color("#a6aaa8")
 			"herb": marker.color = Color("#4b9b52")
-			"berries": marker.color = Color("#a73568")
+			"berries", "fallen_apples", "forest_mushrooms", "fallen_nuts", "wild_carrots": marker.color = Color("#a73568")
 			"tree": marker.color = Color("#397b42")
 		var item_id := str(resource_data.get("item_id", ""))
 		var item_data: Dictionary = ITEM_CATALOG.get_item(item_id)
@@ -75,14 +85,16 @@ func _build_resource_nodes() -> void:
 			var item_sprite := Sprite2D.new()
 			item_sprite.name = "WorldItemSprite"
 			item_sprite.texture = icon_texture
-			item_sprite.scale = Vector2(0.34, 0.34)
-			item_sprite.position = Vector2(0, -5)
+			item_sprite.scale = Vector2(0.58, 0.58)
+			item_sprite.position = Vector2(0, -8)
 			item_sprite.z_index = 2
 			node.add_child(item_sprite)
 		node.add_child(marker)
 		var highlight := Polygon2D.new()
-		highlight.polygon = PackedVector2Array([Vector2(0, -25), Vector2(3, -20), Vector2(8, -20), Vector2(4, -16), Vector2(5, -11), Vector2(0, -14), Vector2(-5, -11), Vector2(-4, -16), Vector2(-8, -20), Vector2(-3, -20)])
+		highlight.name = "CollectibleHighlight"
+		highlight.polygon = PackedVector2Array([Vector2(0, -27), Vector2(3, -22), Vector2(9, -22), Vector2(4, -17), Vector2(6, -11), Vector2(0, -14), Vector2(-6, -11), Vector2(-4, -17), Vector2(-9, -22), Vector2(-3, -22)])
 		highlight.color = Color("#fff1a8")
+		highlight.z_index = 3
 		node.add_child(highlight)
 		add_child(node)
 

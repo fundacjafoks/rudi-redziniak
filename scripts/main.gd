@@ -238,6 +238,16 @@ func _daily_quest_templates(region_data: Dictionary = {}) -> Dictionary:
                 "item": task_item,
                 "description": "Jako " + job + " potrzebuję: " + task_item + ". Pomożesz mi?"
             })
+        # Zadania budowlane są dostępne u mieszkańców każdej osady.
+        # Postęp zalicza się dopiero po faktycznym postawieniu wskazanego budynku.
+        options.append_array([
+            {"title": "Zbuduj małą chatkę", "item": "ZESTAW: MAŁA CHATKA", "description": "Potrzebujemy nowego domu w osadzie. Wytwórz zestaw chatki i postaw ją w bezpiecznym, wolnym miejscu.", "target_building_kit": "cottage_kit"},
+            {"title": "Postaw szopę na zapasy", "item": "ZESTAW: SZOPA", "description": "Brakuje nam miejsca na narzędzia i zapasy. Wytwórz zestaw szopy i postaw budynek.", "target_building_kit": "shed_kit"},
+            {"title": "Zbuduj warsztat", "item": "ZESTAW: WARSZTAT", "description": "Osada potrzebuje warsztatu. Przygotuj zestaw warsztatu i postaw go na wolnym terenie.", "target_building_kit": "workshop_kit"},
+            {"title": "Postaw stodołę", "item": "ZESTAW: STODOŁA", "description": "Pomóż osadzie zyskać miejsce na plony. Wytwórz zestaw stodoły i ją postaw.", "target_building_kit": "barn_kit"},
+            {"title": "Zbuduj kurnik", "item": "ZESTAW: KURNIK", "description": "Przyda się bezpieczne miejsce dla kur. Wytwórz zestaw kurnika i go postaw.", "target_building_kit": "coop_kit"},
+            {"title": "Zbuduj studnię", "item": "ZESTAW: STUDNIA", "description": "Osada potrzebuje dodatkowego źródła wody. Wytwórz zestaw studni i postaw ją.", "target_building_kit": "well_kit"}
+        ])
         templates[resident_id] = options
     return templates
 
@@ -357,8 +367,8 @@ func _build_resident() -> void:
     # Tedi czeka w oddalonej części regionu startowego. Nie podąża za
     # Rudim, dopóki gracz nie wykona jej pierwszego zadania.
     resident.position = Vector2(1120, 760)
-    if GameState.tedi_recruited:
-        resident.configure(player)
+    # Samo odblokowanie Tedi jako przyjaciółki nie uruchamia podążania.
+    # Towarzyszką zostaje dopiero po wybraniu komendy w rozmowie.
     resident.z_index = 2
     add_child(resident)
 
@@ -1663,10 +1673,10 @@ func _recruit_tedi() -> void:
     if GameState.tedi_recruited:
         return
     GameState.tedi_recruited = true
-    if is_instance_valid(resident) and is_instance_valid(player) and resident.has_method("configure"):
-        resident.configure(player)
+    # Rekrutacja odblokowuje możliwość zaproszenia Tedi do wyprawy,
+    # ale nie włącza automatycznego podążania bez decyzji gracza.
     GameState.save_game()
-    _show_message("Tedi dołącza do Rudiego! Od teraz będzie Ci towarzyszyć podczas wypraw.")
+    _show_message("Tedi została Twoją przyjaciółką! Możesz zaprosić ją do wspólnej wyprawy, wydając komendę „Podążaj za mną”.")
 
 
 func _get_resident_activity(cid: String) -> String:
@@ -1889,11 +1899,14 @@ func _handle_animal_quest(cid: String) -> void:
         _show_message(greeting + thanks)
     elif status == "available":
         GameState.set_daily_quest_status(cid, "started")
-        _spawn_daily_pickup(cid)
+        if str(quest.get("target_building_kit", "")).is_empty():
+            _spawn_daily_pickup(cid)
         var mission_text := str(quest.get("description", ""))
         mission_text = mission_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
         if not mission_text.contains("Jako "):
             mission_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + mission_text
+        if not str(quest.get("target_building_kit", "")).is_empty():
+            mission_text += " Po postawieniu właściwego budynku wróć do mnie, aby odebrać podziękowanie."
         _show_message(greeting + str(quest.get("title", "Zadanie")) + ": " + mission_text + story_hint)
     elif bool(quest.get("collected", false)):
         GameState.set_daily_quest_status(cid, "completed")
@@ -1901,12 +1914,16 @@ func _handle_animal_quest(cid: String) -> void:
         StatsManager.record_mission_completed("daily_quest:" + GameState.daily_quest_date + ":" + cid, "daily")
         _show_message(greeting + "Świetnie! Zadanie wykonane. Dziękuję za pomoc!")
     else:
-        _spawn_daily_pickup(cid)
+        if str(quest.get("target_building_kit", "")).is_empty():
+            _spawn_daily_pickup(cid)
         var followup_text := str(quest.get("description", ""))
         followup_text = followup_text.replace("{name}", resident_name).replace("{job}", occupation.to_lower())
         if not followup_text.contains("Jako "):
             followup_text = "Jako " + occupation.to_lower() + " potrzebuję: " + str(quest.get("item", "pomocy")) + ". " + followup_text
-        _show_message(greeting + followup_text + " Przedmiot czeka przy moim stanowisku." + story_hint)
+        var followup_suffix := " Przedmiot czeka przy moim stanowisku."
+        if not str(quest.get("target_building_kit", "")).is_empty():
+            followup_suffix = " Gdy postawisz wskazany budynek, wróć do mnie."
+        _show_message(greeting + followup_text + followup_suffix + story_hint)
     _refresh_status()
     if is_instance_valid(journal_panel) and journal_panel.visible:
         _refresh_journal()
@@ -2069,7 +2086,10 @@ func _on_tedi_dialogue_choice(action: String) -> void:
         _handle_tedi_conversation()
     elif action == "check_quest":
         _close_resident_dialogue()
-        _handle_tedi_conversation()
+        if GameState.tedi_quest.is_empty():
+            _show_message("Myszka Tedi: Nie masz teraz aktywnej misji. Jeśli chcesz, możesz przyjąć nową podczas rozmowy.")
+        else:
+            _handle_tedi_conversation()
     elif action == "commands":
         _show_tedi_command_options()
     elif action in ["follow", "stay", "come"]:
@@ -2096,12 +2116,14 @@ func _execute_tedi_command(command: String) -> void:
         return
     match command:
         "follow":
+            resident.configure(player)
             resident.command_follow()
             dialogue_body.text = "Jasne! Będę za Tobą podążać."
         "stay":
             resident.command_stay()
             dialogue_body.text = "Dobrze, poczekam tutaj."
         "come":
+            resident.configure(player)
             resident.command_come()
             dialogue_body.text = "Już do Ciebie idę!"
     _populate_tedi_command_confirmation()

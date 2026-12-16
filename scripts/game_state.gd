@@ -7,6 +7,8 @@ signal night_event(message: String)
 
 const SAVE_PATH := "user://rudi_save.json"
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
+const MAX_CONCURRENT_CONSTRUCTIONS := 3
+const MAX_CONSTRUCTION_STARTS_PER_PERIOD := 3
 
 var player_name: String = "Rudi Rędziniak"
 var apples: int = 0
@@ -21,6 +23,9 @@ var tedi_last_quest_period: String = ""
 var tedi_recruited: bool = false
 var world_regions: Dictionary = {}
 var placed_buildings: Array[Dictionary] = []
+var construction_projects: Array[Dictionary] = []
+var construction_daily_period: String = ""
+var construction_starts_today: int = 0
 const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
@@ -194,6 +199,93 @@ func collect_daily_quest_item(cid: String) -> bool:
     state_changed.emit()
     return true
 
+func record_building_placement(kit_id: String) -> int:
+    if kit_id.is_empty():
+        return 0
+    var completed_count := 0
+    for resident_id in daily_quests.keys():
+        var quest: Dictionary = daily_quests[resident_id]
+        if str(quest.get("status", "")) != "started":
+            continue
+        if str(quest.get("target_building_kit", "")) != kit_id:
+            continue
+        if bool(quest.get("collected", false)):
+            continue
+        quest["collected"] = true
+        quest["built_kit"] = kit_id
+        daily_quests[resident_id] = quest
+        completed_count += 1
+    if completed_count > 0:
+        save_game()
+        state_changed.emit()
+    return completed_count
+
+func _sync_construction_daily_limit() -> void:
+    var current_period := GameClock.daily_period_key()
+    if construction_daily_period != current_period:
+        construction_daily_period = current_period
+        construction_starts_today = 0
+
+func get_construction_starts_today() -> int:
+    _sync_construction_daily_limit()
+    return construction_starts_today
+
+func get_remaining_construction_starts_today() -> int:
+    return maxi(0, MAX_CONSTRUCTION_STARTS_PER_PERIOD - get_construction_starts_today())
+
+func get_active_construction_count() -> int:
+    # Każdy niezakończony projekt zajmuje jedno z trzech miejsc budowy.
+    return construction_projects.size()
+
+func start_construction_project(kit_id: String, position: Array, duration_seconds: int) -> String:
+    if kit_id.is_empty() or position.size() < 2 or duration_seconds <= 0:
+        return ""
+    # Limit egzekwujemy centralnie, niezależnie od tego, skąd wywołano budowę.
+    _sync_construction_daily_limit()
+    if get_active_construction_count() >= MAX_CONCURRENT_CONSTRUCTIONS:
+        return ""
+    if construction_starts_today >= MAX_CONSTRUCTION_STARTS_PER_PERIOD:
+        return ""
+    var started_unix := GameClock.now_unix()
+    var project_id := "%s-%d-%d" % [kit_id, started_unix, construction_projects.size()]
+    construction_projects.append({
+        "project_id": project_id,
+        "kit": kit_id,
+        "position": position.duplicate(),
+        "started_unix": started_unix,
+        "duration_seconds": duration_seconds
+    })
+    construction_starts_today += 1
+    save_game()
+    state_changed.emit()
+    return project_id
+
+func get_ready_construction_projects() -> Array[Dictionary]:
+    var ready: Array[Dictionary] = []
+    for project in construction_projects:
+        var started_unix := int(project.get("started_unix", 0))
+        var duration := int(project.get("duration_seconds", 0))
+        if started_unix > 0 and duration > 0 and GameClock.elapsed_since(started_unix, 86400) >= duration:
+            ready.append(project.duplicate(true))
+    return ready
+
+func finish_construction_project(project_id: String) -> bool:
+    for index in range(construction_projects.size()):
+        var project: Dictionary = construction_projects[index]
+        if str(project.get("project_id", "")) != project_id:
+            continue
+        var kit_id := str(project.get("kit", ""))
+        if GameClock.elapsed_since(int(project.get("started_unix", 0)), 86400) < int(project.get("duration_seconds", 0)):
+            return false
+        placed_buildings.append({"kit": kit_id, "position": project.get("position", [])})
+        construction_projects.remove_at(index)
+        StatsManager.record_stat("buildings_built", 1)
+        record_building_placement(kit_id)
+        save_game()
+        state_changed.emit()
+        return true
+    return false
+
 func has_region(region_id: String) -> bool:
     return world_regions.has(region_id)
 
@@ -347,6 +439,9 @@ func save_game() -> bool:
         "tedi_recruited": tedi_recruited,
         "world_regions": world_regions,
         "placed_buildings": placed_buildings,
+        "construction_projects": construction_projects,
+        "construction_daily_period": construction_daily_period,
+        "construction_starts_today": construction_starts_today,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
         "tool_durability": tool_durability,
@@ -398,6 +493,13 @@ func load_game() -> bool:
     for building in parsed.get("placed_buildings", []):
         if typeof(building) == TYPE_DICTIONARY:
             placed_buildings.append(building)
+    construction_projects.clear()
+    for project in parsed.get("construction_projects", []):
+        if typeof(project) == TYPE_DICTIONARY:
+            construction_projects.append(project)
+    construction_daily_period = str(parsed.get("construction_daily_period", ""))
+    construction_starts_today = clampi(int(parsed.get("construction_starts_today", 0)), 0, MAX_CONSTRUCTION_STARTS_PER_PERIOD)
+    _sync_construction_daily_limit()
     inventory = parsed.get("inventory", {})
     tool_durability = parsed.get("tool_durability", {})
     equipped_tool = str(parsed.get("equipped_tool", ""))
@@ -442,6 +544,9 @@ func reset_demo() -> void:
     tedi_recruited = false
     world_regions.clear()
     placed_buildings.clear()
+    construction_projects.clear()
+    construction_daily_period = GameClock.daily_period_key()
+    construction_starts_today = 0
     inventory.clear()
     discovered_item_ids.clear()
     tool_durability.clear()

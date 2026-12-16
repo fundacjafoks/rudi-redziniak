@@ -26,6 +26,11 @@ func _ready() -> void:
 		push_error("W głównej scenie brakuje karty postaci.")
 		get_tree().quit(1)
 		return
+	var visible_residents := get_tree().get_nodes_in_group("animal_npcs")
+	if visible_residents.size() < 4:
+		push_error("W regionie startowym powinno być widocznych co najmniej 4 losowych mieszkańców do rozmowy. Jest: " + str(visible_residents.size()))
+		get_tree().quit(1)
+		return
 
 	print("GAME_INTEGRATION_SMOKE_TEST_OK: autoloady, główna scena, świat i interfejs")
 	get_tree().quit(0)

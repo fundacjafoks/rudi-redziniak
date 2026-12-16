@@ -104,6 +104,9 @@ jobs:
       - name: Smoke-test rigs and animations of all animals
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/all_animal_rigs_smoke_test.gd ALL_ANIMAL_RIGS_SMOKE_TEST_OK all-animal-rigs-test.log
 
+      - name: Smoke-test Tedi companion behavior
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/tedi_companion_smoke_test.gd TEDI_COMPANION_SMOKE_TEST_OK tedi-companion-test.log
+
       - name: Smoke-test resident dialogue responses
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/resident_dialogue_smoke_test.gd RESIDENT_DIALOGUE_SMOKE_TEST_OK resident-dialogue-test.log
 
@@ -115,6 +118,9 @@ jobs:
 
       - name: Smoke-test detailed building sprites and integration
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/building_visuals_smoke_test.gd BUILDING_VISUALS_SMOKE_TEST_OK building-visuals-test.log
+
+      - name: Smoke-test resident surname generation
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/resident_surname_smoke_test.gd RESIDENT_SURNAME_SMOKE_TEST_OK resident-surname-test.log
 
       - name: Smoke-test settlement generation and travelers
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/settlement_smoke_test.gd SETTLEMENT_SMOKE_TEST_OK settlement-test.log

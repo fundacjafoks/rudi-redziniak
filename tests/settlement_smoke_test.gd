@@ -24,6 +24,7 @@ func _run_test() -> void:
 	# Zadania mieszkańców z odwiedzanych regionów muszą się dopisywać,
 	# a rozpoczęte zadanie nie może zniknąć po wejściu do kolejnego regionu.
 	var game_state := root.get_node_or_null("GameState")
+	var game_clock := root.get_node_or_null("GameClock")
 	if game_state == null:
 		_fail("Brak autoloadu GameState w teście zadań dziennych.")
 		return
@@ -59,6 +60,107 @@ func _run_test() -> void:
 		return
 	game_state.set("daily_quests", saved_daily_quests)
 	game_state.set("daily_quest_date", saved_daily_quest_date)
+	game_state.call("save_game")
+
+	# Zadanie budowlane zalicza się wyłącznie po postawieniu wskazanego zestawu.
+	var saved_building_quests: Dictionary = game_state.get("daily_quests").duplicate(true)
+	game_state.set("daily_quests", {
+		"smoke_builder": {"title": "Zbuduj warsztat", "status": "started", "target_building_kit": "workshop_kit", "collected": false},
+		"smoke_other": {"title": "Zbuduj chatkę", "status": "started", "target_building_kit": "cottage_kit", "collected": false}
+	})
+	var completed_building_quests: int = game_state.call("record_building_placement", "workshop_kit")
+	var building_quests: Dictionary = game_state.get("daily_quests")
+	if completed_building_quests != 1 or not bool(building_quests["smoke_builder"].get("collected", false)):
+		_fail("Postawienie warsztatu nie zaliczyło właściwego zadania budowlanego.")
+		return
+	if bool(building_quests["smoke_other"].get("collected", false)):
+		_fail("Postawienie warsztatu zaliczyło zadanie wymagające innego budynku.")
+		return
+	game_state.set("daily_quests", saved_building_quests)
+	game_state.call("save_game")
+
+	# Rudi może prowadzić najwyżej trzy budowy jednocześnie.
+	var saved_limit_projects: Array = game_state.get("construction_projects").duplicate(true)
+	var saved_daily_period := str(game_state.get("construction_daily_period"))
+	var saved_daily_starts := int(game_state.get("construction_starts_today"))
+	game_state.get("construction_projects").clear()
+	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
+	game_state.set("construction_starts_today", 0)
+	for i in range(3):
+		var limit_project_id: String = game_state.call("start_construction_project", "well_kit", [float(i * 128), 900.0], 300)
+		if limit_project_id.is_empty():
+			_fail("Jedna z trzech dozwolonych budów nie została rozpoczęta.")
+			return
+	var rejected_project_id: String = game_state.call("start_construction_project", "well_kit", [512.0, 900.0], 300)
+	if not rejected_project_id.is_empty() or game_state.call("get_active_construction_count") != 3:
+		_fail("System pozwolił rozpocząć więcej niż trzy budowy jednocześnie.")
+		return
+	game_state.set("construction_projects", saved_limit_projects)
+	game_state.set("construction_daily_period", saved_daily_period)
+	game_state.set("construction_starts_today", saved_daily_starts)
+	game_state.call("save_game")
+
+	# Dzienny limit pozostaje wykorzystany nawet po zwolnieniu miejsc budowy.
+	game_state.get("construction_projects").clear()
+	game_state.set("construction_daily_period", game_clock.call("daily_period_key"))
+	game_state.set("construction_starts_today", 0)
+	for i in range(3):
+		var daily_project_id: String = game_state.call("start_construction_project", "well_kit", [float(i * 64), 700.0], 300)
+		if daily_project_id.is_empty():
+			_fail("Dzienny limit zablokował jedną z trzech dozwolonych budów.")
+			return
+		game_state.get("construction_projects").clear()
+	var fourth_daily_project: String = game_state.call("start_construction_project", "well_kit", [256.0, 700.0], 300)
+	if not fourth_daily_project.is_empty() or game_state.call("get_construction_starts_today") != 3:
+		_fail("System pozwolił rozpocząć więcej niż trzy budowy w jednej dobie gry.")
+		return
+	game_state.set("construction_daily_period", "previous-game-period")
+	game_state.set("construction_starts_today", 3)
+	if game_state.call("get_construction_starts_today") != 0:
+		_fail("Limit budów nie odnowił się po rozpoczęciu nowego okresu dziennego.")
+		return
+	game_state.set("construction_projects", saved_limit_projects)
+	game_state.set("construction_daily_period", saved_daily_period)
+	game_state.set("construction_starts_today", saved_daily_starts)
+	game_state.call("save_game")
+
+	# Budynek nie pojawia się natychmiast: projekt musi odczekać wymagany czas.
+	# Ten scenariusz ma własny licznik dzienny — nie może dziedziczyć
+	# trzech startów wykorzystanych w poprzednim teście limitu.
+	var saved_projects: Array = game_state.get("construction_projects").duplicate(true)
+	var saved_placed_buildings: Array = game_state.get("placed_buildings").duplicate(true)
+	var saved_construction_period := str(game_state.get("construction_daily_period"))
+	var saved_construction_starts := int(game_state.get("construction_starts_today"))
+	game_state.get("construction_projects").clear()
+	# Wymuś synchronizację licznika przez tę samą publiczną ścieżkę,
+	# z której korzysta gra, zamiast zakładać, że zapisany okres jest aktualny.
+	game_state.set("construction_daily_period", "")
+	game_state.set("construction_starts_today", 0)
+	var construction_id: String = game_state.call("start_construction_project", "workshop_kit", [640.0, 640.0], 60)
+	if construction_id.is_empty():
+		_fail("Nie udało się rozpocząć projektu budowlanego. aktywne=%d, starty_dzisiaj=%d, okres=%s, okres_zegara=%s, zegar_zaufany=%s" % [game_state.call("get_active_construction_count"), game_state.call("get_construction_starts_today"), str(game_state.get("construction_daily_period")), str(game_clock.call("daily_period_key")), str(game_clock.call("is_time_trusted"))])
+		return
+	var projects: Array = game_state.get("construction_projects")
+	var project: Dictionary = projects[projects.size() - 1]
+	if not game_state.get("placed_buildings").is_empty() and game_state.get("placed_buildings").size() > saved_placed_buildings.size():
+		_fail("Budynek został dodany do świata natychmiast po rozpoczęciu budowy.")
+		return
+	project["started_unix"] = int(game_clock.call("now_unix")) - 120
+	projects[projects.size() - 1] = project
+	game_state.set("construction_projects", projects)
+	if game_state.call("get_ready_construction_projects").is_empty():
+		_fail("Zakończony czasowo projekt nie został oznaczony jako gotowy.")
+		return
+	if not game_state.call("finish_construction_project", construction_id):
+		_fail("Nie udało się zakończyć budowy po upływie wymaganego czasu.")
+		return
+	if game_state.get("placed_buildings").size() != saved_placed_buildings.size() + 1:
+		_fail("Ukończony budynek nie został zapisany w świecie.")
+		return
+	game_state.set("construction_projects", saved_projects)
+	game_state.set("placed_buildings", saved_placed_buildings)
+	game_state.set("construction_daily_period", saved_construction_period)
+	game_state.set("construction_starts_today", saved_construction_starts)
 	game_state.call("save_game")
 
 	var terrain: Array = []

@@ -14,7 +14,8 @@ const BUILDING_TEXTURES := {
 	"shop": preload("res://assets/world/buildings/shop.svg"),
 	"clinic": preload("res://assets/world/buildings/clinic.svg"),
 	"town_hall": preload("res://assets/world/buildings/town_hall.svg"),
-	"windmill": preload("res://assets/world/buildings/windmill.svg")
+	"windmill": preload("res://assets/world/buildings/windmill.svg"),
+	"inn": preload("res://assets/world/buildings/inn.svg")
 }
 var data: Dictionary = {}
 

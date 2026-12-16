@@ -217,15 +217,23 @@ func record_building_placement(kit_id: String) -> int:
         state_changed.emit()
     return completed_count
 
+func get_active_construction_count() -> int:
+    # Każdy niezakończony projekt zajmuje jedno z trzech miejsc budowy.
+    return construction_projects.size()
+
 func start_construction_project(kit_id: String, position: Array, duration_seconds: int) -> String:
     if kit_id.is_empty() or position.size() < 2 or duration_seconds <= 0:
         return ""
-    var project_id := "%s-%d-%d" % [kit_id, GameClock.now_unix(), construction_projects.size()]
+    # Limit egzekwujemy centralnie, niezależnie od tego, skąd wywołano budowę.
+    if get_active_construction_count() >= MAX_CONCURRENT_CONSTRUCTIONS:
+        return ""
+    var started_unix := GameClock.now_unix()
+    var project_id := "%s-%d-%d" % [kit_id, started_unix, construction_projects.size()]
     construction_projects.append({
         "project_id": project_id,
         "kit": kit_id,
         "position": position.duplicate(),
-        "started_unix": GameClock.now_unix(),
+        "started_unix": started_unix,
         "duration_seconds": duration_seconds
     })
     save_game()

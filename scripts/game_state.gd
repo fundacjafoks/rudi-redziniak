@@ -246,7 +246,7 @@ func finish_construction_project(project_id: String) -> bool:
         if str(project.get("project_id", "")) != project_id:
             continue
         var kit_id := str(project.get("kit", ""))
-        if not GameClock.elapsed_since(int(project.get("started_unix", 0)), 86400) >= int(project.get("duration_seconds", 0)):
+        if GameClock.elapsed_since(int(project.get("started_unix", 0)), 86400) < int(project.get("duration_seconds", 0)):
             return false
         placed_buildings.append({"kit": kit_id, "position": project.get("position", [])})
         construction_projects.remove_at(index)

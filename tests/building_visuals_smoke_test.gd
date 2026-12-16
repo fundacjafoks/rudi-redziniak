@@ -30,7 +30,7 @@ func _fail(message: String) -> void:
 
 func _run_test() -> void:
 	for sprite_name in SPRITES:
-		var path := "res://assets/world/buildings/" + sprite_name + ".svg"
+		var path: String = "res://assets/world/buildings/" + sprite_name + ".svg"
 		if not ResourceLoader.exists(path):
 			_fail("Brak sprite'a budynku: " + path)
 			return
@@ -40,7 +40,7 @@ func _run_test() -> void:
 			return
 
 	for sprite_name in TREE_SPRITES:
-		var tree_path := "res://assets/world/trees/" + sprite_name + ".svg"
+		var tree_path: String = "res://assets/world/trees/" + sprite_name + ".svg"
 		if not ResourceLoader.exists(tree_path):
 			_fail("Brak sprite'a drzewa: " + tree_path)
 			return

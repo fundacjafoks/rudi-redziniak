@@ -60,6 +60,24 @@ func _run_test() -> void:
 	terrain[0][2] = "mountain"
 	terrain[0][3] = "water"
 
+	var item_ids := [
+		"apple", "berries", "mushroom", "carrot", "bread", "bread_loaf", "sandwich",
+		"soup", "nuts", "water", "wood", "plank", "house_kit", "cottage_kit",
+		"shed_kit", "workshop_kit", "barn_kit", "coop_kit", "well_kit", "stone",
+		"axe", "pickaxe", "hoe", "sickle", "fishing_rod", "hammer", "herb"
+	]
+	var item_catalog = preload("res://scripts/item_catalog.gd")
+	for item_id in item_ids:
+		var item_data: Dictionary = item_catalog.get_item(item_id)
+		var icon_path := str(item_data.get("icon", ""))
+		if icon_path.is_empty() or not ResourceLoader.exists(icon_path):
+			_fail("Brak ikony przedmiotu w katalogu: " + item_id)
+			return
+		var icon_texture := load(icon_path) as Texture2D
+		if icon_texture == null or icon_texture.get_width() != 128 or icon_texture.get_height() != 128:
+			_fail("Niepoprawny import ikony przedmiotu: " + item_id)
+			return
+
 	var generated_buildings: Array = []
 	for index in range(GENERATED_TYPES.size()):
 		generated_buildings.append({
@@ -75,10 +93,20 @@ func _run_test() -> void:
 	renderer.setup({
 		"region_id": "visual_test",
 		"terrain": terrain,
-		"resources": [],
+		"resources": [
+			{"id": "test:apple", "item_id": "apple", "type": "food", "cell": [8, 8]},
+			{"id": "test:wood", "item_id": "wood", "type": "branch", "cell": [9, 8]},
+			{"id": "test:stone", "item_id": "stone", "type": "loose_stone", "cell": [10, 8]}
+		],
 		"buildings": generated_buildings
 	})
 	await process_frame
+
+	for resource_id in ["test_apple", "test_wood", "test_stone"]:
+		var resource_node := renderer.get_node_or_null("Resource_" + resource_id)
+		if resource_node == null or resource_node.get_node_or_null("WorldItemSprite") == null:
+			_fail("Zasób na planszy nie ma własnej ikony: " + resource_id)
+			return
 
 	var rendered_count := 0
 	for child in renderer.get_children():
@@ -116,5 +144,5 @@ func _run_test() -> void:
 			return
 		placed.queue_free()
 
-	print("BUILDING_VISUALS_SMOKE_TEST_OK: 13 budynków, 4 drzewa, 12 typów osad, 6 zestawów gracza, proporcje i kolizje")
+	print("BUILDING_VISUALS_SMOKE_TEST_OK: 13 budynków, 4 drzewa, 27 ikon przedmiotów, 3 zasoby planszy, 12 typów osad, 6 zestawów gracza, proporcje i kolizje")
 	quit(0)

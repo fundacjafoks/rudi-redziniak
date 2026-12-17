@@ -1710,7 +1710,12 @@ func _create_resident_dialogue(resident_name: String, greeting: String, activity
     dialogue_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     dialogue_overlay.z_index = 100
     dialogue_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
-    add_child(dialogue_overlay)
+    # Dialog musi należeć do CanvasLayer, a nie do świata Node2D.
+    # Dzięki temu kamera gracza nie przesuwa okna poza ekran.
+    if is_instance_valid(interface_layer):
+        interface_layer.add_child(dialogue_overlay)
+    else:
+        add_child(dialogue_overlay)
     get_tree().paused = true
 
     var shade := ColorRect.new()
@@ -1724,8 +1729,11 @@ func _create_resident_dialogue(resident_name: String, greeting: String, activity
     center.mouse_filter = Control.MOUSE_FILTER_PASS
     dialogue_overlay.add_child(center)
 
+    var view_size := get_viewport().get_visible_rect().size
+    var panel_width := maxf(260.0, minf(420.0, view_size.x - 24.0))
+    var panel_height := maxf(240.0, minf(500.0, view_size.y - 24.0))
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(330, 500)
+    panel.custom_minimum_size = Vector2(panel_width, panel_height)
     panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     center.add_child(panel)
@@ -1754,13 +1762,14 @@ func _create_resident_dialogue(resident_name: String, greeting: String, activity
 
     dialogue_body = Label.new()
     dialogue_body.text = greeting + "\n\nCo chcesz zrobić?"
-    dialogue_body.custom_minimum_size = Vector2(290, 66)
+    dialogue_body.custom_minimum_size = Vector2(0, 54)
+    dialogue_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     dialogue_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     dialogue_body.add_theme_color_override("font_color", Color("#3d342a"))
     column.add_child(dialogue_body)
 
     var scroll := ScrollContainer.new()
-    scroll.custom_minimum_size = Vector2(290, 300)
+    scroll.custom_minimum_size = Vector2(0, clampf(view_size.y * 0.34, 96.0, 230.0))
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.add_child(scroll)

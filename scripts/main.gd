@@ -29,6 +29,7 @@ var _pinch_last_distance: float = 0.0
 var map_area_control: Control
 var map_canvas: Control
 var _map_touch_points: Dictionary = {}
+var _map_touch_start_points: Dictionary = {}
 var _map_last_pinch_distance: float = 0.0
 var _map_zoom: float = 1.0
 var _map_pan: Vector2 = Vector2.ZERO
@@ -1435,7 +1436,9 @@ func _inspect_map_position(area_position: Vector2) -> void:
     var category := str(discovered.get("category", "place"))
     var subtype := str(discovered.get("subtype", category))
     var label := str(discovered.get("label", "Nieznany obiekt"))
-    var discovery_key := region_id + ":" + object_id
+    # Gatunki mieszkańców liczą się globalnie po typie, a nie po liczbie
+    # spotkanych osobników ani po regionach.
+    var discovery_key := "resident_type:" + subtype if category == "resident" else region_id + ":" + object_id
     if GameState.world_discoveries.has(discovery_key):
         _show_message("To już odkryte: " + label + ".")
         return
@@ -1564,6 +1567,25 @@ func _refresh_map() -> void:
     background.color = Color("#a8c88a")
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     map_canvas.add_child(background)
+
+    # Leśne kafle są widoczne na mapie jako małe korony drzew, które można
+    # wskazać lupą. Nie tworzymy osobnych ciężkich węzłów dla całego świata.
+    var active_region_for_map := _get_active_region_data_for_discovery()
+    var terrain_grid: Array = active_region_for_map.get("terrain", [])
+    for tile_y in range(terrain_grid.size()):
+        var terrain_row: Array = terrain_grid[tile_y]
+        for tile_x in range(terrain_row.size()):
+            if str(terrain_row[tile_x]) != "forest":
+                continue
+            var forest_mark := ColorRect.new()
+            forest_mark.position = map_origin + Vector2(
+                float(tile_x) / 24.0 * map_size.x,
+                float(tile_y) / 16.0 * map_size.y
+            )
+            forest_mark.size = Vector2(maxf(3.0, map_size.x / 24.0 - 1.0), maxf(3.0, map_size.y / 16.0 - 1.0))
+            forest_mark.color = Color("#477b48")
+            forest_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            map_canvas.add_child(forest_mark)
 
     var horizontal_road := ColorRect.new()
     horizontal_road.position = map_origin + Vector2(0, 164)
@@ -1815,12 +1837,19 @@ func _input(event: InputEvent) -> void:
             if touch.pressed:
                 if map_area_control.get_global_rect().has_point(touch.position):
                     _map_touch_points[touch.index] = touch.position
+                    _map_touch_start_points[touch.index] = touch.position
                     if _map_touch_points.size() == 2:
                         var map_points: Array = _map_touch_points.values()
                         _map_last_pinch_distance = map_points[0].distance_to(map_points[1])
                     get_viewport().set_input_as_handled()
             else:
+                if map_discovery_mode and _map_touch_start_points.has(touch.index):
+                    var touch_start: Vector2 = _map_touch_start_points[touch.index]
+                    if touch_start.distance_to(touch.position) <= 18.0 and map_area_control.get_global_rect().has_point(touch.position):
+                        var local_touch := map_area_control.get_global_transform_with_canvas().affine_inverse() * touch.position
+                        _inspect_map_position(local_touch)
                 _map_touch_points.erase(touch.index)
+                _map_touch_start_points.erase(touch.index)
                 if _map_touch_points.size() < 2:
                     _map_last_pinch_distance = 0.0
                 if _map_touch_points.size() > 0 or map_area_control.get_global_rect().has_point(touch.position):

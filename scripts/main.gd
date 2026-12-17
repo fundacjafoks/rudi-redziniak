@@ -1534,7 +1534,8 @@ func _refresh_discovery_atlas() -> void:
     var categories := [
         {"id":"all","label":"Wszystko"},
         {"id":"tree","label":"Drzewa"},
-        {"id":"plant","label":"Rośliny i grzyby"},
+        {"id":"plant","label":"Rośliny"},
+        {"id":"fungus","label":"Grzyby"},
         {"id":"resident","label":"Zwierzęta"},
         {"id":"item","label":"Przedmioty"},
         {"id":"place","label":"Miejsca"},

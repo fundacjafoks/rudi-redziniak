@@ -35,18 +35,18 @@ func _build_menu() -> void:
         background.texture = load(BACKGROUND_PATH) as Texture2D
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(background)
 
     # Nowe grafiki są całymi przyciskami – bez starych ramek, kolorów i napisów.
     var button_column := VBoxContainer.new()
     button_column.name = "NewMenuButtons"
-    button_column.anchor_left = 0.66
+    button_column.anchor_left = 0.69
     button_column.anchor_right = 0.97
-    button_column.anchor_top = 0.35
-    button_column.anchor_bottom = 0.91
-    button_column.add_theme_constant_override("separation", 10)
+    button_column.anchor_top = 0.37
+    button_column.anchor_bottom = 0.88
+    button_column.add_theme_constant_override("separation", 8)
     add_child(button_column)
 
     var start_button := _make_image_button("START", START_ICON_PATH)
@@ -73,9 +73,9 @@ func _apply_responsive_layout() -> void:
     var viewport_size := get_viewport_rect().size
     if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
         return
-    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.65, 1.35)
+    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.65, 1.0)
     for button in menu_buttons:
-        button.custom_minimum_size = Vector2(280.0 * scale_factor, 82.0 * scale_factor)
+        button.custom_minimum_size = Vector2(220.0 * scale_factor, 64.0 * scale_factor)
 
 func _make_image_button(accessible_name: String, image_path: String) -> TextureButton:
     var button := TextureButton.new()
@@ -130,7 +130,9 @@ func _reset_and_start() -> void:
     if FileAccess.file_exists(CHARACTER_PROGRESS_PATH):
         var error := DirAccess.remove_absolute(progress_file)
         if error != OK:
-            status_label.text = "Nie udało się skasować postępów postaci. Niczego więcej nie zmieniono."
+            push_error("Nie udało się skasować postępów postaci. Niczego więcej nie zmieniono.")
+            exit_dialog.dialog_text = "Nie udało się skasować postępów postaci. Niczego więcej nie zmieniono."
+            exit_dialog.popup_centered(Vector2i(440, 160))
             return
     GameState.reset_demo()
     NeedsManager.reset_needs()

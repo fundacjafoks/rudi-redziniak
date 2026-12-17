@@ -71,7 +71,8 @@ func _attach_region(coordinate: Vector2i, region: Dictionary) -> void:
     var key := _chunk_key(coordinate)
     if loaded_renderers.has(key):
         return
-    var renderer = WORLD_RENDERER.new()
+    var renderer := Node2D.new()
+    renderer.set_script(WORLD_RENDERER)
     renderer.name = "Region_%d_%d" % [coordinate.x, coordinate.y]
     renderer.position = Vector2(coordinate.x * REGION_PIXEL_SIZE.x, coordinate.y * REGION_PIXEL_SIZE.y)
     renderer.z_index = -100

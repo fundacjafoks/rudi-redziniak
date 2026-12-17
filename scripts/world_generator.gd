@@ -212,9 +212,9 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
 
     var residents: Array = region.get("residents", []).duplicate(true)
     var region_id := str(region.get("region_id", ""))
+    var original_residents: Array = residents.duplicate(true)
     residents = _ensure_resident_surnames(residents, region_id)
     region["residents"] = residents
-    GameState.save_region(region_id, region)
 
     # W regionie startowym mieszkańcy muszą być widoczni od razu po rozpoczęciu gry.
     # Zachowujemy istniejące profile i identyfikatory, korygując wyłącznie ich
@@ -229,16 +229,21 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
             used_character_ids.append(str(resident_data.get("character_id", "")))
             used_names.append(str(resident_data.get("name", "")))
 
-        var changed := false
+        var changed := residents != original_residents
         for index in range(mini(4, starter_cells.size())):
             var cell: Vector2i = starter_cells[index]
             if index < residents.size():
-                var existing: Dictionary = residents[index]
-                if existing.get("cell", []) != [cell.x, cell.y]:
-                    existing["cell"] = [cell.x, cell.y]
-                    existing.erase("position")
-                    residents[index] = existing
+                var existing: Dictionary = residents[index].duplicate(true)
+                var expected_cell: Array = [cell.x, cell.y]
+                if existing.get("cell", []) != expected_cell:
+                    existing["cell"] = expected_cell
                     changed = true
+                # Stara pozycja zapisana w pikselach i dawne home_cell nie mogą
+                # nadpisywać wyznaczonego miejsca startowego mieszkańca.
+                if existing.has("position"):
+                    existing.erase("position")
+                    changed = true
+                residents[index] = existing
                 continue
 
             var selected_id := ""

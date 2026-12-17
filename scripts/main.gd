@@ -1635,8 +1635,14 @@ func _set_atlas_category_filter(value: String) -> void:
     atlas_category_filter = value
     _refresh_discovery_atlas()
 
+func _find_atlas_entry(entry_id: String) -> Dictionary:
+    for entry in _get_atlas_entries():
+        if str(entry.get("id", "")) == entry_id:
+            return entry
+    return {}
+
 func _open_atlas_entry(entry_id: String) -> void:
-    var entry := DISCOVERY_KNOWLEDGE.get_entry(entry_id)
+    var entry := _find_atlas_entry(entry_id)
     if entry.is_empty():
         return
     if not _is_atlas_entry_discovered(entry):
@@ -1662,7 +1668,7 @@ func _is_atlas_entry_discovered(entry: Dictionary) -> bool:
     return false
 
 func _build_atlas_entry_detail(parent: VBoxContainer, entry_id: String) -> void:
-    var entry := DISCOVERY_KNOWLEDGE.get_entry(entry_id)
+    var entry := _find_atlas_entry(entry_id)
     if entry.is_empty():
         return
     var name_label := Label.new()

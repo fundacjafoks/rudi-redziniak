@@ -7,6 +7,7 @@ const TEDI_RIG_CONTROLLER = preload("res://scripts/tedi_rig_controller.gd")
 const CHARACTER_SIZE_MANAGER = preload("res://scripts/character_size_manager.gd")
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
+const DISCOVERY_KNOWLEDGE = preload("res://scripts/discovery_knowledge_catalog.gd")
 const BUILDING_MANAGER_SCRIPT = preload("res://scripts/building_manager.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const WORLD_CHUNK_MANAGER = preload("res://scripts/world_chunk_manager.gd")
@@ -35,6 +36,9 @@ var _map_zoom: float = 1.0
 var _map_pan: Vector2 = Vector2.ZERO
 var _map_mouse_down_position: Vector2 = Vector2.ZERO
 var map_discovery_mode: bool = false
+var atlas_selected_id: String = ""
+var atlas_category_filter: String = "all"
+var atlas_search_query: String = ""
 var map_discovery_hint: Label
 var resident: Area2D
 var apple: Area2D
@@ -1450,6 +1454,7 @@ func _inspect_map_position(area_position: Vector2) -> void:
         "subtype": subtype,
         "label": label,
         "description": _get_discovery_description(category, subtype, label),
+        "knowledge_id": str(DISCOVERY_KNOWLEDGE.get_entry_for_discovery(category, subtype).get("id", "")),
         "tile": [tile.x, tile.y],
         "discovered_unix": int(Time.get_unix_time_from_system())
     }
@@ -1479,118 +1484,216 @@ func _refresh_discovery_atlas() -> void:
     for child in map_panel.get_children():
         child.queue_free()
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 8)
+    column.add_theme_constant_override("separation", 7)
     map_panel.add_child(column)
     var header := HBoxContainer.new()
     column.add_child(header)
     var title := Label.new()
-    title.text = "ATLAS ODKRYĆ RUDIEGO"
+    title.text = "ATLAS WIEDZY RUDIEGO"
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     title.add_theme_font_size_override("font_size", 18)
     header.add_child(title)
     var back_button := Button.new()
-    back_button.text = "WRÓĆ DO MAPY"
-    back_button.pressed.connect(_refresh_map)
+    back_button.text = "WRÓĆ"
+    back_button.pressed.connect(func():
+        atlas_selected_id = ""
+        _refresh_map()
+    )
     header.add_child(back_button)
 
-    var discoveries: Array[Dictionary] = []
-    for value in GameState.world_discoveries.values():
-        if value is Dictionary:
-            discoveries.append(value)
+    if not atlas_selected_id.is_empty():
+        _build_atlas_entry_detail(column, atlas_selected_id)
+        return
+
+    var discovered_count := GameState.world_discoveries.size()
+    var total_count := DISCOVERY_KNOWLEDGE.get_entries().size()
     var summary := Label.new()
-    summary.text = "Poznane obiekty: %d" % discoveries.size()
-    summary.add_theme_font_size_override("font_size", 14)
+    summary.text = "Odkrycia: %d · Hasła atlasu: %d · Wiedza działa offline" % [discovered_count, total_count]
+    summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    summary.add_theme_font_size_override("font_size", 12)
     column.add_child(summary)
 
-    var category_order := ["tree", "plant", "resident", "item", "place"]
-    var category_titles := {
-        "tree": "DRZEWA",
-        "plant": "ROŚLINY I GRZYBY",
-        "resident": "MIESZKAŃCY I GATUNKI",
-        "item": "PRZEDMIOTY I SUROWCE",
-        "place": "MIEJSCA I BUDYNKI"
-    }
+    var search := LineEdit.new()
+    search.placeholder_text = "Szukaj gatunku, rośliny lub przedmiotu…"
+    search.text = atlas_search_query
+    search.clear_button_enabled = true
+    search.text_changed.connect(_set_atlas_search_query)
+    column.add_child(search)
+
+    var category_row := HFlowContainer.new()
+    category_row.add_theme_constant_override("h_separation", 5)
+    category_row.add_theme_constant_override("v_separation", 4)
+    column.add_child(category_row)
+    var categories := [
+        {"id":"all","label":"Wszystko"},
+        {"id":"tree","label":"Drzewa"},
+        {"id":"plant","label":"Rośliny i grzyby"},
+        {"id":"resident","label":"Zwierzęta"},
+        {"id":"item","label":"Przedmioty"},
+        {"id":"place","label":"Miejsca"}
+    ]
+    for category_data in categories:
+        var category_button := Button.new()
+        category_button.text = str(category_data.label)
+        category_button.toggle_mode = true
+        category_button.button_pressed = atlas_category_filter == str(category_data.id)
+        category_button.pressed.connect(_set_atlas_category_filter.bind(str(category_data.id)))
+        category_row.add_child(category_button)
+
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.add_child(scroll)
     var entries_column := VBoxContainer.new()
     entries_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    entries_column.add_theme_constant_override("separation", 8)
+    entries_column.add_theme_constant_override("separation", 6)
     scroll.add_child(entries_column)
 
-    for category in category_order:
-        var category_entries: Array[Dictionary] = []
-        for discovery in discoveries:
-            if str(discovery.get("category", "")) == category:
-                category_entries.append(discovery)
-        if category_entries.is_empty():
+    var matching_count := 0
+    for entry in DISCOVERY_KNOWLEDGE.get_entries():
+        var category := str(entry.get("category", ""))
+        if atlas_category_filter != "all" and category != atlas_category_filter:
             continue
-        var heading := Label.new()
-        heading.text = str(category_titles.get(category, category)) + " (" + str(category_entries.size()) + ")"
-        heading.add_theme_font_size_override("font_size", 16)
-        heading.add_theme_color_override("font_color", Color("#805b35"))
-        entries_column.add_child(heading)
-        category_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-            return str(a.get("label", "")).naturalnocasecmp_to(str(b.get("label", ""))) < 0
-        )
-        for discovery in category_entries:
-            var card := PanelContainer.new()
-            var card_style := StyleBoxFlat.new()
-            card_style.bg_color = Color("#fffaf0")
-            card_style.border_color = Color("#d3c3a8")
-            card_style.set_border_width_all(1)
-            card_style.set_corner_radius_all(7)
-            card.add_theme_stylebox_override("panel", card_style)
-            entries_column.add_child(card)
-            var details := VBoxContainer.new()
-            details.add_theme_constant_override("separation", 3)
-            card.add_child(details)
-            var name_label := Label.new()
-            name_label.text = "✓ " + str(discovery.get("label", "Nieznane odkrycie"))
-            name_label.add_theme_color_override("font_color", Color("#426b43"))
-            name_label.add_theme_font_size_override("font_size", 14)
-            name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-            details.add_child(name_label)
-            var description := Label.new()
-            description.text = str(discovery.get("description", "Rudi zapisał to odkrycie w swoim atlasie."))
-            description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-            description.add_theme_font_size_override("font_size", 12)
-            details.add_child(description)
-            var meta := Label.new()
-            var region_name := str(discovery.get("region_id", "nieznany region"))
-            var tile: Array = discovery.get("tile", [])
-            var location_text := region_name
-            if tile.size() >= 2:
-                location_text += " · pole %s, %s" % [str(tile[0]), str(tile[1])]
-            meta.text = location_text
-            meta.add_theme_font_size_override("font_size", 10)
-            meta.add_theme_color_override("font_color", Color("#806f5a"))
-            details.add_child(meta)
-    if discoveries.is_empty():
+        var entry_name := str(entry.get("name", ""))
+        var search_text := (entry_name + " " + str(entry.get("latin", "")) + " " + str(entry.get("summary", ""))).to_lower()
+        if not atlas_search_query.strip_edges().is_empty() and not search_text.contains(atlas_search_query.to_lower().strip_edges()):
+            continue
+        matching_count += 1
+        var is_discovered := _is_atlas_entry_discovered(entry)
+        var entry_button := Button.new()
+        entry_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        entry_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        entry_button.custom_minimum_size = Vector2(0, 52)
+        entry_button.text = ("✓  " if is_discovered else "🔒  ") + entry_name + ("  · ODKRYTO" if is_discovered else "  · NIEODKRYTE")
+        entry_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        entry_button.pressed.connect(_open_atlas_entry.bind(str(entry.get("id", ""))))
+        entries_column.add_child(entry_button)
+        var summary_label := Label.new()
+        summary_label.text = str(entry.get("summary", "")) if is_discovered else "Odszukaj ten obiekt w świecie i zbadaj go lupą, aby odblokować wiedzę."
+        summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        summary_label.add_theme_font_size_override("font_size", 11)
+        summary_label.add_theme_color_override("font_color", Color("#756b5e"))
+        entries_column.add_child(summary_label)
+    if matching_count == 0:
         var empty := Label.new()
-        empty.text = "Atlas jest jeszcze pusty. Wróć na mapę, włącz lupę i zbadaj pierwsze drzewo, roślinę lub miejsce."
-        empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        empty.text = "Brak haseł pasujących do wyszukiwania."
         entries_column.add_child(empty)
 
+func _set_atlas_search_query(value: String) -> void:
+    atlas_search_query = value
+    _refresh_discovery_atlas()
+
+func _set_atlas_category_filter(value: String) -> void:
+    atlas_category_filter = value
+    _refresh_discovery_atlas()
+
+func _open_atlas_entry(entry_id: String) -> void:
+    var entry := DISCOVERY_KNOWLEDGE.get_entry(entry_id)
+    if entry.is_empty():
+        return
+    if not _is_atlas_entry_discovered(entry):
+        _show_message("To hasło jest jeszcze zablokowane. Odszukaj obiekt w świecie i zbadaj go lupą.")
+        return
+    atlas_selected_id = entry_id
+    _refresh_discovery_atlas()
+
+func _is_atlas_entry_discovered(entry: Dictionary) -> bool:
+    var entry_id := str(entry.get("id", ""))
+    for discovery_value in GameState.world_discoveries.values():
+        if not (discovery_value is Dictionary):
+            continue
+        var discovery: Dictionary = discovery_value
+        var knowledge_id := str(discovery.get("knowledge_id", ""))
+        if not knowledge_id.is_empty() and knowledge_id == entry_id:
+            return true
+        var category := str(discovery.get("category", ""))
+        var subtype := str(discovery.get("subtype", ""))
+        var mapped := DISCOVERY_KNOWLEDGE.get_entry_for_discovery(category, subtype)
+        if str(mapped.get("id", "")) == entry_id:
+            return true
+    return false
+
+func _build_atlas_entry_detail(parent: VBoxContainer, entry_id: String) -> void:
+    var entry := DISCOVERY_KNOWLEDGE.get_entry(entry_id)
+    if entry.is_empty():
+        return
+    var name_label := Label.new()
+    name_label.text = str(entry.get("name", "Hasło atlasu"))
+    name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    name_label.add_theme_font_size_override("font_size", 19)
+    name_label.add_theme_color_override("font_color", Color("#426b43"))
+    parent.add_child(name_label)
+    var latin := str(entry.get("latin", ""))
+    if not latin.is_empty():
+        var latin_label := Label.new()
+        latin_label.text = latin
+        latin_label.add_theme_font_size_override("font_size", 12)
+        latin_label.add_theme_color_override("font_color", Color("#756b5e"))
+        parent.add_child(latin_label)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    parent.add_child(scroll)
+    var content := VBoxContainer.new()
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 8)
+    scroll.add_child(content)
+    _add_atlas_detail_section(content, "W SKRÓCIE", str(entry.get("summary", "")))
+    _add_atlas_detail_section(content, "OPIS", str(entry.get("description", "")))
+    _add_atlas_detail_section(content, "GDZIE WYSTĘPUJE", str(entry.get("habitat", "")))
+    _add_atlas_detail_section(content, "CIEKAWOSTKA", str(entry.get("curiosity", "")))
+    _add_atlas_detail_section(content, "JAK DBAĆ / BEZPIECZEŃSTWO", str(entry.get("care", "")))
+    var source_heading := Label.new()
+    source_heading.text = "ŹRÓDŁA I DALSZA LEKTURA"
+    source_heading.add_theme_font_size_override("font_size", 15)
+    source_heading.add_theme_color_override("font_color", Color("#805b35"))
+    content.add_child(source_heading)
+    for source_id in entry.get("source_ids", []):
+        var source: Dictionary = DISCOVERY_KNOWLEDGE.SOURCES.get(str(source_id), {})
+        if source.is_empty():
+            continue
+        var source_button := Button.new()
+        source_button.text = "OTWÓRZ: " + str(source.get("title", "Źródło"))
+        source_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        source_button.pressed.connect(_open_atlas_source.bind(str(source.get("url", ""))))
+        content.add_child(source_button)
+    var note := Label.new()
+    note.text = "Treść w Atlasie jest autorskim, skróconym opracowaniem edukacyjnym. Odnośniki prowadzą do materiałów źródłowych. Informacje o ochronie gatunkowej mogą się zmieniać – sprawdzaj aktualne przepisy."
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note.add_theme_font_size_override("font_size", 10)
+    note.add_theme_color_override("font_color", Color("#756b5e"))
+    content.add_child(note)
+
+func _add_atlas_detail_section(parent: VBoxContainer, heading_text: String, body_text: String) -> void:
+    if body_text.is_empty():
+        return
+    var heading := Label.new()
+    heading.text = heading_text
+    heading.add_theme_font_size_override("font_size", 14)
+    heading.add_theme_color_override("font_color", Color("#805b35"))
+    parent.add_child(heading)
+    var body := Label.new()
+    body.text = body_text
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_theme_font_size_override("font_size", 12)
+    parent.add_child(body)
+
+func _open_atlas_source(url: String) -> void:
+    if not url.begins_with("https://"):
+        return
+    OS.shell_open(url)
+
 func _get_discovery_description(category: String, subtype: String, label: String) -> String:
+    var entry := DISCOVERY_KNOWLEDGE.get_entry_for_discovery(category, subtype)
+    if not entry.is_empty():
+        return str(entry.get("summary", ""))
     match category:
-        "tree":
-            return "Drzewo rosnące w okolicy. Rudi zapisał jego położenie, aby móc wrócić do tego miejsca."
-        "plant":
-            if subtype == "berries":
-                return "Roślina owocująca. Może być źródłem pożywienia i ważnym elementem lokalnej przyrody."
-            if subtype == "mushroom":
-                return "Grzyb znaleziony podczas wędrówki. Warto poznać jego cechy, zanim zostanie zebrany."
-            if subtype == "herb":
-                return "Roślina zielna, która może mieć znaczenie dla przyrody i mieszkańców."
-            return "Roślina rozpoznana podczas eksploracji. Jej lokalizacja została zapisana w atlasie."
         "resident":
-            return "Poznany typ mieszkańca świata Rudiego. W atlasie można zapamiętać gatunki spotykane podczas podróży."
+            return "Mieszkaniec świata Rudiego. Odkrycie zapisano w atlasie."
         "item":
-            return "Przedmiot lub surowiec zauważony w świecie. Jego położenie zostało zapisane do późniejszego sprawdzenia."
+            return "Przedmiot lub surowiec zauważony podczas wyprawy."
         "place":
-            return "Miejsce lub budynek naniesiony na mapę. Rudi może wrócić tu podczas kolejnych przygód."
+            return "Miejsce lub budynek osady zapisany na mapie."
     return "Odkrycie zapisane w atlasie Rudiego: " + label + "."
 
 func _get_active_region_data_for_discovery() -> Dictionary:

@@ -1508,9 +1508,14 @@ func _refresh_discovery_atlas() -> void:
         return
 
     var discovered_count := GameState.world_discoveries.size()
-    var total_count := DISCOVERY_KNOWLEDGE.get_entries().size()
+    var all_entries := DISCOVERY_KNOWLEDGE.get_entries()
+    var total_count := all_entries.size()
+    var starter_count := 0
+    for atlas_entry in all_entries:
+        if bool(atlas_entry.get("starter", false)):
+            starter_count += 1
     var summary := Label.new()
-    summary.text = "Odkrycia: %d · Hasła atlasu: %d · Wiedza działa offline" % [discovered_count, total_count]
+    summary.text = "Wiedza na start: %d · Odkrycia w świecie: %d · Haseł w Atlasie: %d · Dostęp offline" % [starter_count, discovered_count, total_count]
     summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     summary.add_theme_font_size_override("font_size", 12)
     column.add_child(summary)
@@ -1532,7 +1537,8 @@ func _refresh_discovery_atlas() -> void:
         {"id":"plant","label":"Rośliny i grzyby"},
         {"id":"resident","label":"Zwierzęta"},
         {"id":"item","label":"Przedmioty"},
-        {"id":"place","label":"Miejsca"}
+        {"id":"place","label":"Miejsca"},
+        {"id":"knowledge","label":"Podstawy wiedzy"}
     ]
     for category_data in categories:
         var category_button := Button.new()
@@ -1633,7 +1639,8 @@ func _populate_atlas_entry_list(entries_column: VBoxContainer) -> void:
         entry_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
         entry_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         entry_button.custom_minimum_size = Vector2(0, 58)
-        entry_button.text = ("[ODKRYTO]  " if is_discovered else "[ZABLOKOWANE]  ") + entry_name
+        var entry_status := "[WIEDZA STARTOWA]  " if bool(entry.get("starter", false)) else ("[ODKRYTO]  " if is_discovered else "[ZABLOKOWANE]  ")
+        entry_button.text = entry_status + entry_name
         entry_button.pressed.connect(_open_atlas_entry.bind(str(entry.get("id", ""))))
         entry_row.add_child(entry_button)
         var summary_label := Label.new()
@@ -1674,6 +1681,9 @@ func _open_atlas_entry(entry_id: String) -> void:
     _refresh_discovery_atlas()
 
 func _is_atlas_entry_discovered(entry: Dictionary) -> bool:
+    # Hasła oznaczone jako starter są dostępne od pierwszego uruchomienia gry.
+    if bool(entry.get("starter", false)):
+        return true
     var entry_id := str(entry.get("id", ""))
     for discovery_value in GameState.world_discoveries.values():
         if not (discovery_value is Dictionary):

@@ -33,6 +33,7 @@ var _map_touch_start_points: Dictionary = {}
 var _map_last_pinch_distance: float = 0.0
 var _map_zoom: float = 1.0
 var _map_pan: Vector2 = Vector2.ZERO
+var _map_mouse_down_position: Vector2 = Vector2.ZERO
 var map_discovery_mode: bool = false
 var map_discovery_hint: Label
 var resident: Area2D
@@ -1481,7 +1482,7 @@ func _find_discovery_at_tile(region_data: Dictionary, tile: Vector2i) -> Diction
             continue
         var resource_type := str(resource_data.get("type", "resource"))
         var item_id := str(resource_data.get("item_id", ""))
-        var category := "plant" if resource_type in ["berries", "herb", "flower", "mushroom"] else "item"
+        var category := "tree" if resource_type == "tree" else ("plant" if resource_type in ["berries", "herb", "flower", "mushroom"] else "item")
         var label := str(resource_data.get("prompt", item_id if not item_id.is_empty() else "Surowiec"))
         return {"id": str(resource_data.get("id", "resource_%d_%d" % [tile.x, tile.y])), "category": category, "subtype": resource_type, "label": label}
     for building_data in region_data.get("buildings", []):
@@ -1620,8 +1621,23 @@ func _refresh_map() -> void:
     if is_instance_valid(player):
         _add_map_marker(map_canvas, player.global_position, region_origin, map_origin, map_size, "R", Color("#c52d2d"), "Rudi – Twoja pozycja", 22)
 
+    # Odkryte obiekty pozostają oznaczone na mapie po ponownym uruchomieniu.
+    for discovery_value in GameState.world_discoveries.values():
+        if typeof(discovery_value) != TYPE_DICTIONARY:
+            continue
+        if str(discovery_value.get("region_id", "")) != str(active_region_for_map.get("region_id", "")):
+            continue
+        var discovered_tile: Array = discovery_value.get("tile", [])
+        if discovered_tile.size() < 2:
+            continue
+        var discovered_world_position := Vector2(
+            (float(discovered_tile[0]) + 0.5) * 64.0,
+            (float(discovered_tile[1]) + 0.5) * 64.0
+        ) + region_origin
+        _add_map_marker(map_canvas, discovered_world_position, region_origin, map_origin, map_size, "✓", Color("#f2c94c"), "Odkryto: " + str(discovery_value.get("label", "Obiekt")), 15)
+
     var footer := Label.new()
-    footer.text = "R – Rudi   T – Tedi   ★ – mieszkaniec z zadaniem   ✓ – zadanie wykonane"
+    footer.text = "R – Rudi   T – Tedi   ★ – mieszkaniec z zadaniem   ✓ – odkryty obiekt"
     footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     footer.add_theme_font_size_override("font_size", 13)
     column.add_child(footer)
@@ -1650,8 +1666,11 @@ func _add_map_marker(map_area: Control, world_position: Vector2, region_origin: 
 func _on_map_gui_input(event: InputEvent) -> void:
     if map_discovery_mode and event is InputEventMouseButton:
         var click_event := event as InputEventMouseButton
-        if click_event.button_index == MOUSE_BUTTON_LEFT and click_event.pressed:
-            _inspect_map_position(click_event.position)
+        if click_event.button_index == MOUSE_BUTTON_LEFT:
+            if click_event.pressed:
+                _map_mouse_down_position = click_event.position
+            elif _map_mouse_down_position.distance_to(click_event.position) <= 18.0:
+                _inspect_map_position(click_event.position)
             map_area_control.accept_event()
             return
     if map_discovery_mode and event is InputEventScreenTouch:

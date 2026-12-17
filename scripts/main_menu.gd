@@ -5,6 +5,9 @@ extends Control
 const GAME_SCENE := "res://scenes/main.tscn"
 const CHARACTER_PROGRESS_PATH := "user://rudi_character_progress.json"
 const BACKGROUND_PATH := "res://assets/ui/menu/menu_background.svg"
+const START_ICON_PATH := "res://assets/ui/menu_buttons/start.png"
+const RESET_ICON_PATH := "res://assets/ui/menu_buttons/reset.png"
+const EXIT_ICON_PATH := "res://assets/ui/menu_buttons/exit.png"
 const RUDI_PORTRAIT_PATH := "res://assets/characters/lisek/portraits/rudi_portrait.png"
 const TEDI_PORTRAIT_PATH := "res://assets/characters/BAZOWE_POSTACIE/myszka_tedi_baza.png"
 
@@ -129,16 +132,16 @@ func _build_menu() -> void:
     buttons.add_theme_constant_override("separation", 12)
     board.add_child(buttons)
 
-    var start_button := _make_menu_button("▶   START", Color("#258d26"))
+    var start_button := _make_menu_button("START", Color("#258d26"), START_ICON_PATH)
     start_button.pressed.connect(_on_start_pressed)
     buttons.add_child(start_button)
 
-    var reset_button := _make_menu_button("⟳   RESETUJ\nI ZACZNIJ OD NOWA", Color("#176db3"))
+    var reset_button := _make_menu_button("RESETUJ\nI ZACZNIJ OD NOWA", Color("#176db3"), RESET_ICON_PATH)
     reset_button.add_theme_font_size_override("font_size", 19)
     reset_button.pressed.connect(_on_reset_pressed)
     buttons.add_child(reset_button)
 
-    var exit_button := _make_menu_button("⇥   WYJDŹ", Color("#a92d1e"))
+    var exit_button := _make_menu_button("WYJDŹ", Color("#a92d1e"), EXIT_ICON_PATH)
     exit_button.pressed.connect(_on_exit_pressed)
     buttons.add_child(exit_button)
 
@@ -152,9 +155,14 @@ func _build_menu() -> void:
 
     _build_dialogs()
 
-func _make_menu_button(caption: String, button_color: Color) -> Button:
+func _make_menu_button(caption: String, button_color: Color, icon_path: String) -> Button:
     var button := Button.new()
     button.text = caption
+    if ResourceLoader.exists(icon_path):
+        button.icon = load(icon_path) as Texture2D
+        button.expand_icon = true
+        button.icon_max_width = 56
+        button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
     button.custom_minimum_size = Vector2(300, 82)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -1343,44 +1343,96 @@ func _toggle_map() -> void:
 func _refresh_map() -> void:
     for child in map_panel.get_children():
         child.queue_free()
+
     var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 6)
     map_panel.add_child(column)
-    _add_panel_header(column, "MAPA RĘDZIN", _close_map_panel)
+    _add_panel_header(column, "MAPA OKOLICY", _close_map_panel)
+
     var map_area := Control.new()
     map_area.custom_minimum_size = Vector2(690, 340)
+    map_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    map_area.clip_contents = true
     column.add_child(map_area)
+
+    # Region ma 1536 × 1024 jednostek świata. Zachowujemy jego proporcje
+    # i centrujemy mapę, zamiast dzielić pozycje przez stałe 1200 × 700.
+    var map_size := Vector2(510, 340)
+    var map_origin := Vector2(90, 0)
+    var region_coordinate := Vector2i.ZERO
+    if is_instance_valid(world_chunk_manager):
+        region_coordinate = world_chunk_manager.current_chunk
+    var region_origin := Vector2(
+        float(region_coordinate.x) * 1536.0,
+        float(region_coordinate.y) * 1024.0
+    )
+
     var background := ColorRect.new()
+    background.position = map_origin
+    background.size = map_size
     background.color = Color("#a8c88a")
-    background.size = Vector2(690, 340)
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     map_area.add_child(background)
-    var road := ColorRect.new()
-    road.position = Vector2(0, 170)
-    road.size = Vector2(690, 42)
-    road.color = Color("#c5a477")
-    map_area.add_child(road)
-    var tedi_mark := Label.new()
-    tedi_mark.text = "T"
-    tedi_mark.position = Vector2(360.0 / 1200.0 * 670.0, 280.0 / 700.0 * 320.0)
-    tedi_mark.add_theme_color_override("font_color", Color("#315b9b"))
-    tedi_mark.add_theme_font_size_override("font_size", 18)
-    map_area.add_child(tedi_mark)
-    for cid in animal_positions:
-        var marker := Label.new()
-        var quest: Dictionary = GameState.get_daily_quest(str(cid))
-        marker.text = "✓" if str(quest.get("status", "")) == "completed" else "★"
-        marker.position = Vector2(animal_positions[cid].x / 1200.0 * 670.0, animal_positions[cid].y / 700.0 * 320.0)
-        marker.add_theme_color_override("font_color", Color("#245b32"))
-        marker.add_theme_font_size_override("font_size", 17)
-        map_area.add_child(marker)
-    var player_mark := Label.new()
-    player_mark.text = "R"
-    player_mark.position = Vector2(player.global_position.x / 1200.0 * 670.0, player.global_position.y / 700.0 * 320.0)
-    player_mark.add_theme_color_override("font_color", Color("#c92e2e"))
-    player_mark.add_theme_font_size_override("font_size", 20)
-    map_area.add_child(player_mark)
+
+    var horizontal_road := ColorRect.new()
+    horizontal_road.position = map_origin + Vector2(0, 164)
+    horizontal_road.size = Vector2(map_size.x, 13)
+    horizontal_road.color = Color("#c5a477")
+    horizontal_road.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    map_area.add_child(horizontal_road)
+
+    var vertical_road := ColorRect.new()
+    vertical_road.position = map_origin + Vector2(250, 0)
+    vertical_road.size = Vector2(13, map_size.y)
+    vertical_road.color = Color("#c5a477")
+    vertical_road.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    map_area.add_child(vertical_road)
+
+    # Tedi jest osobnym węzłem, a mieszkańcy są pobierani z aktywnych NPC.
+    # Dzięki temu znaczniki używają rzeczywistych pozycji, a nie starych
+    # współrzędnych zapisanych przy generowaniu regionu.
+    if is_instance_valid(resident):
+        _add_map_marker(map_area, resident.global_position, region_origin, map_origin, map_size, "T", Color("#2457b2"), "Myszka Tedi", 20)
+
+    for npc in get_tree().get_nodes_in_group("animal_npcs"):
+        if not is_instance_valid(npc) or npc.is_queued_for_deletion():
+            continue
+        var resident_id := str(npc.get_meta("resident_id", ""))
+        var resident_name := str(npc.get_meta("resident_name", "Mieszkaniec"))
+        var quest: Dictionary = GameState.get_daily_quest(resident_id)
+        var symbol := "✓" if str(quest.get("status", "")) == "completed" else "★"
+        var marker_color := Color("#397443") if symbol == "★" else Color("#64735e")
+        _add_map_marker(map_area, npc.global_position, region_origin, map_origin, map_size, symbol, marker_color, resident_name, 18)
+
+    if is_instance_valid(player):
+        _add_map_marker(map_area, player.global_position, region_origin, map_origin, map_size, "R", Color("#c52d2d"), "Rudi – Twoja pozycja", 22)
+
     var footer := Label.new()
-    footer.text = "Niebieski T: Myszka Tedi | Zielone ★: mieszkańcy z zadaniami | Czerwone R: Rudi"
+    footer.text = "R – Rudi   T – Tedi   ★ – mieszkaniec z zadaniem   ✓ – zadanie wykonane"
+    footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    footer.add_theme_font_size_override("font_size", 13)
     column.add_child(footer)
+
+
+func _add_map_marker(map_area: Control, world_position: Vector2, region_origin: Vector2, map_origin: Vector2, map_size: Vector2, symbol: String, marker_color: Color, marker_tooltip: String, font_size: int) -> void:
+    var local_position := world_position - region_origin
+    if local_position.x < 0.0 or local_position.y < 0.0 or local_position.x > 1536.0 or local_position.y > 1024.0:
+        return
+
+    var marker := Label.new()
+    marker.text = symbol
+    marker.position = map_origin + Vector2(
+        local_position.x / 1536.0 * map_size.x,
+        local_position.y / 1024.0 * map_size.y
+    ) - Vector2(10, 12)
+    marker.custom_minimum_size = Vector2(22, 26)
+    marker.tooltip_text = marker_tooltip
+    marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    marker.add_theme_color_override("font_color", marker_color)
+    marker.add_theme_color_override("font_outline_color", Color("#fff9e8"))
+    marker.add_theme_constant_override("outline_size", 3)
+    marker.add_theme_font_size_override("font_size", font_size)
+    map_area.add_child(marker)
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
     var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")

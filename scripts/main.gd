@@ -43,7 +43,7 @@ var hydration_bar: ProgressBar
 var boredom_bar: ProgressBar
 var time_label: Label
 var clock_hud_label: Label
-var map_hud_button: Button
+var map_hud_button: BaseButton
 var clock_map_hud: HBoxContainer
 var prompt_label: Label
 var dialogue_overlay: Control

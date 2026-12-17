@@ -805,11 +805,19 @@ func _build_clock_map_hud(layer: CanvasLayer) -> void:
     clock_map_hud = HBoxContainer.new()
     clock_map_hud.name = "ClockMapHUD"
     clock_map_hud.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    clock_map_hud.position = Vector2(-125.0, 14.0)
+    clock_map_hud.position = Vector2(-14.0, 14.0)
     clock_map_hud.alignment = BoxContainer.ALIGNMENT_END
-    clock_map_hud.add_theme_constant_override("separation", 6)
+    clock_map_hud.add_theme_constant_override("separation", 8)
     clock_map_hud.mouse_filter = Control.MOUSE_FILTER_STOP
     layer.add_child(clock_map_hud)
+
+    var backpack_button := _make_hud_icon_button(
+        "res://assets/items/backpack.jpg",
+        "Menu gry i plecak (I / Escape)",
+        _open_pause_menu
+    )
+    backpack_button.name = "BackpackMenuButton"
+    clock_map_hud.add_child(backpack_button)
 
     var clock_panel := PanelContainer.new()
     var clock_style := StyleBoxFlat.new()
@@ -831,15 +839,30 @@ func _build_clock_map_hud(layer: CanvasLayer) -> void:
     clock_hud_label.tooltip_text = "Aktualna godzina w świecie Rudiego"
     clock_panel.add_child(clock_hud_label)
 
-    map_hud_button = Button.new()
-    map_hud_button.text = "M"
-    map_hud_button.tooltip_text = "Mapa świata (M)"
-    map_hud_button.custom_minimum_size = Vector2(42, 38)
-    map_hud_button.focus_mode = Control.FOCUS_NONE
-    map_hud_button.add_theme_font_size_override("font_size", 18)
-    map_hud_button.modulate = Color(1, 1, 1, 0.82)
-    map_hud_button.pressed.connect(_toggle_map)
+    map_hud_button = _make_hud_icon_button(
+        "res://assets/items/compass.jpg",
+        "Mapa świata (M)",
+        _toggle_map
+    )
+    map_hud_button.name = "CompassMapButton"
     clock_map_hud.add_child(map_hud_button)
+
+
+func _make_hud_icon_button(texture_path: String, description: String, callback: Callable) -> TextureButton:
+    var button := TextureButton.new()
+    button.tooltip_text = description
+    button.custom_minimum_size = Vector2(48.0, 48.0)
+    button.ignore_texture_size = true
+    button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+    button.focus_mode = Control.FOCUS_NONE
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.modulate = Color(1.0, 1.0, 1.0, 0.92)
+    if ResourceLoader.exists(texture_path):
+        button.texture_normal = load(texture_path) as Texture2D
+    else:
+        push_warning("Brak ikony HUD: " + texture_path)
+    button.pressed.connect(callback)
+    return button
 
 
 

@@ -60,7 +60,7 @@ func _build_visual() -> void:
 	var texture: Texture2D = BUILDING_TEXTURES.get(kind, BUILDING_TEXTURES["cottage"])
 	if texture == null:
 		return
-	var fit_scale := minf(width / texture.get_width(), height / texture.get_height())
+	var fit_scale := minf(width / texture.get_width(), height / texture.get_height()) * 1.25
 	var sprite := Sprite2D.new()
 	sprite.name = "BuildingSprite"
 	sprite.texture = texture

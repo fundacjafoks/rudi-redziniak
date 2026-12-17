@@ -1,6 +1,5 @@
 extends Control
-## Menu główne w stylu zatwierdzonej planszy przygodowej.
-## Grafiki postaci i tła są osobnymi zasobami, a przyciski pozostają natywnymi kontrolkami.
+## Menu główne gry Rudi Rędziniak.
 
 const GAME_SCENE := "res://scenes/main.tscn"
 const CHARACTER_PROGRESS_PATH := "user://rudi_character_progress.json"
@@ -16,7 +15,6 @@ var start_dialog: ConfirmationDialog
 var reset_dialog: ConfirmationDialog
 var exit_dialog: AcceptDialog
 var title_label: Label
-var subtitle_label: Label
 var menu_buttons: Array[Button] = []
 
 func _ready() -> void:
@@ -45,16 +43,12 @@ func _build_menu() -> void:
     shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(shade)
 
-    # Górny, drewniany szyld z logo gry.
+    # Jeden, czytelny szyld. Nie dodajemy starego podtytułu ani drugiej nazwy gry.
     var title_panel := PanelContainer.new()
     title_panel.anchor_left = 0.22
     title_panel.anchor_right = 0.78
     title_panel.anchor_top = 0.025
-    title_panel.anchor_bottom = 0.245
-    title_panel.offset_left = 0
-    title_panel.offset_right = 0
-    title_panel.offset_top = 0
-    title_panel.offset_bottom = 0
+    title_panel.anchor_bottom = 0.205
     var title_style := StyleBoxFlat.new()
     title_style.bg_color = Color("#70401f")
     title_style.border_color = Color("#d6a65e")
@@ -77,20 +71,6 @@ func _build_menu() -> void:
     title_label.add_theme_constant_override("shadow_offset_x", 3)
     title_label.add_theme_constant_override("shadow_offset_y", 4)
     title_panel.add_child(title_label)
-
-    subtitle_label = Label.new()
-    subtitle_label.text = "i Lisek z Rędzin"
-    subtitle_label.anchor_left = 0.28
-    subtitle_label.anchor_right = 0.72
-    subtitle_label.anchor_top = 0.205
-    subtitle_label.anchor_bottom = 0.265
-    subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    subtitle_label.add_theme_font_size_override("font_size", 18)
-    subtitle_label.add_theme_color_override("font_color", Color("#fff8df"))
-    subtitle_label.add_theme_color_override("font_shadow_color", Color("#254c2b"))
-    subtitle_label.add_theme_constant_override("shadow_offset_y", 2)
-    add_child(subtitle_label)
 
     # Bohaterowie zajmują lewą stronę planszy.
     var rudi := TextureRect.new()
@@ -117,8 +97,7 @@ func _build_menu() -> void:
     tedi.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(tedi)
 
-    # Drewniana tablica po prawej. Każdy przycisk jest osobnym,
-    # dostępnym dotykowo elementem, a nie częścią grafiki tła.
+    # Tablica zawiera wyłącznie trzy aktualne przyciski menu.
     var board := PanelContainer.new()
     board.anchor_left = 0.49
     board.anchor_right = 0.985
@@ -166,20 +145,16 @@ func _build_menu() -> void:
 
     _build_dialogs()
 
-
 func _apply_responsive_layout() -> void:
-    if title_label == null or subtitle_label == null:
+    if title_label == null:
         return
 
     var viewport_size := get_viewport_rect().size
     if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
         return
 
-    # Skalowanie typografii i minimalnych wymiarów względem bazowego 960x540.
-    # Ograniczenia chronią układ przed zbyt małymi lub przesadnie dużymi elementami.
     var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.35)
     title_label.add_theme_font_size_override("font_size", roundi(48.0 * scale_factor))
-    subtitle_label.add_theme_font_size_override("font_size", roundi(18.0 * scale_factor))
 
     for button in menu_buttons:
         button.custom_minimum_size = Vector2(300.0 * scale_factor, 82.0 * scale_factor)

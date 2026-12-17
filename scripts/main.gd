@@ -819,6 +819,33 @@ func _build_clock_map_hud(layer: CanvasLayer) -> void:
     backpack_button.name = "BackpackMenuButton"
     clock_map_hud.add_child(backpack_button)
 
+    var inventory_hud_button := _make_hud_icon_button(
+        "res://assets/items/backpack.jpg",
+        "Ekwipunek Rudiego (I)",
+        _toggle_inventory,
+        Vector2(38.0, 38.0)
+    )
+    inventory_hud_button.name = "InventoryShortcutButton"
+    clock_map_hud.add_child(inventory_hud_button)
+
+    var journal_hud_button := _make_hud_icon_button(
+        "res://assets/ui/icons/books.svg",
+        "Księga zadań (J)",
+        _toggle_journal,
+        Vector2(38.0, 38.0)
+    )
+    journal_hud_button.name = "QuestJournalShortcutButton"
+    clock_map_hud.add_child(journal_hud_button)
+
+    var stats_hud_button := _make_hud_icon_button(
+        "res://assets/ui/skills/analysis.svg",
+        "Statystyki i osiągnięcia",
+        _open_statistics,
+        Vector2(38.0, 38.0)
+    )
+    stats_hud_button.name = "StatisticsShortcutButton"
+    clock_map_hud.add_child(stats_hud_button)
+
     var clock_panel := PanelContainer.new()
     var clock_style := StyleBoxFlat.new()
     clock_style.bg_color = Color(0.08, 0.12, 0.09, 0.72)
@@ -848,10 +875,10 @@ func _build_clock_map_hud(layer: CanvasLayer) -> void:
     clock_map_hud.add_child(map_hud_button)
 
 
-func _make_hud_icon_button(texture_path: String, description: String, callback: Callable) -> TextureButton:
+func _make_hud_icon_button(texture_path: String, description: String, callback: Callable, button_size: Vector2 = Vector2(48.0, 48.0)) -> TextureButton:
     var button := TextureButton.new()
     button.tooltip_text = description
-    button.custom_minimum_size = Vector2(48.0, 48.0)
+    button.custom_minimum_size = button_size
     button.ignore_texture_size = true
     button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
     button.focus_mode = Control.FOCUS_NONE

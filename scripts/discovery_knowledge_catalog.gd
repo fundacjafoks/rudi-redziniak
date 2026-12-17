@@ -66,6 +66,8 @@ static func get_entry(entry_id: String) -> Dictionary:
 	return ENTRIES.get(entry_id, {}).duplicate(true)
 
 static func get_entry_for_discovery(category: String, subtype: String) -> Dictionary:
+	if category == "tree":
+		return ENTRIES["tree:forest_tree"].duplicate(true)
 	var key := category + ":" + subtype
 	if ENTRIES.has(key):
 		return ENTRIES[key].duplicate(true)

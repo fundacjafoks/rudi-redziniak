@@ -1,6 +1,6 @@
 extends RefCounted
-## Centralny resolver ilustracji Atlasu. Grafiki są opcjonalne i ładowane lokalnie,
-## dzięki czemu Atlas działa offline także wtedy, gdy część PNG nie została jeszcze dodana.
+## Resolver ilustracji Atlasu. Wszystkie obrazy są lokalnymi plikami PNG,
+## więc karty działają offline. Brak pliku nie blokuje otwarcia hasła.
 
 const ROOT := "res://assets/atlas/"
 static var _texture_cache: Dictionary = {}
@@ -16,7 +16,19 @@ static func get_texture(entry: Dictionary) -> Texture2D:
         _texture_cache[path] = texture
     return texture
 
+static func has_illustration(entry: Dictionary) -> bool:
+    return get_texture(entry) != null
+
 static func get_texture_path(entry: Dictionary) -> String:
+    # Katalog może wskazać niestandardową ścieżkę, ale tylko wewnątrz
+    # katalogu atlasu i wyłącznie do pliku PNG.
+    var custom_path := str(entry.get("illustration_path", "")).strip_edges()
+    if not custom_path.is_empty():
+        if custom_path.begins_with(ROOT) and custom_path.to_lower().ends_with(".png") and not custom_path.contains(".."):
+            return custom_path
+        push_warning("Nieprawidłowa ścieżka ilustracji Atlasu: " + custom_path)
+        return ""
+
     var category := str(entry.get("category", ""))
     var entry_id := str(entry.get("id", ""))
     var file_name := entry_id
@@ -47,9 +59,9 @@ static func _folder_for_entry(category: String, file_name: String) -> String:
         "tree":
             return "trees"
         "plant":
-            return "plants"
+            return "mushrooms" if file_name == "mushroom" else "plants"
         "resident":
-            if file_name in ["sowa"]:
+            if file_name == "sowa":
                 return "birds"
             if file_name in ["pszczola", "motyl", "biedronka"]:
                 return "insects"

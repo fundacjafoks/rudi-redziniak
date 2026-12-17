@@ -1473,9 +1473,24 @@ func _set_map_zoom(value: float) -> void:
 func _apply_map_transform() -> void:
     if not is_instance_valid(map_canvas) or not is_instance_valid(map_area_control):
         return
+    var pivot := map_area_control.size * 0.5
+    map_canvas.pivot_offset = pivot
+    # Ogranicz przesuwanie do obszaru mapy, aby nie dało się zgubić terenu
+    # poza krawędzią okna. Pozostawiamy niewielki przesuw przy skali 1×.
+    var left_edge := 90.0 * _map_zoom
+    var right_edge := 600.0 * _map_zoom
+    var top_edge := 0.0
+    var bottom_edge := 340.0 * _map_zoom
+    var pivot_shift := pivot * (Vector2.ONE - Vector2.ONE * _map_zoom)
+    var min_pan := Vector2(
+        map_area_control.size.x - right_edge - pivot_shift.x,
+        map_area_control.size.y - bottom_edge - pivot_shift.y
+    )
+    var max_pan := Vector2(-left_edge - pivot_shift.x, -top_edge - pivot_shift.y)
+    _map_pan.x = clampf(_map_pan.x, min_pan.x, max_pan.x)
+    _map_pan.y = clampf(_map_pan.y, min_pan.y, max_pan.y)
     map_canvas.scale = Vector2(_map_zoom, _map_zoom)
     map_canvas.position = _map_pan
-    map_canvas.pivot_offset = map_area_control.size * 0.5
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
     var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")

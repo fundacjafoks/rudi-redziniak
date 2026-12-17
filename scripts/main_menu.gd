@@ -35,18 +35,19 @@ func _build_menu() -> void:
         background.texture = load(BACKGROUND_PATH) as Texture2D
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+    background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    background.clip_contents = true
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(background)
 
     # Nowe grafiki są całymi przyciskami – bez starych ramek, kolorów i napisów.
     var button_column := VBoxContainer.new()
     button_column.name = "NewMenuButtons"
-    button_column.anchor_left = 0.69
-    button_column.anchor_right = 0.97
-    button_column.anchor_top = 0.37
-    button_column.anchor_bottom = 0.88
-    button_column.add_theme_constant_override("separation", 8)
+    button_column.anchor_left = 0.62
+    button_column.anchor_right = 0.98
+    button_column.anchor_top = 0.29
+    button_column.anchor_bottom = 0.94
+    button_column.add_theme_constant_override("separation", 12)
     add_child(button_column)
 
     var start_button := _make_image_button("START", START_ICON_PATH)
@@ -75,7 +76,7 @@ func _apply_responsive_layout() -> void:
         return
     var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.65, 1.0)
     for button in menu_buttons:
-        button.custom_minimum_size = Vector2(220.0 * scale_factor, 64.0 * scale_factor)
+        button.custom_minimum_size = Vector2(300.0 * scale_factor, 88.0 * scale_factor)
 
 func _make_image_button(accessible_name: String, image_path: String) -> TextureButton:
     var button := TextureButton.new()

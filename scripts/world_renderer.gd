@@ -94,7 +94,7 @@ func _build_resource_nodes() -> void:
 			var item_sprite := Sprite2D.new()
 			item_sprite.name = "WorldItemSprite"
 			item_sprite.texture = icon_texture
-			item_sprite.scale = Vector2(0.34, 0.34)
+			item_sprite.scale = Vector2.ONE * (0.20 if item_id == "berries" else 0.34)
 			item_sprite.position = Vector2(0, -5)
 			item_sprite.z_index = 2
 			node.add_child(item_sprite)
@@ -128,7 +128,7 @@ func _build_generated_buildings() -> void:
 		var visual_variant := str(building_data.get("visual_variant", ""))
 		var texture_key := visual_variant if not visual_variant.is_empty() else kind
 		var texture: Texture2D = BUILDING_TEXTURES.get(texture_key, BUILDING_TEXTURES.get(kind, BUILDING_TEXTURES["cottage"]))
-		var fit_scale := minf(width / texture.get_width(), height / texture.get_height())
+		var fit_scale := minf(width / texture.get_width(), height / texture.get_height()) * 1.25
 		var sprite := Sprite2D.new()
 		sprite.name = "BuildingSprite"
 		sprite.texture = texture
@@ -210,7 +210,7 @@ func _draw_starting_grove() -> void:
 	for index in range(placements.size()):
 		var texture: Texture2D = TREE_TEXTURES[index % TREE_TEXTURES.size()]
 		var center: Vector2 = placements[index] * TILE_SIZE
-		var size := Vector2(70.0, 86.0)
+		var size := Vector2(96.0, 118.0)
 		draw_texture_rect(texture, Rect2(center - Vector2(size.x * 0.5, size.y * 0.78), size), false)
 
 func _draw_tile(origin: Vector2, terrain: String) -> void:
@@ -282,7 +282,7 @@ func _draw_flower_patch(origin: Vector2, rng: RandomNumberGenerator) -> void:
 func _draw_tree(origin: Vector2, center: Vector2, scale: float, variant: int) -> void:
 	var c := origin + center
 	var texture: Texture2D = TREE_TEXTURES[posmod(variant, TREE_TEXTURES.size())]
-	var tree_size := Vector2(48.0, 60.0) * scale
+	var tree_size := Vector2(68.0, 84.0) * scale
 	draw_texture_rect(texture, Rect2(c + Vector2(-tree_size.x * 0.5, -tree_size.y * 0.66), tree_size), false)
 
 func _draw_rock(origin: Vector2, rng: RandomNumberGenerator) -> void:

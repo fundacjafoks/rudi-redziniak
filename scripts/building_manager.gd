@@ -46,6 +46,8 @@ func initialize(manager: Node2D, player_node: CharacterBody2D) -> void:
 
 func _process(_delta: float) -> void:
 	_process_construction_projects()
+	if is_instance_valid(menu_layer) and menu_layer.visible:
+		return
 	if selected_kit.is_empty():
 		return
 	preview_position = _snap_position(get_global_mouse_position(), selected_kit)
@@ -65,6 +67,10 @@ func _process_construction_projects() -> void:
 			_show_hint("Ukończono budowę: " + str(DEFINITIONS[kit].name) + "!")
 
 func _input(event: InputEvent) -> void:
+	# Interfejs budowania ma pierwszeństwo przed sterowaniem rozmieszczeniem.
+	# Nie przechwytuj dotyku ani kliknięć, gdy okno menu jest otwarte.
+	if is_instance_valid(menu_layer) and menu_layer.visible:
+		return
 	if selected_kit.is_empty():
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -80,8 +86,14 @@ func _input(event: InputEvent) -> void:
 		_try_place()
 
 func open_menu() -> void:
+	# Każde otwarcie menu kończy ewentualny stary tryb stawiania.
+	selected_kit = ""
+	preview_valid = false
 	if menu_layer != null and is_instance_valid(menu_layer):
 		menu_layer.queue_free()
+	var viewport_size := get_viewport().get_visible_rect().size
+	var panel_width := minf(420.0, maxf(280.0, viewport_size.x - 32.0))
+	var panel_height := minf(390.0, maxf(300.0, viewport_size.y - 32.0))
 	menu_layer = CanvasLayer.new()
 	add_child(menu_layer)
 	var shade := ColorRect.new()
@@ -94,7 +106,7 @@ func open_menu() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
 	menu_layer.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(420, 390)
+	panel.custom_minimum_size = Vector2(panel_width, panel_height)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -113,7 +125,7 @@ func open_menu() -> void:
 	# Lista zestawów przewija się we własnym obszarze, a przycisk
 	# ZAMKNIJ pozostaje stale widoczny na dole również na telefonach.
 	var kit_scroll := ScrollContainer.new()
-	kit_scroll.custom_minimum_size = Vector2(0, 210)
+	kit_scroll.custom_minimum_size = Vector2(0, minf(210.0, maxf(110.0, panel_height * 0.48)))
 	kit_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	kit_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(kit_scroll)
@@ -132,8 +144,11 @@ func open_menu() -> void:
 		kit_list.add_child(button)
 	var close := Button.new()
 	close.text = "ZAMKNIJ — WRÓĆ DO GRY"
-	close.custom_minimum_size.y = 48
+	close.custom_minimum_size.y = 54
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close.mouse_filter = Control.MOUSE_FILTER_STOP
+	close.focus_mode = Control.FOCUS_ALL
+	close.z_index = 2
 	close.pressed.connect(_close_menu)
 	column.add_child(close)
 

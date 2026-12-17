@@ -26,6 +26,12 @@ const CAMERA_ZOOM_MAX := 4.0
 const CAMERA_ZOOM_STEP := 0.15
 var _pinch_touch_points: Dictionary = {}
 var _pinch_last_distance: float = 0.0
+var map_area_control: Control
+var map_canvas: Control
+var _map_touch_points: Dictionary = {}
+var _map_last_pinch_distance: float = 0.0
+var _map_zoom: float = 1.0
+var _map_pan: Vector2 = Vector2.ZERO
 var resident: Area2D
 var apple: Area2D
 var message_label: Label
@@ -1349,11 +1355,21 @@ func _refresh_map() -> void:
     map_panel.add_child(column)
     _add_panel_header(column, "MAPA OKOLICY", _close_map_panel)
 
-    var map_area := Control.new()
-    map_area.custom_minimum_size = Vector2(690, 340)
-    map_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    map_area.clip_contents = true
-    column.add_child(map_area)
+    map_area_control = Control.new()
+    map_area_control.custom_minimum_size = Vector2(690, 340)
+    map_area_control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    map_area_control.clip_contents = true
+    map_area_control.mouse_filter = Control.MOUSE_FILTER_STOP
+    column.add_child(map_area_control)
+    map_area_control.gui_input.connect(_on_map_gui_input)
+    _map_zoom = 1.0
+    _map_pan = Vector2.ZERO
+    map_canvas = Control.new()
+    map_canvas.position = Vector2.ZERO
+    map_canvas.size = Vector2(690, 340)
+    map_canvas.pivot_offset = Vector2(345, 170)
+    map_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    map_area_control.add_child(map_canvas)
 
     # Region ma 1536 × 1024 jednostek świata. Zachowujemy jego proporcje
     # i centrujemy mapę, zamiast dzielić pozycje przez stałe 1200 × 700.
@@ -1372,27 +1388,27 @@ func _refresh_map() -> void:
     background.size = map_size
     background.color = Color("#a8c88a")
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    map_area.add_child(background)
+    map_canvas.add_child(background)
 
     var horizontal_road := ColorRect.new()
     horizontal_road.position = map_origin + Vector2(0, 164)
     horizontal_road.size = Vector2(map_size.x, 13)
     horizontal_road.color = Color("#c5a477")
     horizontal_road.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    map_area.add_child(horizontal_road)
+    map_canvas.add_child(horizontal_road)
 
     var vertical_road := ColorRect.new()
     vertical_road.position = map_origin + Vector2(250, 0)
     vertical_road.size = Vector2(13, map_size.y)
     vertical_road.color = Color("#c5a477")
     vertical_road.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    map_area.add_child(vertical_road)
+    map_canvas.add_child(vertical_road)
 
     # Tedi jest osobnym węzłem, a mieszkańcy są pobierani z aktywnych NPC.
     # Dzięki temu znaczniki używają rzeczywistych pozycji, a nie starych
     # współrzędnych zapisanych przy generowaniu regionu.
     if is_instance_valid(resident):
-        _add_map_marker(map_area, resident.global_position, region_origin, map_origin, map_size, "T", Color("#2457b2"), "Myszka Tedi", 20)
+        _add_map_marker(map_canvas, resident.global_position, region_origin, map_origin, map_size, "T", Color("#2457b2"), "Myszka Tedi", 20)
 
     for npc in get_tree().get_nodes_in_group("animal_npcs"):
         if not is_instance_valid(npc) or npc.is_queued_for_deletion():
@@ -1402,10 +1418,10 @@ func _refresh_map() -> void:
         var quest: Dictionary = GameState.get_daily_quest(resident_id)
         var symbol := "✓" if str(quest.get("status", "")) == "completed" else "★"
         var marker_color := Color("#397443") if symbol == "★" else Color("#64735e")
-        _add_map_marker(map_area, npc.global_position, region_origin, map_origin, map_size, symbol, marker_color, resident_name, 18)
+        _add_map_marker(map_canvas, npc.global_position, region_origin, map_origin, map_size, symbol, marker_color, resident_name, 18)
 
     if is_instance_valid(player):
-        _add_map_marker(map_area, player.global_position, region_origin, map_origin, map_size, "R", Color("#c52d2d"), "Rudi – Twoja pozycja", 22)
+        _add_map_marker(map_canvas, player.global_position, region_origin, map_origin, map_size, "R", Color("#c52d2d"), "Rudi – Twoja pozycja", 22)
 
     var footer := Label.new()
     footer.text = "R – Rudi   T – Tedi   ★ – mieszkaniec z zadaniem   ✓ – zadanie wykonane"
@@ -1433,6 +1449,33 @@ func _add_map_marker(map_area: Control, world_position: Vector2, region_origin: 
     marker.add_theme_constant_override("outline_size", 3)
     marker.add_theme_font_size_override("font_size", font_size)
     map_area.add_child(marker)
+
+func _on_map_gui_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton:
+        var mouse_event := event as InputEventMouseButton
+        if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            _set_map_zoom(_map_zoom * 1.12)
+            map_area_control.accept_event()
+        elif mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            _set_map_zoom(_map_zoom / 1.12)
+            map_area_control.accept_event()
+    elif event is InputEventMouseMotion:
+        var motion := event as InputEventMouseMotion
+        if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+            _map_pan += motion.relative
+            _apply_map_transform()
+            map_area_control.accept_event()
+
+func _set_map_zoom(value: float) -> void:
+    _map_zoom = clampf(value, 0.85, 3.5)
+    _apply_map_transform()
+
+func _apply_map_transform() -> void:
+    if not is_instance_valid(map_canvas) or not is_instance_valid(map_area_control):
+        return
+    map_canvas.scale = Vector2(_map_zoom, _map_zoom)
+    map_canvas.position = _map_pan
+    map_canvas.pivot_offset = map_area_control.size * 0.5
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
     var has_touch := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")
@@ -1469,11 +1512,11 @@ func _layout_touch_controls() -> void:
     if not is_instance_valid(touch_controls_root):
         return
     var view_size := get_viewport().get_visible_rect().size
-    var scale_factor := clampf(minf(view_size.y / 540.0, view_size.x / 900.0), 0.62, 1.0)
-    var direction_size := Vector2(58.0, 58.0) * scale_factor
-    var direction_gap := 8.0 * scale_factor
-    var left_margin := 18.0 * scale_factor
-    var bottom_margin := 18.0 * scale_factor
+    var scale_factor := clampf(minf(view_size.y / 540.0, view_size.x / 900.0), 0.88, 1.12)
+    var direction_size := Vector2(76.0, 76.0) * scale_factor
+    var direction_gap := 9.0 * scale_factor
+    var left_margin := 20.0 * scale_factor
+    var bottom_margin := 20.0 * scale_factor
     var center_x := left_margin + direction_size.x + direction_gap
 
     _set_touch_button_rect(touch_buttons.get("move_up"), false,
@@ -1489,11 +1532,11 @@ func _layout_touch_controls() -> void:
         Vector2(left_margin + (direction_size.x + direction_gap) * 2.0, -(bottom_margin + direction_size.y * 2.0 + direction_gap)),
         direction_size)
 
-    var action_width := 108.0 * scale_factor
-    var action_height := 50.0 * scale_factor
-    var action_gap := 10.0 * scale_factor
-    var action_right_margin := 18.0 * scale_factor
-    var action_bottom := 18.0 * scale_factor
+    var action_width := 126.0 * scale_factor
+    var action_height := 62.0 * scale_factor
+    var action_gap := 12.0 * scale_factor
+    var action_right_margin := 20.0 * scale_factor
+    var action_bottom := 20.0 * scale_factor
     var action_names := ["run", "jump", "interact", "build"]
     for index in range(action_names.size()):
         var action_name: String = action_names[index]
@@ -1502,8 +1545,8 @@ func _layout_touch_controls() -> void:
             Vector2(-action_right_margin - action_width, -bottom_offset),
             Vector2(action_width, action_height))
 
-    _set_zoom_button_rect(zoom_buttons.get("in"), 72.0, scale_factor)
-    _set_zoom_button_rect(zoom_buttons.get("out"), 124.0, scale_factor)
+    _set_zoom_button_rect(zoom_buttons.get("in"), 78.0, scale_factor)
+    _set_zoom_button_rect(zoom_buttons.get("out"), 138.0, scale_factor)
 
 func _set_touch_button_rect(button: Variant, anchor_right: bool, offset: Vector2, button_size: Vector2) -> void:
     if not is_instance_valid(button) or not button is Control:
@@ -1524,8 +1567,8 @@ func _add_zoom_button(parent: Control, caption: String, zoom_in: bool) -> Button
     button.text = caption
     button.tooltip_text = "Przybliż widok" if zoom_in else "Oddal widok"
     button.focus_mode = Control.FOCUS_NONE
-    button.custom_minimum_size = Vector2(44, 44)
-    button.add_theme_font_size_override("font_size", 24)
+    button.custom_minimum_size = Vector2(52, 52)
+    button.add_theme_font_size_override("font_size", 27)
     button.modulate = Color(1, 1, 1, 0.58)
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.pressed.connect(_zoom_camera_in if zoom_in else _zoom_camera_out)
@@ -1536,7 +1579,7 @@ func _set_zoom_button_rect(button: Variant, top_offset: float, scale_factor: flo
     if not is_instance_valid(button) or not button is Control:
         return
     var control := button as Control
-    var size := 44.0 * scale_factor
+    var size := 52.0 * scale_factor
     var right_margin := 18.0 * scale_factor
     control.anchor_left = 1.0
     control.anchor_right = 1.0
@@ -1563,8 +1606,40 @@ func _zoom_camera_out() -> void:
         _set_camera_zoom(player_camera.zoom.x - CAMERA_ZOOM_STEP)
 
 func _input(event: InputEvent) -> void:
-    # Ekrany dotykowe nie zawsze emitują InputEventMagnifyGesture.
-    # Dlatego obsługujemy bezpośrednio odległość między dwoma palcami.
+    # Gdy mapa jest otwarta, gesty sterują mapą, a nie kamerą Rudiego.
+    if is_instance_valid(map_panel) and map_panel.visible and is_instance_valid(map_area_control):
+        if event is InputEventScreenTouch:
+            var touch := event as InputEventScreenTouch
+            if touch.pressed:
+                if map_area_control.get_global_rect().has_point(touch.position):
+                    _map_touch_points[touch.index] = touch.position
+                    if _map_touch_points.size() == 2:
+                        var map_points: Array = _map_touch_points.values()
+                        _map_last_pinch_distance = map_points[0].distance_to(map_points[1])
+                    get_viewport().set_input_as_handled()
+            else:
+                _map_touch_points.erase(touch.index)
+                if _map_touch_points.size() < 2:
+                    _map_last_pinch_distance = 0.0
+                if _map_touch_points.size() > 0 or map_area_control.get_global_rect().has_point(touch.position):
+                    get_viewport().set_input_as_handled()
+        elif event is InputEventScreenDrag:
+            var map_drag := event as InputEventScreenDrag
+            if _map_touch_points.has(map_drag.index):
+                _map_touch_points[map_drag.index] = map_drag.position
+                if _map_touch_points.size() >= 2:
+                    var map_points: Array = _map_touch_points.values()
+                    var distance: float = map_points[0].distance_to(map_points[1])
+                    if _map_last_pinch_distance > 0.0 and distance > 0.0:
+                        _set_map_zoom(_map_zoom * distance / _map_last_pinch_distance)
+                    _map_last_pinch_distance = distance
+                else:
+                    _map_pan += map_drag.relative
+                    _apply_map_transform()
+                get_viewport().set_input_as_handled()
+        return
+
+    # Poza mapą gest dwóch palców nadal przybliża widok świata.
     if event is InputEventScreenTouch:
         var touch := event as InputEventScreenTouch
         if touch.pressed:
@@ -1611,7 +1686,7 @@ func _add_touch_button(parent: Control, caption: String, offset: Vector2, button
     button.text = caption
     button.focus_mode = Control.FOCUS_NONE
     button.custom_minimum_size = button_size
-    button.add_theme_font_size_override("font_size", 22 if not is_action_button else 16)
+    button.add_theme_font_size_override("font_size", 25 if not is_action_button else 18)
     button.modulate = Color(1, 1, 1, 0.5)
     parent.add_child(button)
     touch_buttons[action] = button

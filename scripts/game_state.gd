@@ -30,6 +30,7 @@ const INVENTORY_SLOT_LIMIT := 24
 const ITEM_STACK_LIMIT := 99
 var inventory: Dictionary = {}
 var discovered_item_ids: Array[String] = []
+var world_discoveries: Dictionary = {}
 var tool_durability: Dictionary = {}
 var equipped_tool: String = ""
 const DAY_START_MINUTE := 360
@@ -444,6 +445,7 @@ func save_game() -> bool:
         "construction_starts_today": construction_starts_today,
         "inventory": inventory,
         "discovered_item_ids": discovered_item_ids,
+        "world_discoveries": world_discoveries,
         "tool_durability": tool_durability,
         "equipped_tool": equipped_tool,
         "game_minute": game_minute,
@@ -509,6 +511,9 @@ func load_game() -> bool:
     if not is_tool_item(equipped_tool) or int(inventory.get(equipped_tool, 0)) <= 0:
         equipped_tool = ""
     discovered_item_ids.clear()
+    world_discoveries = parsed.get("world_discoveries", {})
+    if typeof(world_discoveries) != TYPE_DICTIONARY:
+        world_discoveries = {}
     for discovered_id in parsed.get("discovered_item_ids", []):
         var discovered_key := str(discovered_id)
         if not discovered_key.is_empty() and discovered_key not in discovered_item_ids:
@@ -549,6 +554,7 @@ func reset_demo() -> void:
     construction_starts_today = 0
     inventory.clear()
     discovered_item_ids.clear()
+    world_discoveries.clear()
     tool_durability.clear()
     equipped_tool = ""
     _sync_real_clock()

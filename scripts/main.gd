@@ -1584,7 +1584,7 @@ func _get_atlas_entries() -> Array[Dictionary]:
                 "habitat": "Miejsce odkrycia zapisane na mapie świata gry.",
                 "curiosity": "Każde odkrycie pomaga rozbudowywać wiedzę Rudiego.",
                 "care": "Obserwuj przyrodę bez niszczenia siedlisk.",
-                "source_ids": ["gdos_protection"]
+                "source_ids": []
             })
             known_ids[dynamic_id] = true
     entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -1662,7 +1662,9 @@ func _is_atlas_entry_discovered(entry: Dictionary) -> bool:
         var category := str(discovery.get("category", ""))
         var subtype := str(discovery.get("subtype", ""))
         var mapped := DISCOVERY_KNOWLEDGE.get_entry_for_discovery(category, subtype)
-        if str(mapped.get("id", "")) == entry_id:
+        if not mapped.is_empty() and str(mapped.get("id", "")) == entry_id:
+            return true
+        if mapped.is_empty() and category + ":" + subtype == entry_id:
             return true
     return false
 

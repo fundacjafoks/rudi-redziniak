@@ -95,6 +95,8 @@ func open_menu() -> void:
 	menu_layer.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(420, 390)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
 	var column := VBoxContainer.new()
@@ -108,16 +110,30 @@ func open_menu() -> void:
 	hint.text = "Wybierz gotowy zestaw z plecaka. Potem wskaż wolne miejsce na mapie.\nTrwające budowy: %d/3." % GameState.get_active_construction_count()
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
+	# Lista zestawów przewija się we własnym obszarze, a przycisk
+	# ZAMKNIJ pozostaje stale widoczny na dole również na telefonach.
+	var kit_scroll := ScrollContainer.new()
+	kit_scroll.custom_minimum_size = Vector2(0, 210)
+	kit_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	kit_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_child(kit_scroll)
+	var kit_list := VBoxContainer.new()
+	kit_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	kit_scroll.add_child(kit_list)
 	for kit in DEFINITIONS:
 		var data: Dictionary = DEFINITIONS[kit]
 		var count := int(GameState.get_inventory_items().get(kit,0))
 		var button := Button.new()
 		button.text = "%s  (%d)  •  %d×%d pól" % [data.name,count,data.size.x,data.size.y]
+		button.custom_minimum_size.y = 42
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = count < 1
 		button.pressed.connect(_select_kit.bind(kit))
-		column.add_child(button)
+		kit_list.add_child(button)
 	var close := Button.new()
-	close.text = "Zamknij"
+	close.text = "ZAMKNIJ — WRÓĆ DO GRY"
+	close.custom_minimum_size.y = 48
+	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	close.pressed.connect(_close_menu)
 	column.add_child(close)
 

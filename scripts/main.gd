@@ -32,6 +32,8 @@ var _map_touch_points: Dictionary = {}
 var _map_last_pinch_distance: float = 0.0
 var _map_zoom: float = 1.0
 var _map_pan: Vector2 = Vector2.ZERO
+var map_discovery_mode: bool = false
+var map_discovery_hint: Label
 var resident: Area2D
 var apple: Area2D
 var message_label: Label
@@ -846,6 +848,15 @@ func _build_clock_map_hud(layer: CanvasLayer) -> void:
     stats_hud_button.name = "StatisticsShortcutButton"
     clock_map_hud.add_child(stats_hud_button)
 
+    var discovery_hud_button := _make_hud_icon_button(
+        "res://assets/items/magnifying_glass.jpg",
+        "Lupa – badaj i odkrywaj obiekty na mapie",
+        _open_map_discovery,
+        Vector2(38.0, 38.0)
+    )
+    discovery_hud_button.name = "MapDiscoveryShortcutButton"
+    clock_map_hud.add_child(discovery_hud_button)
+
     var clock_panel := PanelContainer.new()
     var clock_style := StyleBoxFlat.new()
     clock_style.bg_color = Color(0.08, 0.12, 0.09, 0.72)
@@ -1387,6 +1398,110 @@ func _refresh_journal() -> void:
         column.add_child(label)
         column.add_child(HSeparator.new())
 
+func _open_map_discovery() -> void:
+    map_discovery_mode = true
+    if not map_panel.visible:
+        map_panel.visible = true
+    journal_panel.visible = false
+    inventory_panel.visible = false
+    item_book_panel.visible = false
+    crafting_panel.visible = false
+    _refresh_map()
+
+func _toggle_map_discovery_mode() -> void:
+    map_discovery_mode = not map_discovery_mode
+    _refresh_map()
+
+func _inspect_map_position(area_position: Vector2) -> void:
+    if not map_discovery_mode or not is_instance_valid(map_area_control) or not is_instance_valid(map_canvas):
+        return
+    var canvas_position := map_canvas.to_local(map_area_control.to_global(area_position))
+    var map_x := (canvas_position.x - 90.0) / 510.0 * 1536.0
+    var map_y := canvas_position.y / 340.0 * 1024.0
+    if map_x < 0.0 or map_y < 0.0 or map_x >= 1536.0 or map_y >= 1024.0:
+        _show_message("Poza obszarem badanego regionu.")
+        return
+    var tile := Vector2i(floori(map_x / 64.0), floori(map_y / 64.0))
+    var region_data := _get_active_region_data_for_discovery()
+    if region_data.is_empty():
+        _show_message("Nie udało się odczytać danych tego regionu.")
+        return
+    var region_id := str(region_data.get("region_id", "unknown_region"))
+    var discovered := _find_discovery_at_tile(region_data, tile)
+    if discovered.is_empty():
+        _show_message("Tu nie ma jeszcze rozpoznanego obiektu. Spróbuj wskazać drzewo, roślinę, mieszkańca lub budynek.")
+        return
+    var object_id := str(discovered.get("id", ""))
+    var category := str(discovered.get("category", "place"))
+    var subtype := str(discovered.get("subtype", category))
+    var label := str(discovered.get("label", "Nieznany obiekt"))
+    var discovery_key := region_id + ":" + object_id
+    if GameState.world_discoveries.has(discovery_key):
+        _show_message("To już odkryte: " + label + ".")
+        return
+    GameState.world_discoveries[discovery_key] = {
+        "region_id": region_id,
+        "object_id": object_id,
+        "category": category,
+        "subtype": subtype,
+        "label": label,
+        "tile": [tile.x, tile.y],
+        "discovered_unix": int(Time.get_unix_time_from_system())
+    }
+    var stat_id := "plants_discovered"
+    match category:
+        "tree": stat_id = "trees_discovered"
+        "plant": stat_id = "plants_discovered"
+        "resident": stat_id = "resident_types_discovered"
+        "item": stat_id = "items_discovered"
+        "place": stat_id = "places_discovered"
+    StatsManager.record_stat(stat_id, 1, "world-discovery:" + discovery_key)
+    GameState.save_game()
+    if is_instance_valid(map_discovery_hint):
+        map_discovery_hint.text = "Odkryto: " + label + " · " + category
+    _show_message("Nowe odkrycie: " + label + "! Zapisano w atlasie Rudiego.")
+
+func _get_active_region_data_for_discovery() -> Dictionary:
+    if is_instance_valid(world_chunk_manager):
+        var key := str(world_chunk_manager.current_chunk.x) + "," + str(world_chunk_manager.current_chunk.y)
+        var renderer: Node2D = world_chunk_manager.loaded_renderers.get(key)
+        if is_instance_valid(renderer):
+            var value: Variant = renderer.get("region_data")
+            if value is Dictionary:
+                return value
+    return current_region
+
+func _find_discovery_at_tile(region_data: Dictionary, tile: Vector2i) -> Dictionary:
+    for resource_data in region_data.get("resources", []):
+        var cell: Array = resource_data.get("cell", [])
+        if cell.size() < 2 or int(cell[0]) != tile.x or int(cell[1]) != tile.y:
+            continue
+        var resource_type := str(resource_data.get("type", "resource"))
+        var item_id := str(resource_data.get("item_id", ""))
+        var category := "plant" if resource_type in ["berries", "herb", "flower", "mushroom"] else "item"
+        var label := str(resource_data.get("prompt", item_id if not item_id.is_empty() else "Surowiec"))
+        return {"id": str(resource_data.get("id", "resource_%d_%d" % [tile.x, tile.y])), "category": category, "subtype": resource_type, "label": label}
+    for building_data in region_data.get("buildings", []):
+        var building_cell: Array = building_data.get("cell", [])
+        if building_cell.size() >= 2 and int(building_cell[0]) == tile.x and int(building_cell[1]) == tile.y:
+            return {"id": str(building_data.get("building_id", "building_%d_%d" % [tile.x, tile.y])), "category": "place", "subtype": str(building_data.get("type", "building")), "label": str(building_data.get("name", "Budynek"))}
+    for resident_data in region_data.get("residents", []):
+        var cell_value: Array = resident_data.get("cell", [])
+        var position_value: Array = resident_data.get("position", [])
+        var resident_tile := Vector2i(-999, -999)
+        if cell_value.size() >= 2:
+            resident_tile = Vector2i(int(cell_value[0]), int(cell_value[1]))
+        elif position_value.size() >= 2:
+            resident_tile = Vector2i(floori(float(position_value[0]) / 64.0), floori(float(position_value[1]) / 64.0))
+        if resident_tile == tile:
+            return {"id": str(resident_data.get("resident_id", "resident_%d_%d" % [tile.x, tile.y])), "category": "resident", "subtype": str(resident_data.get("character_id", "resident")), "label": str(resident_data.get("name", resident_data.get("character_id", "Mieszkaniec")))}
+    var terrain: Array = region_data.get("terrain", [])
+    if tile.y >= 0 and tile.y < terrain.size():
+        var row: Array = terrain[tile.y]
+        if tile.x >= 0 and tile.x < row.size() and str(row[tile.x]) == "forest":
+            return {"id": "tree_%d_%d" % [tile.x, tile.y], "category": "tree", "subtype": "forest_tree", "label": "Drzewo leśne"}
+    return {}
+
 func _toggle_map() -> void:
     map_panel.visible = not map_panel.visible
     if map_panel.visible:
@@ -1404,6 +1519,16 @@ func _refresh_map() -> void:
     column.add_theme_constant_override("separation", 6)
     map_panel.add_child(column)
     _add_panel_header(column, "MAPA OKOLICY", _close_map_panel)
+    var discovery_toggle := Button.new()
+    discovery_toggle.text = "LUPA: " + ("TRYB BADANIA WŁĄCZONY" if map_discovery_mode else "WŁĄCZ BADANIE")
+    discovery_toggle.custom_minimum_size = Vector2(0, 38)
+    discovery_toggle.pressed.connect(_toggle_map_discovery_mode)
+    column.add_child(discovery_toggle)
+    map_discovery_hint = Label.new()
+    map_discovery_hint.text = "Przesuwaj mapę i dotknij obiektu, aby go zbadać." if map_discovery_mode else "Włącz lupę, aby badać obiekty na mapie."
+    map_discovery_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    map_discovery_hint.add_theme_font_size_override("font_size", 12)
+    column.add_child(map_discovery_hint)
 
     map_area_control = Control.new()
     map_area_control.custom_minimum_size = Vector2(690, 340)
@@ -1501,6 +1626,18 @@ func _add_map_marker(map_area: Control, world_position: Vector2, region_origin: 
     map_area.add_child(marker)
 
 func _on_map_gui_input(event: InputEvent) -> void:
+    if map_discovery_mode and event is InputEventMouseButton:
+        var click_event := event as InputEventMouseButton
+        if click_event.button_index == MOUSE_BUTTON_LEFT and click_event.pressed:
+            _inspect_map_position(click_event.position)
+            map_area_control.accept_event()
+            return
+    if map_discovery_mode and event is InputEventScreenTouch:
+        var touch_event := event as InputEventScreenTouch
+        if touch_event.pressed:
+            _inspect_map_position(touch_event.position)
+            map_area_control.accept_event()
+            return
     if event is InputEventMouseButton:
         var mouse_event := event as InputEventMouseButton
         if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:

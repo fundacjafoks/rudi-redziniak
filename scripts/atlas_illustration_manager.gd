@@ -38,7 +38,38 @@ static func get_texture_path(entry: Dictionary) -> String:
     if file_name.is_empty():
         return ""
     var folder := _folder_for_entry(category, file_name)
-    return ROOT + folder + "/" + file_name + ".png"
+    var base_path := ROOT + folder + "/" + file_name
+    # Preferujemy PNG, ale SVG jest równie dobrze obsługiwane przez Godot 4.8.
+    for extension in [".png", ".svg"]:
+        var candidate := base_path + extension
+        if ResourceLoader.exists(candidate):
+            return candidate
+    # Ilustracje ogólne dla haseł, dla których nie ma jeszcze osobnego gatunku.
+    var fallback_name := _fallback_file(category, file_name)
+    if not fallback_name.is_empty():
+        for extension in [".png", ".svg"]:
+            var fallback_path := ROOT + _folder_for_entry(category, fallback_name) + "/" + fallback_name + extension
+            if ResourceLoader.exists(fallback_path):
+                return fallback_path
+    return ""
+
+static func _fallback_file(category: String, file_name: String) -> String:
+    match category:
+        "tree":
+            return "forest_tree"
+        "plant":
+            if file_name.contains("mushroom") or file_name.contains("grzyb"):
+                return "mushroom"
+            if file_name.contains("flower") or file_name.contains("kwiat"):
+                return "flower"
+            return "berries"
+        "resident":
+            if file_name.contains("sowa") or file_name.contains("owl"):
+                return "sowa"
+            if file_name.contains("bobr") or file_name.contains("beaver"):
+                return "bobr"
+            return "lisek"
+    return ""
 
 static func get_category_label(category: String) -> String:
     match category:

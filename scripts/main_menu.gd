@@ -15,9 +15,17 @@ var status_label: Label
 var start_dialog: ConfirmationDialog
 var reset_dialog: ConfirmationDialog
 var exit_dialog: AcceptDialog
+var title_label: Label
+var subtitle_label: Label
+var menu_buttons: Array[Button] = []
 
 func _ready() -> void:
     _build_menu()
+    _apply_responsive_layout()
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_RESIZED and is_inside_tree():
+        _apply_responsive_layout()
 
 func _build_menu() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -27,7 +35,7 @@ func _build_menu() -> void:
         background.texture = load(BACKGROUND_PATH) as Texture2D
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    background.stretch_mode = TextureRect.STRETCH_SCALE
+    background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(background)
 
@@ -59,30 +67,30 @@ func _build_menu() -> void:
     title_panel.add_theme_stylebox_override("panel", title_style)
     add_child(title_panel)
 
-    var title := Label.new()
-    title.text = "Rudi Rędziniak"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 48)
-    title.add_theme_color_override("font_color", Color("#ffbd32"))
-    title.add_theme_color_override("font_shadow_color", Color("#3d1c0c"))
-    title.add_theme_constant_override("shadow_offset_x", 3)
-    title.add_theme_constant_override("shadow_offset_y", 4)
-    title_panel.add_child(title)
+    title_label = Label.new()
+    title_label.text = "Rudi Rędziniak"
+    title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    title_label.add_theme_font_size_override("font_size", 48)
+    title_label.add_theme_color_override("font_color", Color("#ffbd32"))
+    title_label.add_theme_color_override("font_shadow_color", Color("#3d1c0c"))
+    title_label.add_theme_constant_override("shadow_offset_x", 3)
+    title_label.add_theme_constant_override("shadow_offset_y", 4)
+    title_panel.add_child(title_label)
 
-    var subtitle := Label.new()
-    subtitle.text = "i Lisek z Rędzin"
-    subtitle.anchor_left = 0.28
-    subtitle.anchor_right = 0.72
-    subtitle.anchor_top = 0.205
-    subtitle.anchor_bottom = 0.265
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 18)
-    subtitle.add_theme_color_override("font_color", Color("#fff8df"))
-    subtitle.add_theme_color_override("font_shadow_color", Color("#254c2b"))
-    subtitle.add_theme_constant_override("shadow_offset_y", 2)
-    add_child(subtitle)
+    subtitle_label = Label.new()
+    subtitle_label.text = "i Lisek z Rędzin"
+    subtitle_label.anchor_left = 0.28
+    subtitle_label.anchor_right = 0.72
+    subtitle_label.anchor_top = 0.205
+    subtitle_label.anchor_bottom = 0.265
+    subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    subtitle_label.add_theme_font_size_override("font_size", 18)
+    subtitle_label.add_theme_color_override("font_color", Color("#fff8df"))
+    subtitle_label.add_theme_color_override("font_shadow_color", Color("#254c2b"))
+    subtitle_label.add_theme_constant_override("shadow_offset_y", 2)
+    add_child(subtitle_label)
 
     # Bohaterowie zajmują lewą stronę planszy.
     var rudi := TextureRect.new()
@@ -135,15 +143,18 @@ func _build_menu() -> void:
     var start_button := _make_menu_button("START", Color("#258d26"), START_ICON_PATH)
     start_button.pressed.connect(_on_start_pressed)
     buttons.add_child(start_button)
+    menu_buttons.append(start_button)
 
     var reset_button := _make_menu_button("RESETUJ\nI ZACZNIJ OD NOWA", Color("#176db3"), RESET_ICON_PATH)
     reset_button.add_theme_font_size_override("font_size", 19)
     reset_button.pressed.connect(_on_reset_pressed)
     buttons.add_child(reset_button)
+    menu_buttons.append(reset_button)
 
     var exit_button := _make_menu_button("WYJDŹ", Color("#a92d1e"), EXIT_ICON_PATH)
     exit_button.pressed.connect(_on_exit_pressed)
     buttons.add_child(exit_button)
+    menu_buttons.append(exit_button)
 
     status_label = Label.new()
     status_label.text = "Postępy zapisują się na tym urządzeniu."
@@ -154,6 +165,29 @@ func _build_menu() -> void:
     buttons.add_child(status_label)
 
     _build_dialogs()
+
+
+func _apply_responsive_layout() -> void:
+    if title_label == null or subtitle_label == null:
+        return
+
+    var viewport_size := get_viewport_rect().size
+    if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+        return
+
+    # Skalowanie typografii i minimalnych wymiarów względem bazowego 960x540.
+    # Ograniczenia chronią układ przed zbyt małymi lub przesadnie dużymi elementami.
+    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.35)
+    title_label.add_theme_font_size_override("font_size", roundi(48.0 * scale_factor))
+    subtitle_label.add_theme_font_size_override("font_size", roundi(18.0 * scale_factor))
+
+    for button in menu_buttons:
+        button.custom_minimum_size = Vector2(300.0 * scale_factor, 82.0 * scale_factor)
+        button.icon_max_width = roundi(56.0 * scale_factor)
+        button.add_theme_font_size_override("font_size", roundi((19.0 if button.text.begins_with("RESETUJ") else 28.0) * scale_factor))
+
+    if status_label != null:
+        status_label.add_theme_font_size_override("font_size", maxi(10, roundi(12.0 * scale_factor)))
 
 func _make_menu_button(caption: String, button_color: Color, icon_path: String) -> Button:
     var button := Button.new()

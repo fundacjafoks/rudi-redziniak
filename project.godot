@@ -27,6 +27,11 @@ NeedsManager="*res://scripts/needs_manager.gd"
 ResidentSocial="*res://scripts/resident_social_manager.gd"
 WardrobeManager="*res://scripts/wardrobe_manager.gd"
 
+[gui]
+theme/default_font_size=18
+theme/default_font_multichannel_signed_distance_field=true
+theme/default_font_generate_mipmaps=true
+
 [rendering]
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"

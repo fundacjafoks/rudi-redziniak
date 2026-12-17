@@ -8,6 +8,7 @@ const CHARACTER_SIZE_MANAGER = preload("res://scripts/character_size_manager.gd"
 const CHARACTER_CATALOG = preload("res://scripts/character_catalog.gd")
 const ITEM_CATALOG = preload("res://scripts/item_catalog.gd")
 const DISCOVERY_KNOWLEDGE = preload("res://scripts/discovery_knowledge_catalog.gd")
+const ATLAS_ILLUSTRATIONS = preload("res://scripts/atlas_illustration_manager.gd")
 const BUILDING_MANAGER_SCRIPT = preload("res://scripts/building_manager.gd")
 const WORLD_RENDERER = preload("res://scripts/world_renderer.gd")
 const WORLD_CHUNK_MANAGER = preload("res://scripts/world_chunk_manager.gd")
@@ -1606,13 +1607,35 @@ func _populate_atlas_entry_list(entries_column: VBoxContainer) -> void:
             continue
         matching_count += 1
         var is_discovered := _is_atlas_entry_discovered(entry)
+        var entry_row := HBoxContainer.new()
+        entry_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        entry_row.add_theme_constant_override("separation", 8)
+        entries_column.add_child(entry_row)
+        var thumbnail_frame := PanelContainer.new()
+        thumbnail_frame.custom_minimum_size = Vector2(58, 58)
+        entry_row.add_child(thumbnail_frame)
+        var thumbnail := ATLAS_ILLUSTRATIONS.get_texture(entry)
+        if thumbnail != null:
+            var thumbnail_view := TextureRect.new()
+            thumbnail_view.texture = thumbnail
+            thumbnail_view.custom_minimum_size = Vector2(52, 52)
+            thumbnail_view.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+            thumbnail_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+            thumbnail_frame.add_child(thumbnail_view)
+        else:
+            var thumbnail_placeholder := CenterContainer.new()
+            thumbnail_frame.add_child(thumbnail_placeholder)
+            var thumbnail_label := Label.new()
+            thumbnail_label.text = ATLAS_ILLUSTRATIONS.get_category_label(category)
+            thumbnail_placeholder.add_child(thumbnail_label)
         var entry_button := Button.new()
         entry_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        entry_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
         entry_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        entry_button.custom_minimum_size = Vector2(0, 52)
+        entry_button.custom_minimum_size = Vector2(0, 58)
         entry_button.text = ("[ODKRYTO]  " if is_discovered else "[ZABLOKOWANE]  ") + entry_name
         entry_button.pressed.connect(_open_atlas_entry.bind(str(entry.get("id", ""))))
-        entries_column.add_child(entry_button)
+        entry_row.add_child(entry_button)
         var summary_label := Label.new()
         summary_label.text = str(entry.get("summary", "")) if is_discovered else "Odszukaj ten obiekt w świecie i zbadaj go lupą, aby odblokować wiedzę."
         summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1678,6 +1701,38 @@ func _build_atlas_entry_detail(parent: VBoxContainer, entry_id: String) -> void:
     name_label.add_theme_font_size_override("font_size", 19)
     name_label.add_theme_color_override("font_color", Color("#426b43"))
     parent.add_child(name_label)
+    var illustration := ATLAS_ILLUSTRATIONS.get_texture(entry)
+    var illustration_row := HBoxContainer.new()
+    illustration_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    parent.add_child(illustration_row)
+    var illustration_frame := PanelContainer.new()
+    illustration_frame.custom_minimum_size = Vector2(148, 148)
+    illustration_frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+    illustration_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+    illustration_row.add_child(illustration_frame)
+    if illustration != null:
+        var illustration_view := TextureRect.new()
+        illustration_view.texture = illustration
+        illustration_view.custom_minimum_size = Vector2(136, 136)
+        illustration_view.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+        illustration_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        illustration_frame.add_child(illustration_view)
+    else:
+        var illustration_placeholder := CenterContainer.new()
+        illustration_frame.add_child(illustration_placeholder)
+        var placeholder_label := Label.new()
+        placeholder_label.text = ATLAS_ILLUSTRATIONS.get_category_label(str(entry.get("category", "")))
+        placeholder_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        placeholder_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        placeholder_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        placeholder_label.custom_minimum_size = Vector2(124, 124)
+        illustration_placeholder.add_child(placeholder_label)
+    var illustration_note := Label.new()
+    illustration_note.text = "Ilustracja atlasowa" if illustration != null else "Ilustracja zostanie dodana"
+    illustration_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    illustration_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    illustration_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    illustration_row.add_child(illustration_note)
     var latin := str(entry.get("latin", ""))
     if not latin.is_empty():
         var latin_label := Label.new()

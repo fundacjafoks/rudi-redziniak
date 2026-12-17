@@ -1611,7 +1611,6 @@ func _populate_atlas_entry_list(entries_column: VBoxContainer) -> void:
         entry_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         entry_button.custom_minimum_size = Vector2(0, 52)
         entry_button.text = ("✓  " if is_discovered else "🔒  ") + entry_name + ("  · ODKRYTO" if is_discovered else "  · NIEODKRYTE")
-        entry_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         entry_button.pressed.connect(_open_atlas_entry.bind(str(entry.get("id", ""))))
         entries_column.add_child(entry_button)
         var summary_label := Label.new()

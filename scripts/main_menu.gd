@@ -28,7 +28,9 @@ func _notification(what: int) -> void:
 func _build_menu() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+    # Jedynym tłem menu jest nowy plik PNG.
     var background := TextureRect.new()
+    background.name = "MenuBackground"
     if ResourceLoader.exists(BACKGROUND_PATH):
         background.texture = load(BACKGROUND_PATH) as Texture2D
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -37,167 +39,57 @@ func _build_menu() -> void:
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(background)
 
-    var shade := ColorRect.new()
-    shade.color = Color(0.025, 0.075, 0.035, 0.12)
-    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(shade)
+    # Nowe grafiki są całymi przyciskami – bez starych ramek, kolorów i napisów.
+    var button_column := VBoxContainer.new()
+    button_column.name = "NewMenuButtons"
+    button_column.anchor_left = 0.66
+    button_column.anchor_right = 0.97
+    button_column.anchor_top = 0.35
+    button_column.anchor_bottom = 0.91
+    button_column.add_theme_constant_override("separation", 10)
+    add_child(button_column)
 
-    # Jeden, czytelny szyld. Nie dodajemy starego podtytułu ani drugiej nazwy gry.
-    var title_panel := PanelContainer.new()
-    title_panel.anchor_left = 0.22
-    title_panel.anchor_right = 0.78
-    title_panel.anchor_top = 0.025
-    title_panel.anchor_bottom = 0.205
-    var title_style := StyleBoxFlat.new()
-    title_style.bg_color = Color("#70401f")
-    title_style.border_color = Color("#d6a65e")
-    title_style.set_border_width_all(5)
-    title_style.set_corner_radius_all(28)
-    title_style.content_margin_left = 16
-    title_style.content_margin_right = 16
-    title_style.content_margin_top = 4
-    title_style.content_margin_bottom = 4
-    title_panel.add_theme_stylebox_override("panel", title_style)
-    add_child(title_panel)
-
-    title_label = Label.new()
-    title_label.text = "Rudi Rędziniak"
-    title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    title_label.add_theme_font_size_override("font_size", 48)
-    title_label.add_theme_color_override("font_color", Color("#ffbd32"))
-    title_label.add_theme_color_override("font_shadow_color", Color("#3d1c0c"))
-    title_label.add_theme_constant_override("shadow_offset_x", 3)
-    title_label.add_theme_constant_override("shadow_offset_y", 4)
-    title_panel.add_child(title_label)
-
-    # Bohaterowie zajmują lewą stronę planszy.
-    var rudi := TextureRect.new()
-    if ResourceLoader.exists(RUDI_PORTRAIT_PATH):
-        rudi.texture = load(RUDI_PORTRAIT_PATH) as Texture2D
-    rudi.anchor_left = 0.015
-    rudi.anchor_right = 0.48
-    rudi.anchor_top = 0.25
-    rudi.anchor_bottom = 1.0
-    rudi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    rudi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    rudi.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(rudi)
-
-    var tedi := TextureRect.new()
-    if ResourceLoader.exists(TEDI_PORTRAIT_PATH):
-        tedi.texture = load(TEDI_PORTRAIT_PATH) as Texture2D
-    tedi.anchor_left = 0.30
-    tedi.anchor_right = 0.54
-    tedi.anchor_top = 0.54
-    tedi.anchor_bottom = 0.99
-    tedi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    tedi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    tedi.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(tedi)
-
-    # Tablica zawiera wyłącznie trzy aktualne przyciski menu.
-    var board := PanelContainer.new()
-    board.anchor_left = 0.49
-    board.anchor_right = 0.985
-    board.anchor_top = 0.34
-    board.anchor_bottom = 0.985
-    var board_style := StyleBoxFlat.new()
-    board_style.bg_color = Color("#70401f")
-    board_style.border_color = Color("#e0ad65")
-    board_style.set_border_width_all(5)
-    board_style.set_corner_radius_all(28)
-    board_style.content_margin_left = 12
-    board_style.content_margin_right = 12
-    board_style.content_margin_top = 12
-    board_style.content_margin_bottom = 12
-    board.add_theme_stylebox_override("panel", board_style)
-    add_child(board)
-
-    var buttons := VBoxContainer.new()
-    buttons.add_theme_constant_override("separation", 12)
-    board.add_child(buttons)
-
-    var start_button := _make_menu_button("START", Color("#258d26"), START_ICON_PATH)
+    var start_button := _make_image_button("START", START_ICON_PATH)
     start_button.pressed.connect(_on_start_pressed)
-    buttons.add_child(start_button)
+    button_column.add_child(start_button)
     menu_buttons.append(start_button)
 
-    var reset_button := _make_menu_button("RESETUJ\nI ZACZNIJ OD NOWA", Color("#176db3"), RESET_ICON_PATH)
-    reset_button.add_theme_font_size_override("font_size", 19)
+    var reset_button := _make_image_button("RESETUJ I ZACZNIJ OD NOWA", RESET_ICON_PATH)
     reset_button.pressed.connect(_on_reset_pressed)
-    buttons.add_child(reset_button)
+    button_column.add_child(reset_button)
     menu_buttons.append(reset_button)
 
-    var exit_button := _make_menu_button("WYJDŹ", Color("#a92d1e"), EXIT_ICON_PATH)
+    var exit_button := _make_image_button("WYJDŹ", EXIT_ICON_PATH)
     exit_button.pressed.connect(_on_exit_pressed)
-    buttons.add_child(exit_button)
+    button_column.add_child(exit_button)
     menu_buttons.append(exit_button)
 
-    status_label = Label.new()
-    status_label.text = "Postępy zapisują się na tym urządzeniu."
-    status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    status_label.add_theme_font_size_override("font_size", 12)
-    status_label.add_theme_color_override("font_color", Color("#fff1d2"))
-    buttons.add_child(status_label)
-
     _build_dialogs()
+    _apply_responsive_layout()
 
 func _apply_responsive_layout() -> void:
-    if title_label == null:
+    if menu_buttons.is_empty():
         return
-
     var viewport_size := get_viewport_rect().size
     if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
         return
-
-    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.72, 1.35)
-    title_label.add_theme_font_size_override("font_size", roundi(48.0 * scale_factor))
-
+    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.65, 1.35)
     for button in menu_buttons:
-        button.custom_minimum_size = Vector2(300.0 * scale_factor, 82.0 * scale_factor)
-        button.icon_max_width = roundi(56.0 * scale_factor)
-        button.add_theme_font_size_override("font_size", roundi((19.0 if button.text.begins_with("RESETUJ") else 28.0) * scale_factor))
+        button.custom_minimum_size = Vector2(280.0 * scale_factor, 82.0 * scale_factor)
 
-    if status_label != null:
-        status_label.add_theme_font_size_override("font_size", maxi(10, roundi(12.0 * scale_factor)))
-
-func _make_menu_button(caption: String, button_color: Color, icon_path: String) -> Button:
-    var button := Button.new()
-    button.text = caption
-    if ResourceLoader.exists(icon_path):
-        button.icon = load(icon_path) as Texture2D
-        button.expand_icon = true
-        button.icon_max_width = 56
-        button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-    button.custom_minimum_size = Vector2(300, 82)
+func _make_image_button(accessible_name: String, image_path: String) -> TextureButton:
+    var button := TextureButton.new()
+    button.name = accessible_name.replace(" ", "") + "Button"
+    button.tooltip_text = accessible_name
+    button.accessibility_description = accessible_name
+    button.ignore_texture_size = true
+    button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    button.add_theme_font_size_override("font_size", 28)
-    var normal := StyleBoxFlat.new()
-    normal.bg_color = button_color
-    normal.border_color = Color("#f6d69a")
-    normal.set_border_width_all(4)
-    normal.set_corner_radius_all(22)
-    normal.shadow_color = Color(0, 0, 0, 0.38)
-    normal.shadow_size = 6
-    normal.shadow_offset = Vector2(0, 4)
-    normal.content_margin_left = 12
-    normal.content_margin_right = 12
-    normal.content_margin_top = 8
-    normal.content_margin_bottom = 8
-    button.add_theme_stylebox_override("normal", normal)
-    var hover := normal.duplicate()
-    hover.bg_color = button_color.lightened(0.16)
-    button.add_theme_stylebox_override("hover", hover)
-    var pressed := normal.duplicate()
-    pressed.bg_color = button_color.darkened(0.18)
-    button.add_theme_stylebox_override("pressed", pressed)
-    button.add_theme_color_override("font_color", Color("#fff8e5"))
-    button.add_theme_color_override("font_hover_color", Color("#fff4c9"))
-    button.add_theme_color_override("font_pressed_color", Color.WHITE)
+    if ResourceLoader.exists(image_path):
+        button.texture_normal = load(image_path) as Texture2D
+    else:
+        push_warning("Brak grafiki przycisku menu: " + image_path)
     return button
 
 func _build_dialogs() -> void:

@@ -1,0 +1,62 @@
+name: Update Android version on repository home
+
+on:
+  workflow_run:
+    workflows: ["Build signed Android APK"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update version shown on repository home
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const version = `0.1.${run.run_number}`;
+            const path = "README.md";
+            const { data: file } = await github.rest.repos.getContent({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path,
+              ref: "main"
+            });
+            const content = Buffer.from(file.content, "base64").toString("utf8");
+            const start = "<!-- ANDROID_VERSION_START -->";
+            const end = "<!-- ANDROID_VERSION_END -->";
+            const section = `<!-- ANDROID_VERSION_START -->
+            <p align="center">
+              <strong>📱 Najnowsza wersja Android: ${version}</strong><br>
+              <a href="https://github.com/${context.repo.owner}/${context.repo.repo}/releases/latest/download/rudi-redziniak.apk">⬇️ Pobierz najnowszą APK</a>
+              ·
+              <a href="https://github.com/${context.repo.owner}/${context.repo.repo}/releases/tag/android-latest">Historia wydań</a>
+            </p>
+            <!-- ANDROID_VERSION_END -->`;
+            const startIndex = content.indexOf(start);
+            const endIndex = content.indexOf(end);
+            if (startIndex < 0 || endIndex < startIndex) {
+              core.setFailed("Nie znaleziono znaczników sekcji wersji w README.md.");
+              return;
+            }
+            const currentSection = content.slice(startIndex, endIndex + end.length);
+            const normalized = section.replace(/^            /gm, "");
+            if (currentSection === normalized) {
+              core.info(`README już pokazuje wersję ${version}; bez zmian.`);
+              return;
+            }
+            const updated = content.slice(0, startIndex) + normalized + content.slice(endIndex + end.length);
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path,
+              message: `Update displayed Android version to ${version}`,
+              sha: file.sha,
+              branch: "main",
+              content: Buffer.from(updated, "utf8").toString("base64")
+            });
+            core.info(`README zaktualizowane do wersji ${version}.`);

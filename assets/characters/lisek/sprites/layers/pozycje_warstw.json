@@ -1,0 +1,144 @@
+{
+  "canvas": [
+    1024,
+    1024
+  ],
+  "layers": {
+    "hair": {
+      "file": "00_hair.png",
+      "x": 475,
+      "y": 104,
+      "width": 146,
+      "height": 49,
+      "z_order": 0
+    },
+    "head": {
+      "file": "01_head.png",
+      "x": 356,
+      "y": 62,
+      "width": 313,
+      "height": 308,
+      "z_order": 1
+    },
+    "neck": {
+      "file": "02_neck.png",
+      "x": 487,
+      "y": 345,
+      "width": 81,
+      "height": 58,
+      "z_order": 2
+    },
+    "torso": {
+      "file": "03_torso.png",
+      "x": 124,
+      "y": 342,
+      "width": 503,
+      "height": 528,
+      "z_order": 3
+    },
+    "left_upper_arm": {
+      "file": "04_left_upper_arm.png",
+      "x": 611,
+      "y": 447,
+      "width": 43,
+      "height": 75,
+      "z_order": 4
+    },
+    "left_forearm": {
+      "file": "05_left_forearm.png",
+      "x": 614,
+      "y": 510,
+      "width": 49,
+      "height": 114,
+      "z_order": 5
+    },
+    "left_hand": {
+      "file": "06_left_hand.png",
+      "x": 624,
+      "y": 611,
+      "width": 58,
+      "height": 118,
+      "z_order": 6
+    },
+    "right_upper_arm": {
+      "file": "07_right_upper_arm.png",
+      "x": 353,
+      "y": 393,
+      "width": 97,
+      "height": 141,
+      "z_order": 7
+    },
+    "right_forearm": {
+      "file": "08_right_forearm.png",
+      "x": 344,
+      "y": 393,
+      "width": 83,
+      "height": 241,
+      "z_order": 8
+    },
+    "right_hand": {
+      "file": "09_right_hand.png",
+      "x": 355,
+      "y": 622,
+      "width": 93,
+      "height": 121,
+      "z_order": 9
+    },
+    "left_upper_leg": {
+      "file": "10_left_upper_leg.png",
+      "x": 525,
+      "y": 640,
+      "width": 100,
+      "height": 178,
+      "z_order": 10
+    },
+    "left_lower_leg": {
+      "file": "11_left_lower_leg.png",
+      "x": 528,
+      "y": 798,
+      "width": 93,
+      "height": 111,
+      "z_order": 11
+    },
+    "left_foot": {
+      "file": "12_left_foot.png",
+      "x": 530,
+      "y": 899,
+      "width": 153,
+      "height": 70,
+      "z_order": 12
+    },
+    "right_upper_leg": {
+      "file": "13_right_upper_leg.png",
+      "x": 408,
+      "y": 642,
+      "width": 142,
+      "height": 188,
+      "z_order": 13
+    },
+    "right_lower_leg": {
+      "file": "14_right_lower_leg.png",
+      "x": 395,
+      "y": 802,
+      "width": 106,
+      "height": 113,
+      "z_order": 14
+    },
+    "right_foot": {
+      "file": "15_right_foot.png",
+      "x": 369,
+      "y": 907,
+      "width": 109,
+      "height": 80,
+      "z_order": 15
+    },
+    "background": {
+      "file": "16_background.png",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "z_order": 16
+    }
+  }
+}

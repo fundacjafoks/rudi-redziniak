@@ -30,16 +30,21 @@ const TREE_TEXTURES := [
 	preload("res://assets/world/trees/apple.svg")
 ]
 const TERRAIN_TEXTURES := {
-	"grass": preload("res://assets/world/terrain/grass.svg"),
-	"flower": preload("res://assets/world/terrain/meadow.svg"),
-	"forest": preload("res://assets/world/terrain/grass.svg"),
-	"water": preload("res://assets/world/terrain/water.svg"),
-	"river": preload("res://assets/world/terrain/water.svg"),
-	"rock": preload("res://assets/world/terrain/rock.svg"),
-	"mountain": preload("res://assets/world/terrain/mountain.svg"),
-	"road": preload("res://assets/world/terrain/path.svg"),
-	"path": preload("res://assets/world/terrain/path.svg"),
-	"bridge": preload("res://assets/world/terrain/bridge.svg")
+	# Podstawowe tekstury PNG używane bezpośrednio przez renderer.
+	"grass": preload("res://assets/world/terrain/grass_ground.png"),
+	"flower": preload("res://assets/world/terrain/grass_flowers.png"),
+	"forest": preload("res://assets/world/terrain/forest_ground.png"),
+	"water": preload("res://assets/world/terrain/water_ground.png"),
+	"river": preload("res://assets/world/terrain/water_ground.png"),
+	"rock": preload("res://assets/world/terrain/rock_ground.png"),
+	"mountain": preload("res://assets/world/terrain/rock_ground.png"),
+	"road": preload("res://assets/world/terrain/dirty_ground.png"),
+	"path": preload("res://assets/world/terrain/02_dirty_ground.png"),
+	"bridge": preload("res://assets/world/terrain/cobblestone_ground.png"),
+	# Dodatkowe rodzaje i warianty zachowane jako osobne tekstury.
+	"sand": preload("res://assets/world/terrain/sand_ground.png"),
+	"sand_variant": preload("res://assets/world/terrain/02_sand_ground.png"),
+	"autumn": preload("res://assets/world/terrain/grass_autumn.png")
 }
 var region_data: Dictionary = {}
 

@@ -38,6 +38,7 @@ var _map_mouse_down_position: Vector2 = Vector2.ZERO
 var map_discovery_mode: bool = false
 var atlas_selected_id: String = ""
 var atlas_category_filter: String = "all"
+var atlas_entries_container: VBoxContainer
 var atlas_search_query: String = ""
 var map_discovery_hint: Label
 var resident: Area2D
@@ -1545,12 +1546,57 @@ func _refresh_discovery_atlas() -> void:
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.add_child(scroll)
     var entries_column := VBoxContainer.new()
+    atlas_entries_container = entries_column
     entries_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     entries_column.add_theme_constant_override("separation", 6)
     scroll.add_child(entries_column)
 
+    _populate_atlas_entry_list(entries_column)
+
+func _get_atlas_entries() -> Array[Dictionary]:
+    var entries := DISCOVERY_KNOWLEDGE.get_entries()
+    var known_ids: Dictionary = {}
+    for entry in entries:
+        known_ids[str(entry.get("id", ""))] = true
+    for discovery_value in GameState.world_discoveries.values():
+        if not (discovery_value is Dictionary):
+            continue
+        var discovery: Dictionary = discovery_value
+        var category := str(discovery.get("category", ""))
+        var subtype := str(discovery.get("subtype", ""))
+        var mapped := DISCOVERY_KNOWLEDGE.get_entry_for_discovery(category, subtype)
+        if not mapped.is_empty() and not known_ids.has(str(mapped.get("id", ""))):
+            entries.append(mapped)
+            known_ids[str(mapped.get("id", ""))] = true
+        elif mapped.is_empty():
+            var dynamic_id := category + ":" + subtype
+            if known_ids.has(dynamic_id):
+                continue
+            var fallback_name := str(discovery.get("label", "Nieznane odkrycie"))
+            var fallback_summary := "Odkrycie zapisane podczas wyprawy. Szczegółowe opracowanie tego gatunku lub obiektu będzie uzupełnione w kolejnej aktualizacji atlasu."
+            entries.append({
+                "id": dynamic_id,
+                "category": category,
+                "name": fallback_name,
+                "latin": "",
+                "summary": fallback_summary,
+                "description": fallback_summary,
+                "habitat": "Miejsce odkrycia zapisane na mapie świata gry.",
+                "curiosity": "Każde odkrycie pomaga rozbudowywać wiedzę Rudiego.",
+                "care": "Obserwuj przyrodę bez niszczenia siedlisk.",
+                "source_ids": ["gdos_protection"]
+            })
+            known_ids[dynamic_id] = true
+    entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+        return str(a.get("name", "")).naturalnocasecmp_to(str(b.get("name", ""))) < 0
+    )
+    return entries
+
+func _populate_atlas_entry_list(entries_column: VBoxContainer) -> void:
+    for child in entries_column.get_children():
+        child.queue_free()
     var matching_count := 0
-    for entry in DISCOVERY_KNOWLEDGE.get_entries():
+    for entry in _get_atlas_entries():
         var category := str(entry.get("category", ""))
         if atlas_category_filter != "all" and category != atlas_category_filter:
             continue
@@ -1579,9 +1625,11 @@ func _refresh_discovery_atlas() -> void:
         empty.text = "Brak haseł pasujących do wyszukiwania."
         entries_column.add_child(empty)
 
+
 func _set_atlas_search_query(value: String) -> void:
     atlas_search_query = value
-    _refresh_discovery_atlas()
+    if is_instance_valid(atlas_entries_container):
+        _populate_atlas_entry_list(atlas_entries_container)
 
 func _set_atlas_category_filter(value: String) -> void:
     atlas_category_filter = value

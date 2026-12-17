@@ -81,7 +81,6 @@ func _make_image_button(accessible_name: String, image_path: String) -> TextureB
     var button := TextureButton.new()
     button.name = accessible_name.replace(" ", "") + "Button"
     button.tooltip_text = accessible_name
-    button.accessibility_description = accessible_name
     button.ignore_texture_size = true
     button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

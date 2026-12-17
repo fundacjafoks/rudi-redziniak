@@ -35,8 +35,9 @@ func _build_menu() -> void:
         background.texture = load(BACKGROUND_PATH) as Texture2D
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     background.clip_contents = true
+    background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(background)
 
@@ -74,7 +75,7 @@ func _apply_responsive_layout() -> void:
     var viewport_size := get_viewport_rect().size
     if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
         return
-    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.65, 1.0)
+    var scale_factor := clampf(minf(viewport_size.x / 960.0, viewport_size.y / 540.0), 0.55, 1.0)
     for button in menu_buttons:
         button.custom_minimum_size = Vector2(300.0 * scale_factor, 88.0 * scale_factor)
 

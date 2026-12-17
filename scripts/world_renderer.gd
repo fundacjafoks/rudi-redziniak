@@ -240,9 +240,15 @@ func _draw_tile(origin: Vector2, terrain: String) -> void:
 
 func _is_near_water(x: int, y: int) -> bool:
 	var terrain_grid: Array = region_data.get("terrain", [])
-	for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		var neighbor_y := y + offset.y
-		var neighbor_x := x + offset.x
+	var offsets: Array[Vector2i] = [
+		Vector2i(1, 0),
+		Vector2i(-1, 0),
+		Vector2i(0, 1),
+		Vector2i(0, -1)
+	]
+	for offset: Vector2i in offsets:
+		var neighbor_y: int = y + offset.y
+		var neighbor_x: int = x + offset.x
 		if neighbor_y < 0 or neighbor_y >= terrain_grid.size():
 			continue
 		var row: Array = terrain_grid[neighbor_y]

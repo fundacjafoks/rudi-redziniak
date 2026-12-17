@@ -1610,7 +1610,7 @@ func _populate_atlas_entry_list(entries_column: VBoxContainer) -> void:
         entry_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         entry_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         entry_button.custom_minimum_size = Vector2(0, 52)
-        entry_button.text = ("✓  " if is_discovered else "🔒  ") + entry_name + ("  · ODKRYTO" if is_discovered else "  · NIEODKRYTE")
+        entry_button.text = ("[ODKRYTO]  " if is_discovered else "[ZABLOKOWANE]  ") + entry_name
         entry_button.pressed.connect(_open_atlas_entry.bind(str(entry.get("id", ""))))
         entries_column.add_child(entry_button)
         var summary_label := Label.new()

@@ -15,7 +15,7 @@ const RESIDENT_DIALOGUE_MANAGER = preload("res://scripts/resident_dialogue_manag
 const LISEK_RIG_SCENE = preload("res://assets/characters/lisek/animations/rig/lisek_rig.tscn")
 const LISEK_RIG_CONTROLLER = preload("res://scripts/lisek_rig_controller.gd")
 const NPC_RIG_CONTROLLER = preload("res://scripts/npc_rig_controller.gd")
-const MAX_ACTIVE_TRAVELERS := 2
+const MAX_ACTIVE_TRAVELERS := 1
 # Rudi korzysta teraz z riga warstwowego; animacje są sterowane prędkością gracza.
 
 var rudi_reference_height: float = 82.0
@@ -283,6 +283,8 @@ func _build_world() -> void:
         return
 
     current_region = WorldGenerator.ensure_region_residents(current_region, resident_pool)
+    print("Mieszkańcy: pula rigów=", resident_pool.size(),
+        ", zapisani w regionie startowym=", current_region.get("residents", []).size())
 
     world_chunk_manager = WORLD_CHUNK_MANAGER.new()
     world_chunk_manager.name = "WorldChunkManager"
@@ -541,9 +543,12 @@ func _on_world_region_detaching(region_renderer: Node2D) -> void:
         GameState.save_region(str(region.get("region_id", "")), region)
 
 func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coordinate: Vector2i, travelers_only: bool = false) -> void:
-    # Każdy mieszkaniec korzysta ze wspólnej sceny szkieletowej Godot 4.
-    # Dane tożsamości i zadań pozostają powiązane z unikalnym resident_id.
+    # Jeden punkt tworzenia NPC dla wszystkich regionów; bez równoległego
+    # spawnowania z dawnych list postaci lub osobnych generatorów.
     var used_names: Array[String] = []
+    var created_count := 0
+    var rig_count := 0
+    var fallback_count := 0
     for resident_data in region_data.get("residents", []):
         var resident_id := str(resident_data.get("resident_id", ""))
         var character_id := str(resident_data.get("character_id", ""))
@@ -574,9 +579,9 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         animal_profiles[resident_id] = profile
         used_names.append(generated_name)
 
+        # Pozycja mieszkańca wynika z aktualnego cell; home_cell opisuje dom,
+        # a nie miejsce, w którym postać ma się pojawić po załadowaniu regionu.
         var cell: Array = resident_data.get("cell", [1, 1])
-        if resident_type == "settler":
-            cell = resident_data.get("home_cell", cell)
         if cell.size() < 2:
             continue
         var world_position := Vector2((int(cell[0]) + 0.5) * 64.0, (int(cell[1]) + 0.5) * 64.0)
@@ -609,6 +614,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         if rig_scene != null:
             rig_instance = rig_scene.instantiate() as Node2D
         if rig_instance != null:
+            rig_count += 1
             rig_instance.name = "Rig_" + character_id
             rig_instance.set_script(NPC_RIG_CONTROLLER)
             var species_factor := _get_character_size_factor(character_id)
@@ -627,6 +633,7 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
             if texture == null:
                 push_warning("Brak riga i grafiki mieszkańca: " + character_id)
             else:
+                fallback_count += 1
                 push_warning("Brak sceny riga: " + rig_path + ". Używam grafiki bazowej.")
                 var sprite := Sprite2D.new()
                 sprite.name = "Grafika_" + character_id
@@ -671,6 +678,10 @@ func _build_animal_friends(region_data: Dictionary, region_renderer: Node2D, coo
         npc_circle.radius = 24.0
         npc_collision.shape = npc_circle
         npc.add_child(npc_collision)
+        created_count += 1
+
+    print("NPC regionu ", region_data.get("region_id", ""), ": utworzono=",
+        created_count, ", pełne rigi=", rig_count, ", grafiki awaryjne=", fallback_count)
 
 func _add_animal_workshop(region_renderer: Node2D, resident_position: Vector2, item_name: String, variant: int) -> void:
     # Małe, czytelne stanowisko pracy: drewniana budka, daszek i skrzynia.

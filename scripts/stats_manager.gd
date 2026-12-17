@@ -25,6 +25,11 @@ const DEFINITIONS := {
     "items_crafted_total": {"label": "Łączna liczba wytworzonych sztuk", "category": "Rzemiosło"},
     "buildings_built": {"label": "Zbudowane budynki", "category": "Rzemiosło"},
     "regions_discovered": {"label": "Odkryte regiony", "category": "Odkrywanie"},
+    "trees_discovered": {"label": "Odkryte drzewa", "category": "Odkrywanie"},
+    "plants_discovered": {"label": "Odkryte rośliny i krzewy", "category": "Odkrywanie"},
+    "resident_types_discovered": {"label": "Odkryte typy mieszkańców", "category": "Odkrywanie"},
+    "items_discovered": {"label": "Odkryte przedmioty i surowce", "category": "Odkrywanie"},
+    "places_discovered": {"label": "Odkryte miejsca i budynki", "category": "Odkrywanie"},
     "experience_earned": {"label": "Zdobyte punkty XP", "category": "Rozwój"}
 }
 
@@ -36,6 +41,8 @@ const ACHIEVEMENTS := {
     "traveler_10": {"stat": "regions_discovered", "target": 10, "title": "Ciekawski wędrowiec", "description": "Odkryto 10 regionów."},
     "traveler_50": {"stat": "regions_discovered", "target": 50, "title": "Odkrywca krain", "description": "Odkryto 50 regionów."},
     "traveler_100": {"stat": "regions_discovered", "target": 100, "title": "Kartograf świata", "description": "Odkryto 100 regionów."},
+    "tree_scout_100": {"stat": "trees_discovered", "target": 100, "title": "Leśny obserwator", "description": "Zbadano 100 drzew."},
+    "plant_scout_100": {"stat": "plants_discovered", "target": 100, "title": "Znawca roślin", "description": "Zbadano 100 roślin i krzewów."},
     "friend_10": {"stat": "residents_met", "target": 10, "title": "Nowe znajomości", "description": "Poznano 10 mieszkańców."},
     "friend_25": {"stat": "residents_met", "target": 25, "title": "Przyjaciel osady", "description": "Poznano 25 mieszkańców."},
     "friend_50": {"stat": "residents_met", "target": 50, "title": "Znany w okolicy", "description": "Poznano 50 mieszkańców."},

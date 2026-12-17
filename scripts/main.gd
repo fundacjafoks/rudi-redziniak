@@ -1588,6 +1588,39 @@ func _refresh_map() -> void:
             forest_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
             map_canvas.add_child(forest_mark)
 
+    # Zasoby i budynki otrzymują osobne znaczniki, aby lupa miała czytelne
+    # cele badań również poza obszarami leśnymi.
+    for resource_data in active_region_for_map.get("resources", []):
+        var resource_cell: Array = resource_data.get("cell", [])
+        if resource_cell.size() < 2:
+            continue
+        var resource_mark := ColorRect.new()
+        resource_mark.position = map_origin + Vector2(
+            (float(resource_cell[0]) + 0.5) / 24.0 * map_size.x - 3.5,
+            (float(resource_cell[1]) + 0.5) / 16.0 * map_size.y - 3.5
+        )
+        resource_mark.size = Vector2(7, 7)
+        var resource_kind := str(resource_data.get("type", ""))
+        resource_mark.color = Color("#d34f83") if resource_kind == "berries" else (Color("#4b9b52") if resource_kind in ["herb", "flower", "mushroom"] else Color("#9b805b"))
+        resource_mark.tooltip_text = str(resource_data.get("prompt", "Zasób"))
+        resource_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        map_canvas.add_child(resource_mark)
+
+    for building_data in active_region_for_map.get("buildings", []):
+        var building_cell: Array = building_data.get("cell", [])
+        if building_cell.size() < 2 or not bool(building_data.get("built", true)):
+            continue
+        var building_mark := ColorRect.new()
+        building_mark.position = map_origin + Vector2(
+            float(building_cell[0]) / 24.0 * map_size.x,
+            float(building_cell[1]) / 16.0 * map_size.y
+        )
+        building_mark.size = Vector2(9, 8)
+        building_mark.color = Color("#8b5a3c")
+        building_mark.tooltip_text = str(building_data.get("name", "Budynek"))
+        building_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        map_canvas.add_child(building_mark)
+
     var horizontal_road := ColorRect.new()
     horizontal_road.position = map_origin + Vector2(0, 164)
     horizontal_road.size = Vector2(map_size.x, 13)

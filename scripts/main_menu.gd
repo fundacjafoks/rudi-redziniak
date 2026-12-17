@@ -4,7 +4,7 @@ extends Control
 
 const GAME_SCENE := "res://scenes/main.tscn"
 const CHARACTER_PROGRESS_PATH := "user://rudi_character_progress.json"
-const BACKGROUND_PATH := "res://assets/ui/menu/menu_background.svg"
+const BACKGROUND_PATH := "res://assets/ui/menu/menu_background.png"
 const START_ICON_PATH := "res://assets/ui/menu_buttons/start.png"
 const RESET_ICON_PATH := "res://assets/ui/menu_buttons/reset.png"
 const EXIT_ICON_PATH := "res://assets/ui/menu_buttons/exit.png"

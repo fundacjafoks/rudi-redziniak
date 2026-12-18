@@ -1,49 +1,51 @@
 # Ilustracje Atlasu Wiedzy Rudiego
 
-Atlas odczytuje obrazy wyłącznie z lokalnych plików **PNG**. Dzięki temu ilustracje działają offline. Pliki JPG/JPEG nie są używane.
+Atlas korzysta z lokalnych plików **PNG i SVG**. Oba formaty są obsługiwane przez resolver i działają offline. Pliki JPG/JPEG nie są używane.
 
 ## Standard grafik
-- Format: PNG, najlepiej RGBA z przezroczystym tłem.
-- Zalecany rozmiar: 512 × 512 px (minimum 256 × 256 px).
+- Format: PNG lub SVG.
+- Zalecany rozmiar rastrowy: 512 × 512 px (minimum 256 × 256 px).
 - Jeden obiekt lub gatunek na plik.
 - Bez napisów, ramek, znaków wodnych i podpisów w samym obrazie.
 - Spójny styl: przyjazna, czytelna ilustracja przyrodnicza pasująca do kreskówkowego świata gry.
 - Obiekt wyśrodkowany, z bezpiecznym marginesem; nie ucinać uszu, ogonów, liści ani innych części.
 
-## Dokładne nazwy plików
+## Ilustracje obecne w repozytorium
 
-Nazwy odpowiadają identyfikatorom w `scripts/discovery_knowledge_catalog.gd`. Nie zmieniaj ich bez aktualizacji katalogu lub resolvera.
+Aktualnie repozytorium zawiera 8 ilustracji SVG:
 
 ### Drzewa — `trees/`
-`forest_tree.png`, `pine.png`, `oak.png`, `birch.png`, `beech.png`, `spruce.png`, `alder.png`
+- `forest_tree.svg`
+- `pine.svg`
 
 ### Rośliny — `plants/`
-`berries.png`, `herb.png`, `flower.png`
+- `berries.svg`
+- `flower.svg`
 
 ### Grzyby — `mushrooms/`
-`mushroom.png`
+- `mushroom.svg`
 
 ### Ssaki — `mammals/`
-`bobr.png`, `wydra.png`, `dzik.png`, `sarna.png`, `wilk.png`, `rys.png`, `niedzwiedz.png`, `zubr.png`, `los.png`, `lisek.png`, `borsuk.png`, `jez.png`, `wiewiorka.png`, `zajac.png`, `szop.png`, `chomik.png`, `kret.png`, `krolik.png`, `zyrafa.png`
+- `bobr.svg`
+- `lisek.svg`
 
 ### Ptaki — `birds/`
-`sowa.png`
+- `sowa.svg`
 
-### Przedmioty i surowce — `items/`
-`branch.png`, `loose_stone.png`, `rock_vein.png`
+Pozostałe hasła korzystają z ilustracji zastępczych, jeśli resolver ma odpowiedni wariant ogólny, albo z czytelnego pola zastępczego. Nie oznacza to błędu działania Atlasu.
 
-### Miejsca — `places/`
-`building.png`
+## Nazewnictwo i lokalizacja
 
-Łącznie: **35 ilustracji**.
+Nazwy plików odpowiadają identyfikatorom w `scripts/discovery_knowledge_catalog.gd`. Resolver automatycznie szuka najpierw PNG, a następnie SVG w katalogu kategorii. Obsługiwane katalogi to m.in. `trees/`, `plants/`, `mushrooms/`, `mammals/`, `birds/`, `insects/`, `items/` i `places/`.
 
 ## Jak dodać grafikę
-1. Umieść PNG w odpowiednim katalogu z dokładną nazwą z listy.
+
+1. Umieść PNG lub SVG w odpowiednim katalogu z nazwą odpowiadającą identyfikatorowi hasła.
 2. Zatwierdź plik w repozytorium.
-3. Godot 4.8 zaimportuje teksturę przy imporcie projektu.
-4. `scripts/atlas_illustration_manager.gd` automatycznie odnajdzie obraz na podstawie identyfikatora hasła.
+3. Godot 4.8 zaimportuje zasób przy imporcie projektu.
+4. `scripts/atlas_illustration_manager.gd` automatycznie odnajdzie obraz.
 5. Ilustracja pojawi się jako miniatura na liście oraz większy obraz w szczegółach hasła.
 
-Jeśli pliku jeszcze nie ma, Atlas pokaże pole zastępcze „Ilustracja zostanie dodana”. Brak ilustracji nie blokuje gry, odkrywania ani zapisu postępów.
+Opcjonalne hasło może wskazać własną ścieżkę przez pole `illustration_path`. Ścieżka musi prowadzić do pliku PNG lub SVG wewnątrz `res://assets/atlas/`.
 
-Opcjonalne hasło może wskazać własną ścieżkę przez pole `illustration_path`, ale ścieżka musi prowadzić do PNG wewnątrz `res://assets/atlas/`.
+Brak ilustracji nie blokuje gry, odkrywania ani zapisu postępów. W takim przypadku Atlas wyświetla pole zastępcze.

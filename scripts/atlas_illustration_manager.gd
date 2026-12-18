@@ -1,6 +1,6 @@
 extends RefCounted
-## Resolver ilustracji Atlasu. Wszystkie obrazy są lokalnymi plikami PNG,
-## więc karty działają offline. Brak pliku nie blokuje otwarcia hasła.
+## Resolver ilustracji Atlasu. Lokalne pliki PNG i SVG działają offline.
+## Brak pliku nie blokuje otwarcia hasła – wyświetlany jest placeholder.
 
 const ROOT := "res://assets/atlas/"
 static var _texture_cache: Dictionary = {}
@@ -21,10 +21,10 @@ static func has_illustration(entry: Dictionary) -> bool:
 
 static func get_texture_path(entry: Dictionary) -> String:
     # Katalog może wskazać niestandardową ścieżkę, ale tylko wewnątrz
-    # katalogu atlasu i wyłącznie do pliku PNG.
+    # katalogu atlasu i wyłącznie do pliku PNG lub SVG.
     var custom_path := str(entry.get("illustration_path", "")).strip_edges()
     if not custom_path.is_empty():
-        if custom_path.begins_with(ROOT) and custom_path.to_lower().ends_with(".png") and not custom_path.contains(".."):
+        if custom_path.begins_with(ROOT) and (custom_path.to_lower().ends_with(".png") or custom_path.to_lower().ends_with(".svg")) and not custom_path.contains(".."):
             return custom_path
         push_warning("Nieprawidłowa ścieżka ilustracji Atlasu: " + custom_path)
         return ""
@@ -63,6 +63,8 @@ static func _fallback_file(category: String, file_name: String) -> String:
             if file_name.contains("flower") or file_name.contains("kwiat"):
                 return "flower"
             return "berries"
+        "fungus":
+            return "mushroom"
         "resident":
             if file_name.contains("sowa") or file_name.contains("owl"):
                 return "sowa"
@@ -77,6 +79,8 @@ static func get_category_label(category: String) -> String:
             return "DRZEWO"
         "plant":
             return "ROŚLINA"
+        "fungus":
+            return "GRZYB"
         "resident":
             return "ZWIERZĘ"
         "item":
@@ -91,6 +95,8 @@ static func _folder_for_entry(category: String, file_name: String) -> String:
             return "trees"
         "plant":
             return "mushrooms" if file_name == "mushroom" else "plants"
+        "fungus":
+            return "mushrooms"
         "resident":
             if file_name == "sowa":
                 return "birds"

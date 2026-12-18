@@ -75,6 +75,9 @@ jobs:
             exit 1
           fi
 
+      - name: Smoke-test Atlas catalog, sources and offline illustrations
+        run: bash scripts/ci/run_godot_smoke_test.sh res://tests/atlas_catalog_smoke_test.gd ATLAS_CATALOG_SMOKE_TEST_OK atlas-catalog-test.log
+
       - name: Smoke-test shared local game clock
         run: bash scripts/ci/run_godot_smoke_test.sh res://tests/game_clock_smoke_test.gd GAME_CLOCK_SMOKE_TEST_OK game-clock-test.log
 

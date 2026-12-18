@@ -6,7 +6,74 @@ const REGION_WIDTH := 24
 const REGION_HEIGHT := 16
 const MAX_RESIDENTS_PER_REGION := 5
 const NAME_GENERATOR = preload("res://scripts/name_generator.gd")
-const REGION_VERSION := 6
+const REGION_VERSION := 7
+
+## Numer katalogowy jest wyliczany wyłącznie ze stałego ID regionu.
+## Nie zależy od kolejności odkrywania i nie wymaga globalnego licznika.
+static func get_region_catalog_number(region_id: String) -> String:
+    if region_id == "redziny_start":
+        return "R-000001"
+    var parts := region_id.split("_")
+    if parts.size() == 3 and parts[0] == "region":
+        return "R-X%s-Y%s" % [_format_region_coordinate(int(parts[1])), _format_region_coordinate(int(parts[2]))]
+    return "R-ID-%08d" % absi(hash(region_id))
+
+static func _format_region_coordinate(value: int) -> String:
+    var sign := "+" if value >= 0 else "-"
+    return sign + str(absi(value)).pad_zeros(6)
+
+## Nazwa jest losowana deterministycznie: ten sam region i teren zawsze
+## dają tę samą nazwę, niezależnie od kolejności eksploracji.
+static func get_region_display_name(region_id: String, terrain: Array) -> String:
+    if region_id == "redziny_start":
+        return "Rędziny"
+    var forest_count := 0
+    var mountain_count := 0
+    var river_count := 0
+    var flower_count := 0
+    for row_value in terrain:
+        if not row_value is Array:
+            continue
+        for tile_value in row_value:
+            var tile := str(tile_value)
+            if tile == "forest":
+                forest_count += 1
+            elif tile in ["mountain", "rock"]:
+                mountain_count += 1
+            elif tile in ["river", "water"]:
+                river_count += 1
+            elif tile == "flower":
+                flower_count += 1
+
+    var options: Array = []
+    if mountain_count >= forest_count and mountain_count >= river_count:
+        options = ["Kamienne Wzgórza", "Skalne Grzbiety", "Mgliste Szczyty", "Ciche Podgórze", "Granatowe Turnie"]
+    elif forest_count >= river_count:
+        options = ["Szumiące Bory", "Dębowe Knieje", "Sosnowe Ostępy", "Zielone Gęstwiny", "Borowe Zakątki"]
+    elif river_count > 0:
+        options = ["Srebrne Zakola", "Kręte Rozlewiska", "Nadrzeczne Łąki", "Dolina Bystrego Potoku", "Wodne Łęgi"]
+    elif flower_count > 18:
+        options = ["Kwieciste Polany", "Kolorowe Łąki", "Pachnące Ogrody", "Słoneczne Wrzosowiska"]
+    else:
+        options = ["Zielone Łąki", "Słoneczne Polany", "Wietrzne Równiny", "Ciche Dolinki", "Złote Łany"]
+
+    var rng := RandomNumberGenerator.new()
+    rng.seed = absi(hash("rudi-region-name:" + region_id))
+    return str(options[rng.randi_range(0, options.size() - 1)])
+
+static func _apply_region_identity(region: Dictionary, region_id: String) -> void:
+    region["region_id"] = region_id
+    region["catalog_number"] = get_region_catalog_number(region_id)
+    if str(region.get("display_name", "")).is_empty():
+        region["display_name"] = get_region_display_name(region_id, region.get("terrain", []))
+    if not region.has("name_seed"):
+        region["name_seed"] = absi(hash("rudi-region-name:" + region_id))
+    var parts := region_id.split("_")
+    if region_id == "redziny_start":
+        region["region_coordinates"] = [0, 0]
+    elif parts.size() == 3 and parts[0] == "region":
+        region["region_coordinates"] = [int(parts[1]), int(parts[2])]
+
 
 func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary:
     if region_id.is_empty():
@@ -22,6 +89,7 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
             if not saved_region.has("resources"):
                 saved_region["resources"] = _generate_resources(region_id, saved_region.get("terrain", []))
             saved_region["residents"] = _ensure_resident_surnames(saved_region.get("residents", []), region_id)
+            _apply_region_identity(saved_region, region_id)
             saved_region["region_version"] = REGION_VERSION
             GameState.save_region(region_id, saved_region)
             return saved_region
@@ -146,6 +214,7 @@ func generate_region(region_id: String, resident_pool: Array = []) -> Dictionary
         "visited": true,
         "generated_at": Time.get_datetime_string_from_system()
     }
+    _apply_region_identity(region, region_id)
     GameState.save_region(region_id, region)
     return region
 

@@ -21,12 +21,11 @@ const SOURCES := {
 	"flora_atlas_illustrated": {"title":"Wielki atlas roślin Polski","url":"https://www.florapolski.eu/"},
 	"zpe_meadows": {"title":"ZPE – Na łące i na polu","url":"https://zpe.gov.pl/a/na-lace-i-na-polu/Dlx58qi3w"},
 	"zpe_meadow_planting": {"title":"ZPE – Utrzymanie łąk kwietnych i dobór roślin","url":"https://zpe.gov.pl/a/utrzymanie-lak-kwietnych-a-dobor-roslin/DiGjTa8dl"},
-	"ibpan_flora_checklist": {"title":"Instytut Botaniki PAN – wykaz roślin naczyniowych Polski","url":"https://botany.edu.pl/pl/news-events-pl/news-pl/988-an-annotated-checklist-of-vascular-plants-in-poland-a-must-have-not-only-for-botanists-pl"}
+	"ibpan_flora_checklist": {"title":"Instytut Botaniki PAN – wykaz roślin naczyniowych Polski","url":"https://botany.edu.pl/pl/news-events-pl/news-pl/988-an-annotated-checklist-of-vascular-plants-in-poland-a-must-have-not-only-for-botanists-pl"},
+	"openstax_plant_form": {"title":"OpenStax Biology 2e – Plant Form and Physiology","url":"https://openstax.org/books/biology-2e/pages/30-introduction"},
 }
 
 const ENTRIES := {
-
-	"openstax_plant_form": {"title":"OpenStax Biology 2e – Plant Form and Physiology","url":"https://openstax.org/books/biology-2e/pages/30-introduction"},
 
 	"tree:forest_tree": {"id":"tree:forest_tree","starter":true,"category":"tree","name":"Drzewo leśne","latin":"","summary":"Drzewa budują warstwy lasu i tworzą siedliska dla wielu organizmów.","description":"Drzewo to wieloletnia roślina o zdrewniałym pniu. W lesie drzewa dają schronienie, miejsca lęgowe i pokarm wielu zwierzętom. Korzenie stabilizują glebę, a korony wpływają na ilość światła docierającego do runa.","habitat":"Lasy, zadrzewienia, parki i doliny rzeczne – zależnie od gatunku.","curiosity":"Las nie składa się wyłącznie z drzew. Tworzą go także krzewy, runo, ściółka, grzyby, zwierzęta i organizmy żyjące w glebie.","care":"Nie łam gałęzi i nie uszkadzaj kory. Martwe, stojące i leżące drewno może być ważnym siedliskiem życia.","source_ids":["bdl_trees","zpe_trees","lasy_forest"]},
 	"tree:pine": {"id":"tree:pine","starter":true,"category":"tree","name":"Sosna zwyczajna","latin":"Pinus sylvestris","summary":"Rodzimy gatunek iglasty, bardzo ważny w polskich lasach.","description":"Sosna zwyczajna ma długie, wąskie igły zebrane zwykle po dwie w pęczku. Jej nasiona rozwijają się w szyszkach. Dobrze radzi sobie na wielu ubogich, piaszczystych siedliskach.","habitat":"Często spotykana na nizinach, szczególnie na glebach lekkich i piaszczystych.","curiosity":"Sosna jest gatunkiem światłożądnym, a jej korona z wiekiem przyjmuje charakterystyczny kształt parasola.","care":"Nie zrywaj szyszek z żywych gałęzi; obserwuj je na ziemi.","source_ids":["bdl_trees","zpe_trees"]},

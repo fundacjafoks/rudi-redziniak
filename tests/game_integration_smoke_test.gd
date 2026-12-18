@@ -27,8 +27,14 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var visible_residents := get_tree().get_nodes_in_group("animal_npcs")
-	if visible_residents.size() < 4:
-		push_error("W regionie startowym powinno być widocznych co najmniej 4 losowych mieszkańców do rozmowy. Jest: " + str(visible_residents.size()))
+	var start_region_residents := 0
+	for resident in visible_residents:
+		if not is_instance_valid(resident) or resident.is_queued_for_deletion():
+			continue
+		if str(resident.get_meta("resident_id", "")).begins_with("redziny_start:"):
+			start_region_residents += 1
+	if start_region_residents < 4:
+		push_error("Region redziny_start musi mieć co najmniej 4 widocznych mieszkańców z rigami. Jest: " + str(start_region_residents))
 		get_tree().quit(1)
 		return
 

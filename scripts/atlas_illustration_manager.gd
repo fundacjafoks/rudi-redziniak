@@ -41,14 +41,14 @@ static func get_texture_path(entry: Dictionary) -> String:
     var base_path := ROOT + folder + "/" + file_name
     # Preferujemy PNG, ale SVG jest równie dobrze obsługiwane przez Godot 4.8.
     for extension in [".png", ".svg"]:
-        var candidate := base_path + extension
+        var candidate: String = base_path + str(extension)
         if ResourceLoader.exists(candidate):
             return candidate
     # Ilustracje ogólne dla haseł, dla których nie ma jeszcze osobnego gatunku.
     var fallback_name := _fallback_file(category, file_name)
     if not fallback_name.is_empty():
         for extension in [".png", ".svg"]:
-            var fallback_path := ROOT + _folder_for_entry(category, fallback_name) + "/" + fallback_name + extension
+            var fallback_path: String = ROOT + _folder_for_entry(category, fallback_name) + "/" + fallback_name + str(extension)
             if ResourceLoader.exists(fallback_path):
                 return fallback_path
     return ""

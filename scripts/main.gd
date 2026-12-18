@@ -1874,7 +1874,12 @@ func _refresh_map() -> void:
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation", 6)
     map_panel.add_child(column)
-    _add_panel_header(column, "MAPA OKOLICY", _close_map_panel)
+    var map_header_region := _get_active_region_data_for_discovery()
+    var map_header_text := "MAPA OKOLICY"
+    if not map_header_region.is_empty():
+        map_header_text += " · " + str(map_header_region.get("display_name", "Nieznana kraina"))
+        map_header_text += " · " + str(map_header_region.get("catalog_number", ""))
+    _add_panel_header(column, map_header_text, _close_map_panel)
     var atlas_button := Button.new()
     atlas_button.text = "OTWÓRZ ATLAS ODKRYĆ"
     atlas_button.custom_minimum_size = Vector2(0, 38)

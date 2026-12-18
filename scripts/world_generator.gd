@@ -223,27 +223,45 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
         var starter_cells: Array[Vector2i] = [Vector2i(6, 4), Vector2i(5, 6), Vector2i(9, 4), Vector2i(10, 6)]
         var pool: Array = resident_pool.duplicate()
         pool.sort()
+
+        # Starsze zapisy mogą zawierać puste lub nieobsługiwane identyfikatory
+        # mieszkańców. Zachowujemy je, ale najpierw układamy prawidłowych NPC
+        # z dostępnymi rigami, aby nie blokowali uzupełnienia startowej osady.
+        var supported_residents: Array = []
+        var legacy_residents: Array = []
+        var used_resident_ids: Array[String] = []
         var used_character_ids: Array[String] = []
         var used_names: Array[String] = []
         for resident_data in residents:
-            used_character_ids.append(str(resident_data.get("character_id", "")))
+            if not resident_data is Dictionary:
+                continue
+            var resident_id := str(resident_data.get("resident_id", ""))
+            var character_id := str(resident_data.get("character_id", ""))
+            if resident_id.is_empty() or character_id.is_empty() or resident_id in used_resident_ids:
+                continue
+            used_resident_ids.append(resident_id)
             used_names.append(str(resident_data.get("name", "")))
+            if character_id in pool:
+                supported_residents.append(resident_data)
+                used_character_ids.append(character_id)
+            else:
+                legacy_residents.append(resident_data)
 
+        residents = supported_residents + legacy_residents
         var changed := residents != original_residents
-        for index in range(mini(4, starter_cells.size())):
+        var starter_count := mini(4, pool.size())
+        for index in range(starter_count):
             var cell: Vector2i = starter_cells[index]
-            if index < residents.size():
-                var existing: Dictionary = residents[index].duplicate(true)
+            if index < supported_residents.size():
+                var existing: Dictionary = supported_residents[index].duplicate(true)
                 var expected_cell: Array = [cell.x, cell.y]
                 if existing.get("cell", []) != expected_cell:
                     existing["cell"] = expected_cell
                     changed = true
-                # Stara pozycja zapisana w pikselach i dawne home_cell nie mogą
-                # nadpisywać wyznaczonego miejsca startowego mieszkańca.
                 if existing.has("position"):
                     existing.erase("position")
                     changed = true
-                residents[index] = existing
+                supported_residents[index] = existing
                 continue
 
             var selected_id := ""
@@ -260,7 +278,7 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
             var family_id := region_id + ":starter_family:" + str(int(index / 2))
             var surname := NAME_GENERATOR.generate_surname(resident_id, seed_value, family_id)
             var name := first_name + " " + surname
-            residents.append({
+            supported_residents.append({
                 "character_id": selected_id,
                 "resident_id": resident_id,
                 "first_name": first_name,
@@ -273,8 +291,10 @@ func ensure_region_residents(region: Dictionary, resident_pool: Array) -> Dictio
             })
             used_character_ids.append(selected_id)
             used_names.append(name)
+            used_resident_ids.append(resident_id)
             changed = true
 
+        residents = supported_residents + legacy_residents
         if changed:
             region["residents"] = residents
             GameState.save_region(region_id, region)

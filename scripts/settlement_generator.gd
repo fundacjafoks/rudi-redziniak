@@ -85,13 +85,16 @@ static func ensure_region(region: Dictionary) -> Dictionary:
 			resident["occupation"] = str(generated_profile.get("occupation", "MIESZKANIEC"))
 		var profession_id := str(resident.get("profession_id", PROGRESSION_CATALOG.profession_id_for_occupation(str(resident.get("occupation", "")))))
 		resident["profession_id"] = profession_id
-		if not resident.has("resident_type"):
+		# Pierwsza czwórka mieszkańców Rędzin jest stałą obsadą osady,
+		# a nie wędrowcami. Limit aktywnych wędrowców nie może ukrywać NPC startowych.
+		if region_id == "redziny_start" and index < 4:
+			if str(resident.get("resident_type", "")) != "settler":
+				resident["resident_type"] = "settler"
+				changed = true
+		elif not resident.has("resident_type"):
 			var is_traveler := false
-			if region_id == "redziny_start":
-				is_traveler = index > 0
-			else:
-				var roll := posmod(int(hash(region_id + ":traveler:" + str(resident.get("resident_id", index)))), 100)
-				is_traveler = homes.is_empty() or roll < 24
+			var roll := posmod(int(hash(region_id + ":traveler:" + str(resident.get("resident_id", index)))), 100)
+			is_traveler = homes.is_empty() or roll < 24
 			resident["resident_type"] = "traveler" if is_traveler else "settler"
 			changed = true
 

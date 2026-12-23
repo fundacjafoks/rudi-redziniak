@@ -1423,9 +1423,9 @@ func _toggle_map_discovery_mode() -> void:
 func _inspect_map_position(area_position: Vector2) -> void:
     if not map_discovery_mode or not is_instance_valid(map_area_control) or not is_instance_valid(map_canvas):
         return
-    var canvas_position := map_canvas.to_local(map_area_control.to_global(area_position))
-    var map_x := (canvas_position.x - 90.0) / 510.0 * 1536.0
-    var map_y := canvas_position.y / 340.0 * 1024.0
+    var canvas_position: Vector2 = map_canvas.to_local(map_area_control.to_global(area_position))
+    var map_x: float = (canvas_position.x - 90.0) / 510.0 * 1536.0
+    var map_y: float = canvas_position.y / 340.0 * 1024.0
     if map_x < 0.0 or map_y < 0.0 or map_x >= 1536.0 or map_y >= 1024.0:
         _show_message("Poza obszarem badanego regionu.")
         return
@@ -1874,7 +1874,12 @@ func _refresh_map() -> void:
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation", 6)
     map_panel.add_child(column)
-    _add_panel_header(column, "MAPA OKOLICY", _close_map_panel)
+    var map_header_region := _get_active_region_data_for_discovery()
+    var map_header_text := "MAPA OKOLICY"
+    if not map_header_region.is_empty():
+        map_header_text += " · " + str(map_header_region.get("display_name", "Nieznana kraina"))
+        map_header_text += " · " + str(map_header_region.get("catalog_number", ""))
+    _add_panel_header(column, map_header_text, _close_map_panel)
     var atlas_button := Button.new()
     atlas_button.text = "OTWÓRZ ATLAS ODKRYĆ"
     atlas_button.custom_minimum_size = Vector2(0, 38)

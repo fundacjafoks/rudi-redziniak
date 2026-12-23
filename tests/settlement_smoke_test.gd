@@ -215,15 +215,16 @@ func _run_test() -> void:
 	if str(residents[0].get("resident_type", "")) != "settler":
 		_fail("Pierwszy mieszkaniec osady powinien być osadnikiem.")
 		return
-	if str(residents[1].get("resident_type", "")) != "traveler":
-		_fail("Drugi mieszkaniec osady powinien być wędrowcem.")
+	if str(residents[1].get("resident_type", "")) != "settler":
+		_fail("Drugi mieszkaniec Rędzin również powinien być stałym osadnikiem.")
 		return
-	if not residents[0].has("home_cell") or not residents[0].has("work_cell"):
-		_fail("Osadnik nie otrzymał domu i miejsca pracy.")
-		return
-	if not str(residents[1].get("home_building_id", "")).is_empty():
-		_fail("Wędrowiec nie może mieć przypisanego stałego domu.")
-		return
+	for resident_index in range(2):
+		if not residents[resident_index].has("home_cell") or not residents[resident_index].has("work_cell"):
+			_fail("Każdy z pierwszych mieszkańców Rędzin musi otrzymać dom i miejsce pracy.")
+			return
+		if str(residents[resident_index].get("home_building_id", "")).is_empty():
+			_fail("Stały mieszkaniec Rędzin nie otrzymał przypisanego domu.")
+			return
 	for resident in residents:
 		var profession_id := str(resident.get("profession_id", ""))
 		if profession_id.is_empty():
